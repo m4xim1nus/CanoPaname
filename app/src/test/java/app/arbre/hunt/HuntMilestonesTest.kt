@@ -133,15 +133,51 @@ class HuntMilestonesTest {
     }
 
     @Test
-    fun arrivee_ne_se_repete_pas_sous_cinquante_metres() {
+    fun arrivee_ne_se_repete_pas_sous_le_seuil_de_sortie() {
         val s1 = stepMilestones(MilestoneState(), target(100f), 0L)
-        val s2 = stepMilestones(s1.state, target(15f), 60_000L)
+        val s2 = stepMilestones(s1.state, target(40f), 60_000L)
         assertEquals(Announcement.Arrived, s2.announcement)
-        // 15 → 35 m (< sortie 50) → 15 m : silence.
-        val s3 = stepMilestones(s2.state, target(35f), 120_000L)
+        // 40 → 70 m (< sortie 80) → 40 m : silence.
+        val s3 = stepMilestones(s2.state, target(70f), 120_000L)
         assertNull(s3.announcement)
-        val s4 = stepMilestones(s3.state, target(15f), 180_000L)
+        val s4 = stepMilestones(s3.state, target(40f), 175_000L)
         assertNull(s4.announcement)
+    }
+
+    // ---------- rappel périodique ----------
+
+    @Test
+    fun rappel_apres_silence_prolonge_sans_palier() {
+        // Boucle de course à 600-900 m : aucun seuil franchi, mais pas plus
+        // de 3 min de silence.
+        val s1 = stepMilestones(MilestoneState(), target(800f), 0L)
+        val s2 = stepMilestones(s1.state, target(750f), 100_000L)
+        assertNull(s2.announcement)
+        val s3 = stepMilestones(s2.state, target(820f), 185_000L)
+        assertEquals(Announcement.Milestone(820f, Direction.Cardinal(CardinalPoint.EST)), s3.announcement)
+        // Le rappel réarme le chrono.
+        val s4 = stepMilestones(s3.state, target(810f), 200_000L)
+        assertNull(s4.announcement)
+    }
+
+    @Test
+    fun rappel_lors_d_un_rearmement_silencieux() {
+        val s1 = stepMilestones(MilestoneState(), target(95f), 0L)
+        assertEquals(MilestoneZone.M100, s1.state.zone)
+        // Ré-éloignement (95 → 140 m) ET silence > 3 min : la remontée de
+        // zone reste silencieuse en soi, mais le rappel profite du tick.
+        val s2 = stepMilestones(s1.state, target(140f), 200_000L)
+        assertTrue(s2.announcement is Announcement.Milestone)
+        assertEquals(MilestoneZone.M250, s2.state.zone)
+    }
+
+    @Test
+    fun pas_de_rappel_en_zone_d_arrivee() {
+        // Stationné sur l'arbre (rituel photo) : la voix se tait.
+        val s1 = stepMilestones(MilestoneState(), target(15f), 0L)
+        assertEquals(MilestoneZone.ARRIVED, s1.state.zone)
+        val s2 = stepMilestones(s1.state, target(14f), 400_000L)
+        assertNull(s2.announcement)
     }
 
     // ---------- changement de cible ----------
@@ -227,6 +263,7 @@ class HuntMilestonesTest {
     @Test
     fun zone_brute_par_distance() {
         assertEquals(MilestoneZone.ARRIVED, zoneOf(15f))
+        assertEquals(MilestoneZone.ARRIVED, zoneOf(45f))
         assertEquals(MilestoneZone.M100, zoneOf(60f))
         assertEquals(MilestoneZone.M250, zoneOf(200f))
         assertEquals(MilestoneZone.M500, zoneOf(400f))
@@ -330,7 +367,7 @@ class HuntMilestonesTest {
             formatAnnouncement(Announcement.Milestone(500f, null)),
         )
         assertEquals(
-            "Tu y es ! L'arbre remarquable est à quelques pas.",
+            "Tu y es ! L'arbre remarquable est tout proche.",
             formatAnnouncement(Announcement.Arrived),
         )
         assertEquals(

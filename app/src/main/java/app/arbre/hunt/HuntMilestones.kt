@@ -27,6 +27,9 @@ import kotlin.math.roundToInt
  *   seuls « tu y es » et la première acquisition de cible dérogent
  *   ([SHORT_MIN_GAP_MS]). Une annonce throttlée ne mute pas l'état : le tick
  *   suivant (~500 ms) retente avec des données fraîches — jamais de file.
+ * - **Rappel périodique** [REMINDER_GAP_MS] : borne haute du silence quand
+ *   une cible est tenue — au-delà de 3 min sans annonce, la distance et la
+ *   direction courantes sont ré-annoncées (sauf en zone d'arrivée).
  * - **Direction hybride** ([directionFor]) : relative au cap de course quand
  *   le fix en porte un et que la vitesse est crédible, cardinale sinon,
  *   aucune sous [DIRECTION_MIN_DISTANCE_M] (le bearing GPS y est du bruit pur,
@@ -56,11 +59,13 @@ internal sealed interface MilestoneReading {
 /**
  * Paliers d'approche, du plus proche au plus lointain. [entryM] = seuil
  * d'entrée en approche, [exitM] = seuil de sortie (ré-armement). « Tu y es »
- * à 20 m et pas aux 10 m visuels du panel : précision GPS urbaine (5-15 m) +
- * canopée, un seuil à 10 m peut ne jamais se franchir en fix.
+ * à 50 m et pas aux 10 m visuels du panel (choix produit) : à 50 m l'arbre
+ * est en vue et l'annonce arrive sereinement, hors du bruit GPS de proximité
+ * (précision urbaine 5-15 m + canopée, un seuil serré peut ne jamais se
+ * franchir en fix).
  */
 internal enum class MilestoneZone(val entryM: Float, val exitM: Float) {
-    ARRIVED(20f, 50f),
+    ARRIVED(50f, 80f),
     M100(100f, 130f),
     M250(250f, 300f),
     M500(500f, 600f),
@@ -121,6 +126,15 @@ internal const val GLOBAL_MIN_GAP_MS = 12_000L
 
 /** Dérogation courte : « tu y es » et la première acquisition de cible (l'info principale de la session ne doit pas attendre 12 s derrière le « Chasse lancée »). */
 internal const val SHORT_MIN_GAP_MS = 3_000L
+
+/**
+ * Rappel périodique : silence maximal quand une cible est tenue. Courir
+ * longtemps entre deux paliers (ex. boucle à 600-900 m de la cible, aucun
+ * seuil franchi) resterait muet indéfiniment sans lui. Pas de rappel en zone
+ * d'arrivée (< 50 m : l'utilisateur est sur l'arbre, le rituel photo est en
+ * cours) ni sans fix frais (le collect ne tick plus, distance périmée).
+ */
+internal const val REMINDER_GAP_MS = 180_000L
 
 /** Marge minimale de l'hystérésis d'identité de cible. */
 internal const val TARGET_SWITCH_MIN_MARGIN_M = 40f
@@ -214,28 +228,35 @@ private fun stepApproach(
     val current = state.zone
         ?: return MilestoneStep(state.copy(zone = zoneOf(distanceM)), null) // défensif, invariant non tenu
     val newZone = zoneAfter(current, distanceM)
-    return when {
+    if (newZone.ordinal < current.ordinal) {
         // Plus proche : la zone n'avance que si l'annonce part — un palier
         // throttlé est retenté au tick suivant, jamais perdu.
-        newZone.ordinal < current.ordinal && newZone == MilestoneZone.ARRIVED ->
+        return if (newZone == MilestoneZone.ARRIVED) {
             if (canSpeak(state, nowMs, SHORT_MIN_GAP_MS)) {
                 MilestoneStep(state.copy(zone = newZone, lastSpokenAtMs = nowMs), Announcement.Arrived)
             } else {
                 MilestoneStep(state, null)
             }
-        newZone.ordinal < current.ordinal ->
-            if (canSpeak(state, nowMs, GLOBAL_MIN_GAP_MS)) {
-                MilestoneStep(
-                    state.copy(zone = newZone, lastSpokenAtMs = nowMs),
-                    Announcement.Milestone(distanceM, direction),
-                )
-            } else {
-                MilestoneStep(state, null)
-            }
-        // Plus lointaine : ré-armement silencieux.
-        newZone.ordinal > current.ordinal -> MilestoneStep(state.copy(zone = newZone), null)
-        else -> MilestoneStep(state, null)
+        } else if (canSpeak(state, nowMs, GLOBAL_MIN_GAP_MS)) {
+            MilestoneStep(
+                state.copy(zone = newZone, lastSpokenAtMs = nowMs),
+                Announcement.Milestone(distanceM, direction),
+            )
+        } else {
+            MilestoneStep(state, null)
+        }
     }
+    // Pas de palier à annoncer : ré-armement silencieux éventuel (plus
+    // lointaine), puis rappel périodique si le silence dure.
+    val rearmed = if (newZone.ordinal > current.ordinal) state.copy(zone = newZone) else state
+    val lastSpoken = rearmed.lastSpokenAtMs
+    if (newZone != MilestoneZone.ARRIVED && lastSpoken != null && nowMs - lastSpoken >= REMINDER_GAP_MS) {
+        return MilestoneStep(
+            rearmed.copy(lastSpokenAtMs = nowMs),
+            Announcement.Milestone(distanceM, direction),
+        )
+    }
+    return MilestoneStep(rearmed, null)
 }
 
 private fun canSpeak(state: MilestoneState, nowMs: Long, gapMs: Long): Boolean =
@@ -342,7 +363,7 @@ internal fun formatAnnouncement(a: Announcement): String = when (a) {
             targetPhrase(a.distanceM, a.direction)
         }
     is Announcement.Milestone -> targetPhrase(a.distanceM, a.direction)
-    Announcement.Arrived -> "Tu y es ! L'arbre remarquable est à quelques pas."
+    Announcement.Arrived -> "Tu y es ! L'arbre remarquable est tout proche."
     Announcement.AllDiscovered -> "Tous les arbres remarquables sont découverts. Bravo !"
 }
 
