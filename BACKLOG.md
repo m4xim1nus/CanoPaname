@@ -20,6 +20,17 @@ Triage en lot au début de chaque cycle. Process complet dans `CLAUDE.md` (*Work
 - [ ] 4 WebP principales S9 (source Paris) dépassent le budget ~800px grand côté : `27-0` 941px, `102-0` 1015px, `237-0`/`475-0` 1100px (hauteur ; largeurs ≤ 750px). Décodables et légères, aucun impact fonctionnel — re-crop/downscale optionnel côté `essence_pdf.py` (claude:vérif-S11, 2026-07-15)
 - [ ] [data] Résolution Wikidata multi-QID non déterministe dans `resolve_via_wikidata` : un binôme peut matcher plusieurs entités Wikidata (P225), le code garde le 1er binding renvoyé et l'ordre SPARQL n'est pas garanti → mis-résolution possible. Cas réel : `Vitex agnus-castus` (sk 934) résolu sur `Zanthoxylum armatum` (Q6170892) au 1er build du refresh (summary + nv pollués « Poivre de Timut »), correct au rebuild isolé ; contourné par override nv « Gattilier ». Garde-fou heuristique `_frtitle_genus_mismatch` tenté puis **retiré** (faux positifs prouvés sur synonymes inter-genres légitimes, ex. `Sorbus aria`→page `Aria edulis`, `Malus trilobata`→`Eriolobus trilobatus`). Vrai fix = quand plusieurs QID matchent, préférer l'entité `instance-of/subclass taxon` ou celle dont le genre attendu apparaît (claude:refresh-étape0, 2026-07-16)
 - [ ] Refresh des 6 screenshots README (docs/screenshots/) — datent de Boussole, les apports Netteté et Herbier n'y figurent pas ; captures device requises (claude:tour-fin-Netteté, 2026-06-13 ; reporté à la clôture Herbier, 2026-07-16)
+- [ ] Chasse audio active + carte filtrée : `HuntPanel` non monté (`huntActive && !isFiltered`) → aucun stop in-app, seule la notification — à réévaluer avec l'item 5 d'Écho (claude:vérif-Écho-item1, 2026-07-27)
+- [ ] [docs] Annoncer la PWA dans le README : puce « iPhone / navigateur » sous *Installation* pointant [canopaname.org](https://canopaname.org) — miroir web de l'app (parité v1.6.0, release PWA `v1.0.0-mirror-android-1.6.0` déployée 2026-07-16), Add to Home Screen via Safari, 100 % local, sauvegardes ZIP compatibles dans les deux sens. Au passage : la ligne « Statut : v1.3.2 » du README est périmée (Android est en v1.6.0) (pwa:release-mirror-1.6.0, 2026-07-16)
+
+## Cycle Écho
+
+- ~~[→Écho] `HuntAudioService` foreground (`foregroundServiceType="location"`, 1er service du projet) + notification persistante avec stop + permissions `FOREGROUND_SERVICE(_LOCATION)`/`POST_NOTIFICATIONS` — le service possède l'état « chasse audio » (survit écran éteint) et pilote `LocationProvider` réutilisé tel quel (user:moi, 2026-07-22)~~ — livré item 1, 2026-07-27
+- [→Écho] TTS système FR + audio focus `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK` (`USAGE_ASSISTANCE_NAVIGATION_GUIDANCE`) : annonces par-dessus Spotify qui baisse puis remonte, jamais de flux continu ; fallback bip + hint d'installation si aucun moteur TTS (GrapheneOS nu — RHVoice/eSpeak-NG) (user:moi, 2026-07-22)
+- [→Écho] Machine à jalons sur `computeReadout` extrait de `HuntPanel.kt` : cible au lancement, paliers ~1 km/500/250/100/« tu y es », changement de cible (dynamique pur, statu quo radar), hystérésis anti-spam ; direction cardinale vs relative au cap de course (`Location.bearing`) à trancher au fil de l'eau (user:moi, 2026-07-22)
+- [→Écho] Arrivée : annonce audio seulement, la capture photo reste le rituel (pas de capture mains-libres) ; capture pendant la chasse → annonce + relance vers la cible suivante (flow Room réactif déjà en place) (user:moi, 2026-07-22)
+- [→Écho] Toggle audio (icône casque) dans le `HuntPanel`, état reflété depuis le service, comportement propre si le système tue le service (user:moi, 2026-07-22)
+- [→Écho] Alerte espèce nouvelle en chemin : one-shot < ~30-50 m d'un arbre d'espèce jamais capturée (non remarquable) pendant la chasse audio ; garde-fous 1 annonce max/espèce/session + cooldown global + priorité au guidage remarquable ; proximité via bounding-box Room ou grille spatiale, pas de scan des 217 k par fix (user:moi, 2026-07-22)
 
 ## Cycle Variantes
 
@@ -54,6 +65,15 @@ _Mécaniques de ré-engagement, en tension avec le ton « compagnon de balade ca
 - [creuser] Notifications push : digest mensuel opt-in vs rien (audit-tension#1)
 - [creuser] Quêtes hebdomadaires locales, opt-in, sans push (audit V2#3, 2026-05-06 ; déplacé depuis Endgame 2026-05-12 quand le cycle a été dissous)
 - [creuser] Leaderboard optionnel et minimaliste ? (en tension avec l'invariant CLAUDE.md « pas de classement » ; gardé en creuser sur choix user:moi 2026-05-20)
+
+### Chasse audio (suites d'Écho)
+
+_Élargissements identifiés au cadrage du cycle Écho — même infra service/TTS, faciles à ajouter après._
+
+- [creuser] Mode veille passif : annonce spontanée < ~300 m d'un remarquable non capturé **sans chasse active** — on court son parcours habituel, l'app souffle les opportunités (user:moi + claude:cadrage-Écho, 2026-07-22)
+- [creuser] Earcons sonar/Geiger en zone finale (cadence/hauteur qui montent en approchant) — prolonge le thème radar, complément ou alternative au TTS (user:moi + claude:cadrage-Écho, 2026-07-22)
+- [creuser] Boutons médias des écouteurs « répéter la dernière annonce » — nécessite MediaSession (claude:cadrage-Écho, 2026-07-22)
+- [creuser] Cadence GPS dégradée quand la carte n'est pas à l'écran : les 500 ms existent pour le drift du pin MapLibre, sans objet écran éteint pendant une chasse audio — batterie à mesurer sur une vraie course de 30 min avant l'item 3 (claude:vérif-Écho-item1, 2026-07-27)
 
 ### Elargissement de l'app
 

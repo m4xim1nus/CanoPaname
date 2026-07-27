@@ -3,8 +3,10 @@ package app.arbre.ui.map
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.RectF
 import android.location.Location
+import android.os.Build
 import android.os.Looper
 import android.view.ViewGroup
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -62,6 +64,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -75,6 +78,7 @@ import app.arbre.data.SpeciesIndex
 import app.arbre.data.rememberArbreRepository
 import app.arbre.data.rememberArrSpeciesIndex
 import app.arbre.data.rememberCaptureRepository
+import app.arbre.data.rememberHuntSession
 import app.arbre.data.rememberOnboardingStore
 import app.arbre.data.rememberSpeciesIndex
 import app.arbre.data.rememberRemarquableInfoRepository
@@ -155,6 +159,12 @@ private const val USER_ZOOM = 16.0
 private const val COLD_SPLASH_MIN_MS = 2_500L
 // Plancher réduit du FilterSplash (pré-filtre Kotlin < 1 s + setStyle 1-3 s).
 private const val FILTER_SPLASH_MIN_MS = 1_000L
+
+// Owners du pipeline GPS partagé (cf. KDoc LocationProvider) : les deux modes
+// carte prennent chacun leur part ; le HuntAudioService prend la sienne — le
+// GPS survit ainsi à la navigation pendant une chasse audio.
+private const val LOCATION_OWNER_MAP = "map"
+private const val LOCATION_OWNER_MAP_FILTERED = "map-filtered"
 
 private fun parisCamera(zoom: Double = PARIS_ZOOM): CameraPosition =
     CameraPosition.Builder().target(PARIS).zoom(zoom).build()
@@ -269,11 +279,17 @@ fun MapScreen(
     val capturedRemarquables by captureRepo.capturedRemarquableIds()
         .collectAsState(initial = emptySet())
 
-    // Mode chasse. `huntActive` est `remember`-é ici (pas dans le VM) pour
-    // que le mode se ferme tout seul quand on quitte l'écran.
+    // Mode chasse. `huntRequested` est `remember`-é ici (pas dans le VM) pour
+    // que le mode se ferme tout seul quand on quitte l'écran — sauf chasse
+    // audio en cours : `huntActive` est dérivé de l'état du HuntAudioService,
+    // le panneau revient donc tout seul tant que le service vit (et le tap
+    // sur la notification ramène sur une carte panneau ouvert).
     // La liste des remarquables est chargée paresseusement au 1er passage en
     // mode chasse et mémorisée dans le VM (évite un re-query aux remounts).
-    var huntActive by remember { mutableStateOf(false) }
+    val huntSession = rememberHuntSession()
+    var huntRequested by remember { mutableStateOf(false) }
+    val huntAudioActive by huntSession.active.collectAsState()
+    val huntActive = huntRequested || huntAudioActive
     var remarquablesList by remember { mutableStateOf(viewModel.remarquablesCache) }
     LaunchedEffect(huntActive) {
         if (huntActive && remarquablesList == null) {
@@ -442,16 +458,77 @@ fun MapScreen(
         if (loc != null) recenterOn(loc) else awaitingFirstFix = true
     }
 
+    // Owner GPS du mount courant : les launchers de permission sont partagés
+    // par les deux modes carte — acquérir l'owner de l'autre mode fuiterait
+    // une part jamais relâchée (le GPS ne couperait plus jamais).
+    val locationOwner = if (isFiltered) LOCATION_OWNER_MAP_FILTERED else LOCATION_OWNER_MAP
+
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
-            LocationProvider.start(ctx)
+            // No-op sur le set d'owners (déjà pris au mount), mais re-tente le
+            // start() qui avait échoué faute de permission.
+            LocationProvider.acquire(ctx, locationOwner)
             // Bascule le FAB en mode pulse jusqu'au 1er fix frais, qui
             // recentrera la carte (cf. LaunchedEffect ci-dessous).
             awaitingFirstFix = true
         } else {
             scope.launch { snackbar.showSnackbar("Permission de localisation refusée") }
+        }
+    }
+
+    // Chasse audio : la notification du service est SA surface de contrôle
+    // (bouton stop, téléphone en poche) — sans POST_NOTIFICATIONS on refuse
+    // de démarrer plutôt que de lancer un service GPS invisible et inarrêtable
+    // hors app.
+    val notifPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            huntSession.start(ctx)
+        } else {
+            scope.launch {
+                snackbar.showSnackbar("Autorise les notifications : c'est le bouton stop de la chasse")
+            }
+        }
+    }
+
+    // Étapes POST_NOTIFICATIONS → démarrage du séquencement casque. L'état
+    // `active` ne bascule que quand le service a réellement démarré (cf.
+    // HuntSession — pas d'optimisme UI).
+    fun startHuntAudio() {
+        val needsNotifPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        if (needsNotifPermission) {
+            notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            huntSession.start(ctx)
+        }
+    }
+
+    // Launcher FINE_LOCATION dédié au casque : sur grant, on reprend le
+    // démarrage audio là où il s'était arrêté (pattern « rejouer après
+    // grant » de CaptureLauncher). Réutiliser `permissionLauncher` jouerait
+    // recentrage caméra + snackbar localisation — hors sujet pour un tap audio.
+    val huntLocPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            LocationProvider.acquire(ctx, locationOwner)
+            startHuntAudio()
+        } else {
+            scope.launch { snackbar.showSnackbar("Permission de localisation refusée") }
+        }
+    }
+
+    fun toggleHuntAudio() {
+        when {
+            huntAudioActive -> huntSession.stop(ctx)
+            !LocationProvider.hasFineLocationPermission(ctx) ->
+                huntLocPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+            else -> startHuntAudio()
         }
     }
 
@@ -614,10 +691,10 @@ fun MapScreen(
                     "pinsRendered=${host.pinsRendered})",
             )
             host.screenAttached()
-            LocationProvider.start(ctx)
+            LocationProvider.acquire(ctx, LOCATION_OWNER_MAP)
             onDispose {
                 android.util.Log.i("MapScreen", "dispose normal")
-                LocationProvider.stop()
+                LocationProvider.release(LOCATION_OWNER_MAP)
                 host.screenDetached()
             }
         }
@@ -782,7 +859,7 @@ fun MapScreen(
                 "MapScreen",
                 "MapView init (process+${tStart - tProcess}ms, filtered)",
             )
-            LocationProvider.start(ctx)
+            LocationProvider.acquire(ctx, LOCATION_OWNER_MAP_FILTERED)
             mapView.onCreate(null)
             mapView.onStart()
             mapView.onResume()
@@ -895,7 +972,7 @@ fun MapScreen(
                 mapView.onPause()
                 mapView.onStop()
                 mapView.onDestroy()
-                LocationProvider.stop()
+                LocationProvider.release(LOCATION_OWNER_MAP_FILTERED)
             }
         }
     }
@@ -1011,7 +1088,7 @@ fun MapScreen(
             }
             if (!huntActive) {
                 FloatingActionButton(
-                    onClick = { huntActive = !huntActive },
+                    onClick = { huntRequested = true },
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .windowInsetsPadding(WindowInsets.navigationBars)
@@ -1057,7 +1134,18 @@ fun MapScreen(
                         ?: arbre.nomAffichage
                 },
                 resolveQualification = { remarquableInfoRepo.get(it.id)?.qualification },
-                onClose = { huntActive = false },
+                audioActive = huntAudioActive,
+                onToggleAudio = ::toggleHuntAudio,
+                // ✕ = « je sors du mode » : panneau fermé ET service audio
+                // arrêté (un FGS GPS sans chasse visible serait illisible).
+                // La navigation, elle, n'arrête jamais le service. Stop
+                // conditionné sur l'état réel : un stopService pendant qu'un
+                // startForegroundService est en vol (casque tapé puis ✕ dans
+                // la foulée) crasherait — obligation startForeground pendante.
+                onClose = {
+                    huntRequested = false
+                    if (huntAudioActive) huntSession.stop(ctx)
+                },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .onSizeChanged { huntPanelHeightPx = it.height },

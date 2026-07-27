@@ -63,7 +63,10 @@ fun WelcomeScreen(
         // Amorce `LocationProvider` immédiatement sur grant — sinon le 1er
         // sheet de capture (avant que `MapScreen.DisposableEffect` ait
         // re-amorcé) verrait `currentLocation == null` et afficherait
-        // « Activer le GPS » pendant le TTFF.
+        // « Activer le GPS » pendant le TTFF. Exception assumée à la règle
+        // acquire/release : `start()` nu, sans owner — MapScreen prend sa part
+        // au mount immédiatement après, un owner ici obligerait à le relâcher
+        // en pleine transition de nav (fenêtre stop/start inutile).
         if (granted) LocationProvider.start(ctx)
         onContinue()
     }

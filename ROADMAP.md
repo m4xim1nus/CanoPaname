@@ -4,7 +4,18 @@ App perso, pas de calendrier engageant. Single-player, stockage local strict —
 
 ## Cycle en cours
 
-_(aucun — rotation Herbier faite le 2026-07-16, le prochain cycle sera promu depuis « Prochains cycles » ; Variantes pressenti)_
+### Écho
+
+Facette **audio** du mode chasse ★ : partir courir dans Paris, musique/podcast dans les écouteurs, et chasser les remarquables **sans sortir le téléphone**. Des annonces vocales ponctuelles se glissent par-dessus la musique (audio focus *transient may duck* — Spotify baisse le temps de l'annonce puis remonte), jamais de flux continu. Cadré le 2026-07-22 (promu directement, Variantes reste en attente), items `[→Écho]` dans `BACKLOG.md`.
+
+1. **Socle service** — ✅ **livré le 2026-07-27** (matrice device complète OK). `HuntAudioService` foreground (`foregroundServiceType="location|shortService"`, 1er service du projet), notification persistante avec bouton stop, permissions `FOREGROUND_SERVICE(_LOCATION)` + `POST_NOTIFICATIONS` (refus = pas de démarrage). L'état « chasse audio » vit dans `HuntSession` (writer unique = le service), toggle casque dans le `HuntPanel` (✕ arrête aussi l'audio ; la nav jamais), `huntActive` dérivé de l'état service. En passant : `LocationProvider` passe en ownership par propriétaires nommés (`acquire`/`release`) — la carte et le service partagent le GPS sans se le couper. Deux relectures adversariales Opus ont intercepté 3 crashs FGS réels (contrat `startForegroundService`→`startForeground` sur les chemins d'arrêt, type `shortService` hors manifest, notification orpheline).
+2. **Moteur voix** — `TextToSpeech` système FR + ducking (`USAGE_ASSISTANCE_NAVIGATION_GUIDANCE`). GrapheneOS n'embarque aucun moteur TTS : détection à l'init, fallback bip, hint d'installation (RHVoice / eSpeak-NG).
+3. **Machine à jalons** — `computeReadout` extrait de `HuntPanel.kt`, cible **dynamique pur** (statu quo radar). Annonces : cible au lancement, paliers ~1 km / 500 / 250 / 100 / « tu y es », changement de cible, tous-découverts. Hystérésis anti-spam (jamais deux fois le même palier, throttle global). Direction cardinale vs relative au cap de course (`Location.bearing`, fiable en mouvement) : à trancher au fil de l'eau.
+4. **Arrivée & capture** — l'audio annonce l'arrivée, la photo reste le rituel (pas de capture mains-libres) ; une capture pendant la chasse relance vers la cible suivante avec annonce (flow Room réactif déjà en place).
+5. **UI** — toggle audio (icône casque) dans le `HuntPanel`, état reflété depuis le service, comportement propre au kill système.
+6. **Alerte espèce nouvelle en chemin** — pendant la chasse audio, one-shot quand on passe à < ~30-50 m d'un arbre d'espèce jamais capturée (non remarquable) : « Espèce nouvelle à 40 m : Micocoulier de Provence ». Garde-fous : 1 annonce max par espèce et par session, cooldown global, priorité au guidage remarquable. Proximité via bounding-box Room ou grille spatiale (pas de scan des 217 k par fix). Compatible avec les refus « Espèces manquantes » / « closest never-captured » : opportuniste, éphémère (chasse active seulement), pas directif ni permanent.
+
+**Hors scope assumé** : routing/itinéraire (vol d'oiseau comme le radar, cohérent avec le refus du planificateur), background location hors chasse (le service ne vit que pendant une chasse explicitement lancée), capture mains-libres, moteur TTS custom. Veille passive, earcons Geiger et boutons médias notés en `[creuser]` au BACKLOG (sous-famille *Chasse audio*).
 
 ## Prochains cycles
 

@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -274,6 +275,8 @@ fun HuntPanel(
     capturedIds: Set<Long>,
     resolveName: (Arbre) -> String,
     resolveQualification: (Arbre) -> String?,
+    audioActive: Boolean,
+    onToggleAudio: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -361,6 +364,23 @@ fun HuntPanel(
                 modifier = Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = 6.dp),
             ) {
                 Icon(Icons.Outlined.Close, contentDescription = "Fermer la chasse")
+            }
+            // Toggle chasse audio (guidage vocal via HuntAudioService), miroir
+            // du ✕ dans la bande basse. Item 1 : état minimal — l'apparence
+            // (icône barrée, libellé) sera raffinée avec la voix (item 5).
+            IconButton(
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onToggleAudio()
+                },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 6.dp),
+            ) {
+                Icon(
+                    Icons.Outlined.Headphones,
+                    contentDescription = if (audioActive) "Arrêter le guidage audio" else "Lancer le guidage audio",
+                    tint = if (audioActive) MaterialTheme.arbresColors.remarquableOrange
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }

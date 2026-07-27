@@ -7,6 +7,7 @@ import androidx.compose.ui.platform.LocalContext
 import app.arbre.ArbresApp
 import app.arbre.backup.BackupExporter
 import app.arbre.backup.BackupImporter
+import app.arbre.hunt.HuntSession
 
 private fun Context.app(): ArbresApp = applicationContext as ArbresApp
 
@@ -71,6 +72,12 @@ fun rememberSeasonStore(): SeasonStore {
 }
 
 @Composable
+fun rememberHuntSession(): HuntSession {
+    val ctx = LocalContext.current
+    return remember(ctx) { ctx.app().huntSession }
+}
+
+@Composable
 fun rememberOnboardingStore(): OnboardingStore {
     val ctx = LocalContext.current
     return remember(ctx) { ctx.app().onboardingStore }
@@ -116,6 +123,7 @@ fun Context.remarquableInfoRepository(): RemarquableInfoRepository = app().remar
 fun Context.genreInfoRepository(): GenreInfoRepository = app().genreInfoRepository
 fun Context.arrSpeciesIndex(): ArrSpeciesIndex = app().arrSpeciesIndex
 fun Context.seasonStore(): SeasonStore = app().seasonStore
+fun Context.huntSession(): HuntSession = app().huntSession
 fun Context.onboardingStore(): OnboardingStore = app().onboardingStore
 fun Context.radarObscureStore(): RadarObscureStore = app().radarObscureStore
 fun Context.splashTipsRepository(): SplashTipsRepository = app().splashTipsRepository

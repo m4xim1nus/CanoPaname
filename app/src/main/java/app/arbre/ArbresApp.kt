@@ -20,6 +20,7 @@ import app.arbre.data.SpeciesIndex
 import app.arbre.data.SpeciesInfoRepository
 import app.arbre.data.SpeciesPhotoRepository
 import app.arbre.data.SplashTipsRepository
+import app.arbre.hunt.HuntSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -63,6 +64,10 @@ class ArbresApp : Application() {
     }
 
     val seasonStore: SeasonStore = SeasonStore()
+
+    // Eager comme seasonStore : pas d'IO, et le service comme l'UI peuvent le
+    // toucher tôt sans question d'init croisée.
+    val huntSession: HuntSession = HuntSession()
 
     val onboardingStore: OnboardingStore by lazy { OnboardingStore(this) }
 

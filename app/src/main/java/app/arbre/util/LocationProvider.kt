@@ -26,11 +26,23 @@ import kotlinx.coroutines.flow.asStateFlow
  * réel (capture, FAB ★ remarquable proche) comme bootstrap caméra. Amorcé au
  * [start] par un last-known filtré sur fraîcheur ([isRecentFix]) puis un
  * one-shot `getCurrentLocation` (API ≥ R).
+ *
+ * Cycle de vie partagé par propriétaires nommés : hors de ce fichier, on
+ * n'appelle que [acquire]/[release] — le GPS ne s'arrête que quand le dernier
+ * propriétaire relâche. [start] seul reste l'amorce post-grant de permission
+ * (il ne désenregistre jamais rien) ; [stop] seul est la mécanique brute,
+ * réservée au receiver interne. Sans ça, le `stop()` de la carte au dispose
+ * couperait le GPS du `HuntAudioService` en pleine chasse.
  */
 object LocationProvider {
 
     private val _currentLocation = MutableStateFlow<Location?>(null)
     val currentLocation: StateFlow<Location?> = _currentLocation.asStateFlow()
+
+    // Propriétaires actifs du pipeline GPS. Set de noms plutôt que compteur :
+    // un `acquire` répété ou un `release` non apparié restent inoffensifs.
+    // Main thread uniquement (comme start/stop).
+    private val owners = mutableSetOf<String>()
 
     private var manager: LocationManager? = null
     private var listener: LocationListener? = null
@@ -44,6 +56,25 @@ object LocationProvider {
             context,
             Manifest.permission.ACCESS_FINE_LOCATION,
         ) == PackageManager.PERMISSION_GRANTED
+
+    /**
+     * Prend une part du pipeline GPS au nom d'[owner] et (re)démarre les
+     * updates. Re-appeler avec un owner déjà enregistré est un no-op sur le
+     * set mais re-tente [start] — utile post-grant de permission.
+     */
+    fun acquire(context: Context, owner: String) {
+        owners += owner
+        start(context)
+    }
+
+    /**
+     * Relâche la part d'[owner] ; coupe le GPS seulement si plus personne ne
+     * le détient. Relâcher un owner absent est sans effet.
+     */
+    fun release(owner: String) {
+        owners -= owner
+        if (owners.isEmpty()) stop()
+    }
 
     /**
      * Démarre une souscription continue aux updates GPS + NETWORK. Idempotent :
