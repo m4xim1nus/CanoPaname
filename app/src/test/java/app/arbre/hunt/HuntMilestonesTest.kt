@@ -13,7 +13,8 @@ class HuntMilestonesTest {
         bearing: Float = 90f,
         course: Float? = null,
         speed: Float? = null,
-    ) = MilestoneReading.Target(id, distanceM, bearing, course, speed)
+        previousCaptured: Boolean = false,
+    ) = MilestoneReading.Target(id, distanceM, bearing, course, speed, previousCaptured)
 
     // ---------- lancement ----------
 
@@ -222,14 +223,14 @@ class HuntMilestonesTest {
 
     @Test
     fun tous_decouverts_se_rearme_si_une_cible_revient_en_lice() {
-        val s1 = stepMilestones(MilestoneState(), MilestoneReading.AllDiscovered, 0L)
-        assertEquals(Announcement.AllDiscovered, s1.announcement)
+        val s1 = stepMilestones(MilestoneState(), MilestoneReading.AllDiscovered(), 0L)
+        assertEquals(Announcement.AllDiscovered(), s1.announcement)
         // Capture supprimée : une cible revient…
         val s2 = stepMilestones(s1.state, target(300f), 60_000L)
         assertTrue(s2.announcement is Announcement.TargetAcquired)
         // …puis re-capturée : l'annonce doit rejouer.
-        val s3 = stepMilestones(s2.state, MilestoneReading.AllDiscovered, 120_000L)
-        assertEquals(Announcement.AllDiscovered, s3.announcement)
+        val s3 = stepMilestones(s2.state, MilestoneReading.AllDiscovered(), 120_000L)
+        assertEquals(Announcement.AllDiscovered(), s3.announcement)
     }
 
     @Test
@@ -251,11 +252,87 @@ class HuntMilestonesTest {
 
     @Test
     fun tous_decouverts_annonce_une_fois() {
-        val s1 = stepMilestones(MilestoneState(), MilestoneReading.AllDiscovered, 0L)
-        assertEquals(Announcement.AllDiscovered, s1.announcement)
+        val s1 = stepMilestones(MilestoneState(), MilestoneReading.AllDiscovered(), 0L)
+        assertEquals(Announcement.AllDiscovered(), s1.announcement)
         assertTrue(s1.state.launched)
-        val s2 = stepMilestones(s1.state, MilestoneReading.AllDiscovered, 500L)
+        val s2 = stepMilestones(s1.state, MilestoneReading.AllDiscovered(), 500L)
         assertNull(s2.announcement)
+    }
+
+    // ---------- relance post-capture ----------
+
+    @Test
+    fun capture_de_la_cible_relance_vers_la_suivante_avec_bien_joue() {
+        // Arrivé sur la cible 1 (zone ARRIVED), capture, la cible 2 prend la
+        // main au tick Room suivant.
+        val s1 = stepMilestones(MilestoneState(), target(40f, id = 1L), 0L)
+        assertEquals(MilestoneZone.ARRIVED, s1.state.zone)
+        val s2 = stepMilestones(s1.state, target(480f, id = 2L, previousCaptured = true), 60_000L)
+        val a = s2.announcement as Announcement.TargetAcquired
+        assertEquals(true, a.isSwitch)
+        assertEquals(true, a.afterCapture)
+        assertEquals(2L, s2.state.announcedTargetId!!.toLong())
+        // La zone est reposée pour la nouvelle cible : pas d'ARRIVED résiduel.
+        assertEquals(MilestoneZone.M500, s2.state.zone)
+    }
+
+    @Test
+    fun relance_post_capture_deroge_au_throttle_global() {
+        val s1 = stepMilestones(MilestoneState(), target(40f, id = 1L), 0L)
+        // 5 s après la dernière annonce (< 12 s, ≥ 3 s) : l'annonce part.
+        val s2 = stepMilestones(s1.state, target(480f, id = 2L, previousCaptured = true), 5_000L)
+        val a = s2.announcement as Announcement.TargetAcquired
+        assertEquals(true, a.afterCapture)
+    }
+
+    @Test
+    fun relance_post_capture_throttlee_sous_trois_secondes_est_retentee() {
+        val s1 = stepMilestones(MilestoneState(), target(40f, id = 1L), 0L)
+        val s2 = stepMilestones(s1.state, target(480f, id = 2L, previousCaptured = true), 2_000L)
+        assertNull(s2.announcement)
+        assertEquals(1L, s2.state.announcedTargetId!!.toLong())
+        // Tick suivant, fenêtre courte passée : l'annonce part.
+        val s3 = stepMilestones(s2.state, target(475f, id = 2L, previousCaptured = true), 4_000L)
+        val a = s3.announcement as Announcement.TargetAcquired
+        assertEquals(true, a.afterCapture)
+    }
+
+    @Test
+    fun switch_naturel_reste_nouvelle_cible_sans_bien_joue() {
+        val s1 = stepMilestones(MilestoneState(), target(95f, id = 1L), 0L)
+        val s2 = stepMilestones(s1.state, target(800f, id = 2L), 60_000L)
+        val a = s2.announcement as Announcement.TargetAcquired
+        assertEquals(true, a.isSwitch)
+        assertEquals(false, a.afterCapture)
+    }
+
+    @Test
+    fun tous_decouverts_purge_la_cible_annoncee() {
+        // Sans la purge, une cible revenue en lice après suppression d'une
+        // capture serait acquittée d'un faux « Bien joué » (le service calcule
+        // previousTargetCaptured sur announcedTargetId, qui pointerait encore
+        // un arbre capturé).
+        val s1 = stepMilestones(MilestoneState(), target(40f, id = 1L), 0L)
+        val s2 = stepMilestones(s1.state, MilestoneReading.AllDiscovered(afterCapture = true), 10_000L)
+        assertNull(s2.state.announcedTargetId)
+        assertNull(s2.state.zone)
+        // Capture supprimée : ré-acquisition en phrase nue, ni switch ni
+        // « Bien joué » — même avec une lecture polluée (previousCaptured
+        // vrai), l'id purgé rend le flag inopérant.
+        val s3 = stepMilestones(s2.state, target(300f, id = 2L, previousCaptured = true), 60_000L)
+        val a = s3.announcement as Announcement.TargetAcquired
+        assertEquals(false, a.isSwitch)
+        assertEquals(false, a.afterCapture)
+    }
+
+    @Test
+    fun capture_du_dernier_remarquable_fusionne_bien_joue_et_bravo() {
+        val s1 = stepMilestones(MilestoneState(), target(40f, id = 1L), 0L)
+        val s2 = stepMilestones(s1.state, MilestoneReading.AllDiscovered(afterCapture = true), 10_000L)
+        assertEquals(Announcement.AllDiscovered(afterCapture = true), s2.announcement)
+        // One-shot : silence au tick suivant.
+        val s3 = stepMilestones(s2.state, MilestoneReading.AllDiscovered(afterCapture = true), 11_000L)
+        assertNull(s3.announcement)
     }
 
     // ---------- zones ----------
@@ -372,7 +449,22 @@ class HuntMilestonesTest {
         )
         assertEquals(
             "Tous les arbres remarquables sont découverts. Bravo !",
-            formatAnnouncement(Announcement.AllDiscovered),
+            formatAnnouncement(Announcement.AllDiscovered()),
+        )
+        assertEquals(
+            "Bien joué, arbre capturé ! Nouvelle cible : Arbre remarquable à 300 mètres, devant toi.",
+            formatAnnouncement(
+                Announcement.TargetAcquired(
+                    300f,
+                    Direction.Relative(RelativeSector.DEVANT),
+                    isSwitch = true,
+                    afterCapture = true,
+                ),
+            ),
+        )
+        assertEquals(
+            "Bien joué, arbre capturé ! Tous les arbres remarquables sont découverts. Bravo !",
+            formatAnnouncement(Announcement.AllDiscovered(afterCapture = true)),
         )
     }
 }

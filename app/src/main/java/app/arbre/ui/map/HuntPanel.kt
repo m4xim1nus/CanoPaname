@@ -4,6 +4,7 @@ import android.os.SystemClock
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,9 +20,11 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Headphones
+import androidx.compose.material.icons.outlined.HeadsetOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -57,6 +60,7 @@ import app.arbre.data.Arbre
 import app.arbre.data.rememberRadarObscureStore
 import app.arbre.hunt.HuntReadout
 import app.arbre.hunt.computeReadout
+import app.arbre.ui.common.rememberFramePingPong
 import app.arbre.ui.theme.arbresColors
 import app.arbre.util.LocationProvider
 import kotlinx.coroutines.launch
@@ -247,7 +251,7 @@ fun HuntPanel(
     capturedIds: Set<Long>,
     resolveName: (Arbre) -> String,
     resolveQualification: (Arbre) -> String?,
-    audioActive: Boolean,
+    audio: HuntAudioState,
     onToggleAudio: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
@@ -337,21 +341,71 @@ fun HuntPanel(
             ) {
                 Icon(Icons.Outlined.Close, contentDescription = "Fermer la chasse")
             }
-            // Toggle chasse audio (guidage vocal via HuntAudioService), miroir
-            // du ✕ dans la bande basse. Item 1 : état minimal — l'apparence
-            // (icône barrée, libellé) sera raffinée avec la voix (item 5).
-            IconButton(
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onToggleAudio()
-                },
+            HuntAudioToggle(
+                audio = audio,
+                onToggle = onToggleAudio,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 6.dp),
-            ) {
-                Icon(
-                    Icons.Outlined.Headphones,
-                    contentDescription = if (audioActive) "Arrêter le guidage audio" else "Lancer le guidage audio",
-                    tint = if (audioActive) MaterialTheme.arbresColors.remarquableOrange
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/**
+ * État du toggle chasse audio, reflet de `HuntSession` côté `MapScreen` —
+ * [pending] est la fenêtre cosmétique UI [tap → active], jamais l'état vrai.
+ */
+data class HuntAudioState(
+    val active: Boolean,
+    val pending: Boolean,
+    val voiceDegraded: Boolean,
+)
+
+/**
+ * Toggle chasse audio (guidage vocal via HuntAudioService), miroir du ✕ dans
+ * la bande basse. Trois états visuels : éteint (casque barré), démarrage en
+ * vol (orange pulsé), actif (orange plein) ; pastille d'erreur quand la voix
+ * est dégradée (fallback bips).
+ */
+@Composable
+private fun HuntAudioToggle(
+    audio: HuntAudioState,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptic = LocalHapticFeedback.current
+    IconButton(
+        onClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onToggle()
+        },
+        modifier = modifier,
+    ) {
+        val tint = when {
+            audio.active -> MaterialTheme.arbresColors.remarquableOrange
+            audio.pending -> {
+                val p by rememberFramePingPong(900)
+                MaterialTheme.arbresColors.remarquableOrange.copy(alpha = 0.35f + 0.65f * p)
+            }
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        }
+        val description = when {
+            audio.pending -> "Démarrage du guidage audio…"
+            audio.active && audio.voiceDegraded -> "Guidage audio en bips — arrêter"
+            audio.active -> "Arrêter le guidage audio"
+            else -> "Lancer le guidage audio"
+        }
+        Box {
+            Icon(
+                if (audio.active || audio.pending) Icons.Outlined.Headphones else Icons.Outlined.HeadsetOff,
+                contentDescription = description,
+                tint = tint,
+            )
+            if (audio.active && audio.voiceDegraded) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .size(7.dp)
+                        .background(MaterialTheme.colorScheme.error, CircleShape),
                 )
             }
         }

@@ -18,6 +18,17 @@ import kotlinx.coroutines.flow.asStateFlow
  * de `MapScreen`). Un kill de process emporte le singleton avec le service :
  * relance cohérente à `false` / `null`.
  *
+ * [stoppedUnexpectedly] suit la même doctrine : la transition à `true` est
+ * écrite par le service (arrêt subi = kill système passant par `onDestroy` —
+ * une révocation de permission Réglages tue le process sans `onDestroy`, le
+ * singleton meurt avec), l'UI ne fait qu'acquitter ([acknowledgeUnexpectedStop])
+ * après avoir affiché son feedback. Sticky (`StateFlow`) : un kill pendant que
+ * l'app est en arrière-plan attend le retour sur la carte. Le discriminant
+ * volontaire/subi côté UI est une **requête**, pas un état : [stop] pose
+ * `uiStopRequested`, que le service consomme dans son `onDestroy`
+ * ([consumeUiStopRequest]) — le chemin `ACTION_STOP` de la notification, qui
+ * ne passe jamais par l'UI, est couvert par le service lui-même.
+ *
  * [start]/[stop] encapsulent les `Intent` pour que l'UI n'importe jamais la
  * classe du service.
  */
@@ -37,6 +48,31 @@ class HuntSession {
         _voiceStatus.value = value
     }
 
+    private val _stoppedUnexpectedly = MutableStateFlow(false)
+
+    /** Le guidage s'est arrêté sans geste utilisateur (cf. doctrine en tête). */
+    val stoppedUnexpectedly: StateFlow<Boolean> = _stoppedUnexpectedly.asStateFlow()
+
+    internal fun setStoppedUnexpectedly(value: Boolean) {
+        _stoppedUnexpectedly.value = value
+    }
+
+    /** Acquittement UI après affichage du feedback — seule écriture côté UI. */
+    fun acknowledgeUnexpectedStop() {
+        _stoppedUnexpectedly.value = false
+    }
+
+    // Requête de stop UI en attente de consommation par le service — distingue
+    // l'arrêt volontaire (✕ du panneau, toggle) de l'arrêt subi.
+    private var uiStopRequested = false
+
+    /** Lit-et-efface la requête de stop UI. Appelé par le service uniquement. */
+    internal fun consumeUiStopRequest(): Boolean {
+        val requested = uiStopRequested
+        uiStopRequested = false
+        return requested
+    }
+
     /**
      * Demande le démarrage de la chasse audio. Pré-requis côté appelant :
      * ACCESS_FINE_LOCATION accordée (et POST_NOTIFICATIONS sur API ≥ 33) —
@@ -50,6 +86,7 @@ class HuntSession {
     }
 
     fun stop(context: Context) {
+        uiStopRequested = true
         context.stopService(Intent(context, HuntAudioService::class.java))
     }
 }

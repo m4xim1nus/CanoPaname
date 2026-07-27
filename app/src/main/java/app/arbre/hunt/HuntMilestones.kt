@@ -24,9 +24,11 @@ import kotlin.math.roundToInt
  *   voit donc jamais le flip-flop du `minBy` nu entre remarquables quasi
  *   équidistants, et distance/bearing restent ceux de la cible tenue.
  * - **Throttle global** [GLOBAL_MIN_GAP_MS] entre deux annonces quelconques ;
- *   seuls « tu y es » et la première acquisition de cible dérogent
- *   ([SHORT_MIN_GAP_MS]). Une annonce throttlée ne mute pas l'état : le tick
- *   suivant (~500 ms) retente avec des données fraîches — jamais de file.
+ *   dérogent ([SHORT_MIN_GAP_MS]) : « tu y es », la première acquisition de
+ *   cible, et la relance après capture de la cible — trois événements discrets
+ *   d'origine utilisateur, pas du bruit positionnel. Une annonce throttlée ne
+ *   mute pas l'état : le tick suivant (~500 ms) retente avec des données
+ *   fraîches — jamais de file.
  * - **Rappel périodique** [REMINDER_GAP_MS] : borne haute du silence quand
  *   une cible est tenue — au-delà de 3 min sans annonce, la distance et la
  *   direction courantes sont ré-annoncées (sauf en zone d'arrivée).
@@ -43,7 +45,8 @@ import kotlin.math.roundToInt
 
 /** Entrée d'un tick — primitives pures, traduites de `HuntReadout` + `Location` par le service. */
 internal sealed interface MilestoneReading {
-    data object AllDiscovered : MilestoneReading
+    /** [afterCapture] vrai = la complétion résulte d'une capture de la cible annoncée. */
+    data class AllDiscovered(val afterCapture: Boolean = false) : MilestoneReading
     data class Target(
         val targetId: Long,
         val distanceM: Float,
@@ -53,6 +56,13 @@ internal sealed interface MilestoneReading {
         val courseDeg: Float?,
         /** Vitesse (`Location.speed`) si `hasSpeed()`, sinon null. */
         val speedMps: Float?,
+        /**
+         * La cible annoncée précédente vient d'être capturée (calculé par le
+         * service : `announcedTargetId ∈ capturedIds`). Sur un changement d'id,
+         * distingue la relance post-capture (« Bien joué… », dérogation courte)
+         * du switch naturel (« Nouvelle cible… », throttle global).
+         */
+        val previousTargetCaptured: Boolean = false,
     ) : MilestoneReading
 }
 
@@ -108,15 +118,23 @@ internal sealed interface Announcement {
     /**
      * La cible change d'identité. [isSwitch] faux = première acquisition
      * (lancement sans fix, le fix arrive après) ; vrai = un autre remarquable
-     * est devenu plus proche — y compris parce que la cible vient d'être
-     * capturée : la ré-émission Room de `capturedRemarquableIds` traverse ce
-     * chemin, c'est le hook de l'item 4 (annonce de relance post-capture).
+     * est devenu plus proche. [afterCapture] vrai = le changement vient d'une
+     * capture de la cible annoncée (la ré-émission Room de
+     * `capturedRemarquableIds` traverse ce chemin) : la phrase acquitte la
+     * capture avant de relancer.
      */
-    data class TargetAcquired(val distanceM: Float, val direction: Direction?, val isSwitch: Boolean) : Announcement
+    data class TargetAcquired(
+        val distanceM: Float,
+        val direction: Direction?,
+        val isSwitch: Boolean,
+        val afterCapture: Boolean = false,
+    ) : Announcement
 
     data class Milestone(val distanceM: Float, val direction: Direction?) : Announcement
     data object Arrived : Announcement
-    data object AllDiscovered : Announcement
+
+    /** [afterCapture] vrai = complétion par capture de la cible annoncée : la phrase l'acquitte. */
+    data class AllDiscovered(val afterCapture: Boolean = false) : Announcement
 }
 
 internal data class MilestoneStep(val state: MilestoneState, val announcement: Announcement?)
@@ -124,7 +142,7 @@ internal data class MilestoneStep(val state: MilestoneState, val announcement: A
 /** Délai minimal entre deux annonces quelconques. À ~3 m/s, 500 → 250 m se court en ~80 s : ne mord que sur les sauts GPS et flip-flops de cible. */
 internal const val GLOBAL_MIN_GAP_MS = 12_000L
 
-/** Dérogation courte : « tu y es » et la première acquisition de cible (l'info principale de la session ne doit pas attendre 12 s derrière le « Chasse lancée »). */
+/** Dérogation courte : « tu y es », la première acquisition de cible et la relance post-capture — événements discrets dont l'info ne doit pas attendre 12 s. */
 internal const val SHORT_MIN_GAP_MS = 3_000L
 
 /**
@@ -169,12 +187,23 @@ internal fun stepMilestones(
         } else {
             MilestoneStep(state, null)
         }
-    MilestoneReading.AllDiscovered ->
-        // One-shot hors throttle — couvre aussi le lancement quand tout est déjà découvert.
+    is MilestoneReading.AllDiscovered ->
+        // One-shot hors throttle — couvre aussi le lancement quand tout est
+        // déjà découvert. announcedTargetId (et sa zone) est purgé : il ne
+        // doit jamais désigner un arbre capturé, sinon une cible revenue en
+        // lice après suppression d'une capture serait acquittée d'un faux
+        // « Bien joué » (previousTargetCaptured est calculé sur cet id côté
+        // service).
         if (!state.allDiscoveredAnnounced) {
             MilestoneStep(
-                state.copy(launched = true, allDiscoveredAnnounced = true, lastSpokenAtMs = nowMs),
-                Announcement.AllDiscovered,
+                state.copy(
+                    launched = true,
+                    announcedTargetId = null,
+                    zone = null,
+                    allDiscoveredAnnounced = true,
+                    lastSpokenAtMs = nowMs,
+                ),
+                Announcement.AllDiscovered(reading.afterCapture),
             )
         } else {
             MilestoneStep(state, null)
@@ -205,11 +234,12 @@ private fun stepTarget(state: MilestoneState, t: MilestoneReading.Target, nowMs:
         // L'hystérésis d'identité vit en amont (computeStickyReadout) : ici
         // un id nouveau est une bascule déjà validée.
         val isSwitch = armed.announcedTargetId != null
-        val gap = if (isSwitch) GLOBAL_MIN_GAP_MS else SHORT_MIN_GAP_MS
+        val afterCapture = isSwitch && t.previousTargetCaptured
+        val gap = if (isSwitch && !afterCapture) GLOBAL_MIN_GAP_MS else SHORT_MIN_GAP_MS
         return if (canSpeak(armed, nowMs, gap)) {
             MilestoneStep(
                 armed.copy(announcedTargetId = t.targetId, zone = zoneOf(t.distanceM), lastSpokenAtMs = nowMs),
-                Announcement.TargetAcquired(t.distanceM, direction, isSwitch),
+                Announcement.TargetAcquired(t.distanceM, direction, isSwitch, afterCapture),
             )
         } else {
             MilestoneStep(armed, null)
@@ -356,15 +386,22 @@ internal fun formatAnnouncement(a: Announcement): String = when (a) {
         } else {
             "Chasse lancée. ${targetPhrase(a.distanceM, a.direction)}"
         }
-    is Announcement.TargetAcquired ->
-        if (a.isSwitch) {
-            "Nouvelle cible. ${targetPhrase(a.distanceM, a.direction)}"
-        } else {
-            targetPhrase(a.distanceM, a.direction)
-        }
+    is Announcement.TargetAcquired -> when {
+        // Majuscule interne sans effet : texte parlé, jamais affiché.
+        a.afterCapture -> "Bien joué, arbre capturé ! Nouvelle cible : ${targetPhrase(a.distanceM, a.direction)}"
+        a.isSwitch -> "Nouvelle cible. ${targetPhrase(a.distanceM, a.direction)}"
+        else -> targetPhrase(a.distanceM, a.direction)
+    }
     is Announcement.Milestone -> targetPhrase(a.distanceM, a.direction)
     Announcement.Arrived -> "Tu y es ! L'arbre remarquable est tout proche."
-    Announcement.AllDiscovered -> "Tous les arbres remarquables sont découverts. Bravo !"
+    is Announcement.AllDiscovered ->
+        // Une seule phrase fusionnée : HuntVoice est en QUEUE_FLUSH, deux
+        // annonces successives se couperaient.
+        if (a.afterCapture) {
+            "Bien joué, arbre capturé ! Tous les arbres remarquables sont découverts. Bravo !"
+        } else {
+            "Tous les arbres remarquables sont découverts. Bravo !"
+        }
 }
 
 private fun targetPhrase(distanceM: Float, direction: Direction?): String {

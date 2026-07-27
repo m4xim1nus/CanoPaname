@@ -73,8 +73,21 @@ import kotlinx.coroutines.launch
  * de lancement, paliers, changement de cible, tous-découverts ; hystérésis et
  * throttle documentés en tête de `HuntMilestones.kt`). [statusLoop] cadence
  * la notification à 5 s avec le dernier texte de cible, plus un suffixe
- * d'honnêteté quand le GPS se tait. Hook item 4 : une capture ré-émet le flow
- * Room → la machine passe par `TargetAcquired(isSwitch = true)`.
+ * d'honnêteté quand le GPS se tait. Une capture ré-émet le flow Room → la
+ * machine relance vers la cible suivante avec acquittement vocal
+ * (`TargetAcquired(afterCapture = true)`, calculé dans [toMilestoneReading] —
+ * la cible annoncée figure dans les ids capturés).
+ *
+ * Motif d'arrêt (item 5) : le service distingue l'arrêt volontaire —
+ * `ACTION_STOP` de la notification ([userStopped]) ou stop UI (requête
+ * consommée via `HuntSession.consumeUiStopRequest`) — de l'arrêt subi (kill
+ * système passant par [onDestroy]) : ce dernier pose
+ * `HuntSession.stoppedUnexpectedly`, que `MapScreen` consomme en snackbar.
+ * Un kill de process sans [onDestroy] emporte le singleton : rien à signaler
+ * — c'est notamment le cas d'une révocation de permission depuis les Réglages
+ * (killUid), la garde `!hasPermission` de [onStartCommand] n'étant en pratique
+ * atteignable que sur une re-livraison exotique (permission « uniquement
+ * cette fois » expirée).
  */
 class HuntAudioService : Service() {
 
@@ -109,12 +122,17 @@ class HuntAudioService : Service() {
     // zombie (statusLoop mort, active figé).
     private var stopRequested = false
 
+    // Arrêt explicitement demandé par l'utilisateur via la notification
+    // (ACTION_STOP) : onDestroy ne doit alors pas signaler d'arrêt inattendu.
+    private var userStopped = false
+
     override fun onCreate() {
         super.onCreate()
         HuntNotification.ensureChannel(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) userStopped = true
         val hasPermission = LocationProvider.hasFineLocationPermission(this)
         val stopping = intent?.action == ACTION_STOP || !hasPermission || stopRequested
         if (!foregrounded) {
@@ -129,6 +147,12 @@ class HuntAudioService : Service() {
         if (!started) {
             started = true
             LocationProvider.acquire(applicationContext, LOCATION_OWNER)
+            // Ré-armement du motif d'arrêt : un flag inattendu jamais acquitté
+            // devient caduc, et une requête de stop UI périmée (posée alors que
+            // le service était déjà mort) ne doit pas maquiller le prochain
+            // arrêt subi en volontaire.
+            huntSession().setStoppedUnexpectedly(false)
+            huntSession().consumeUiStopRequest()
             huntSession().setActive(true)
             voice = HuntVoice(applicationContext) { huntSession().setVoiceStatus(it) }
             serviceScope.launch { guidanceLoop() }
@@ -199,7 +223,7 @@ class HuntAudioService : Service() {
                 val readout = computeStickyReadout(remarquables, captured, loc, milestoneState.announcedTargetId)
                 val step = stepMilestones(
                     milestoneState,
-                    toMilestoneReading(readout, loc),
+                    toMilestoneReading(readout, loc, captured),
                     SystemClock.elapsedRealtime(),
                 )
                 milestoneState = step.state
@@ -220,18 +244,25 @@ class HuntAudioService : Service() {
             }
     }
 
-    private fun toMilestoneReading(readout: HuntReadout, loc: Location?): MilestoneReading? =
-        when (readout) {
+    private fun toMilestoneReading(readout: HuntReadout, loc: Location?, captured: Set<Long>): MilestoneReading? {
+        // La cible annoncée vient d'être capturée : la machine acquitte
+        // (« Bien joué… ») sur la relance comme sur la complétion. Le flag
+        // s'auto-corrige — annonce throttlée = état intact = même calcul au
+        // tick suivant ; après relance, la nouvelle cible n'est pas capturée.
+        val prevCaptured = milestoneState.announcedTargetId?.let { it in captured } == true
+        return when (readout) {
             HuntReadout.Loading, is HuntReadout.NoFix -> null
-            HuntReadout.AllDiscovered -> MilestoneReading.AllDiscovered
+            HuntReadout.AllDiscovered -> MilestoneReading.AllDiscovered(afterCapture = prevCaptured)
             is HuntReadout.Locked -> MilestoneReading.Target(
                 targetId = readout.target.id,
                 distanceM = readout.distanceM,
                 bearingToTargetDeg = readout.bearingDeg,
                 courseDeg = loc?.takeIf { it.hasBearing() }?.bearing,
                 speedMps = loc?.takeIf { it.hasSpeed() }?.speed,
+                previousTargetCaptured = prevCaptured,
             )
         }
+    }
 
     // Jamais de nom d'espèce : la notification est VISIBILITY_PUBLIC (écran
     // verrouillé), même doctrine no-spoil que la voix.
@@ -290,6 +321,13 @@ class HuntAudioService : Service() {
         // d'autres (start() nu de WelcomeScreen).
         if (started) {
             LocationProvider.release(LOCATION_OWNER)
+            // Arrêt subi (ni ACTION_STOP, ni stop UI) : signale l'interruption
+            // — en pratique l'arrêt système passant par onDestroy (une
+            // révocation de permission Réglages tue le process sans onDestroy,
+            // le singleton meurt avec, rien à signaler).
+            if (!userStopped && !huntSession().consumeUiStopRequest()) {
+                huntSession().setStoppedUnexpectedly(true)
+            }
             huntSession().setActive(false)
             huntSession().setVoiceStatus(null)
         }

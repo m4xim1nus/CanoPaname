@@ -296,6 +296,32 @@ fun MapScreen(
     var huntRequested by remember { mutableStateOf(false) }
     val huntAudioActive by huntSession.active.collectAsState()
     val huntActive = huntRequested || huntAudioActive
+    val huntVoiceStatus by huntSession.voiceStatus.collectAsState()
+    val huntVoiceDegraded = huntVoiceStatus == VoiceStatus.NoEngine || huntVoiceStatus == VoiceStatus.NoFrench
+    // Fenêtre cosmétique [tap casque → active = true] : pilote le pulse du
+    // toggle, jamais l'état vrai (writer unique = service, pas d'optimisme).
+    // Timeout 5 s : si le service ne démarre pas, le toggle retombe éteint.
+    var huntAudioPending by remember { mutableStateOf(false) }
+    // Intention de sortie posée par le ✕ pendant la fenêtre pending (un
+    // stopService immédiat crasherait — obligation startForeground pendante) :
+    // l'arrêt est différé à l'activation réelle du service, et l'intention
+    // désarmée à chaque nouveau start (sinon un start ultérieur serait tué
+    // par une intention périmée).
+    var huntStopWhenActive by remember { mutableStateOf(false) }
+    LaunchedEffect(huntAudioActive) {
+        if (!huntAudioActive) return@LaunchedEffect
+        huntAudioPending = false
+        if (huntStopWhenActive) {
+            huntStopWhenActive = false
+            huntSession.stop(ctx)
+        }
+    }
+    LaunchedEffect(huntAudioPending) {
+        if (huntAudioPending) {
+            delay(5_000)
+            huntAudioPending = false
+        }
+    }
     var remarquablesList by remember { mutableStateOf(viewModel.remarquablesCache) }
     LaunchedEffect(huntActive) {
         if (huntActive && remarquablesList == null) {
@@ -381,6 +407,31 @@ fun MapScreen(
     // crossfade MAP ↔ MAP_FILTERED deux instances coexistent — une seule
     // doit porter le hint.
     host?.let { HuntVoiceHint(it, huntSession, snackbar) }
+
+    // Arrêt subi du guidage audio (kill système passant par onDestroy) : le
+    // service pose le flag sticky, on l'acquitte ici. `huntRequested = true` :
+    // le panneau reste ouvert — ou s'ouvre, si l'arrêt est survenu pendant
+    // qu'on était ailleurs et qu'on revient sur la carte — la chasse bascule
+    // en visuel plutôt que de disparaître sans un mot. Les arrêts volontaires
+    // (✕, toggle, stop notification) ne passent jamais par ce flag. Mode
+    // normal seulement, même argument que le hint voix ci-dessus.
+    if (host != null) {
+        LaunchedEffect(Unit) {
+            huntSession.stoppedUnexpectedly.collect { stopped ->
+                if (!stopped) return@collect
+                huntRequested = true
+                // showSnackbar nu (pas showSnackbarFor) : attend son tour sur
+                // le mutex du host aussi longtemps qu'il faut — un timeout
+                // expirerait sans rien montrer derrière une snackbar longue
+                // (hint voix 10 s). Acquittement APRÈS l'affichage : si la
+                // composition meurt pendant l'attente, le flag reste armé et
+                // le message rejoue au prochain mount (at-least-once). Pas de
+                // boucle : l'écriture false est ignorée par le return@collect.
+                snackbar.showSnackbar("Guidage audio interrompu", duration = SnackbarDuration.Long)
+                huntSession.acknowledgeUnexpectedStop()
+            }
+        }
+    }
 
     // Coloration des pins, mode FILTRÉ seulement. En mode normal, cet observer
     // et l'enrichment clusters sont holder-scoped (`launchDiscoveryObservers`,
@@ -496,6 +547,8 @@ fun MapScreen(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
+            huntStopWhenActive = false
+            huntAudioPending = true
             huntSession.start(ctx)
         } else {
             scope.launch {
@@ -514,6 +567,8 @@ fun MapScreen(
         if (needsNotifPermission) {
             notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
+            huntStopWhenActive = false
+            huntAudioPending = true
             huntSession.start(ctx)
         }
     }
@@ -535,6 +590,11 @@ fun MapScreen(
 
     fun toggleHuntAudio() {
         when {
+            // Démarrage en vol : un stopService immédiat crasherait
+            // (obligation startForeground pendante) — le tap pose la même
+            // intention d'arrêt différée que le ✕, consommée à l'activation
+            // réelle du service.
+            huntAudioPending -> huntStopWhenActive = true
             huntAudioActive -> huntSession.stop(ctx)
             !LocationProvider.hasFineLocationPermission(ctx) ->
                 huntLocPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
@@ -557,8 +617,10 @@ fun MapScreen(
             LocationProvider.currentLocation.filterNotNull().first { it.isRecentFix() }
         }
         awaitingFirstFix = false
+        // L'annulation retire la snackbar du job lui-même (finally interne de
+        // showSnackbar) — pas de dismiss du currentSnackbarData, qui pourrait
+        // être celle d'un autre émetteur entre-temps.
         snackJob.cancel()
-        snackbar.currentSnackbarData?.dismiss()
         if (fix == null) {
             showSnackbarFor(snackbar, "GPS indisponible — sors à découvert")
         } else {
@@ -1144,7 +1206,11 @@ fun MapScreen(
                         ?: arbre.nomAffichage
                 },
                 resolveQualification = { remarquableInfoRepo.get(it.id)?.qualification },
-                audioActive = huntAudioActive,
+                audio = HuntAudioState(
+                    active = huntAudioActive,
+                    pending = huntAudioPending,
+                    voiceDegraded = huntVoiceDegraded,
+                ),
                 onToggleAudio = ::toggleHuntAudio,
                 // ✕ = « je sors du mode » : panneau fermé ET service audio
                 // arrêté (un FGS GPS sans chasse visible serait illisible).
@@ -1154,7 +1220,14 @@ fun MapScreen(
                 // la foulée) crasherait — obligation startForeground pendante.
                 onClose = {
                     huntRequested = false
-                    if (huntAudioActive) huntSession.stop(ctx)
+                    if (huntAudioActive) {
+                        huntSession.stop(ctx)
+                    } else if (huntAudioPending) {
+                        // Start en vol : arrêt différé à l'activation réelle
+                        // (cf. huntStopWhenActive) — sinon le service
+                        // démarrerait et rouvrirait le panneau contre le geste.
+                        huntStopWhenActive = true
+                    }
                 },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
