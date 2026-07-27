@@ -119,7 +119,7 @@ Trois fichiers se partagent la planification produit, sans recouvrement :
 
 ## Quand tu travailles ici
 
-- **Sous-agents Opus** : pour tout chantier non trivial, délègue à des sous-agents **Opus** les tâches qui s'y prêtent — exploration du code, conception du plan, et **systématiquement la vérification** : relecture adversariale du diff par un agent Opus indépendant avant de conclure un sprint (contrats Android, chemins de teardown, régressions). C'est ce process qui a intercepté les crashs FGS de l'item 1 d'Écho.
+- **Sous-agents Opus** : pour tout chantier non trivial, délègue à des sous-agents **Opus** les tâches qui s'y prêtent — exploration du code, conception du plan, et **systématiquement la vérification** : relecture adversariale du diff par un agent Opus indépendant avant de conclure un sprint (contrats Android, chemins de teardown, régressions). C'est ce process qui a intercepté les crashs FGS de l'item 1 d'Écho et le piège `<queries>` TTS de l'item 2. **L'implémentation se délègue selon le volume** : volumineuse ou parallélisable (migration multi-fichiers, refactor mécanique répétitif) → sous-agents ; item cohérent d'un seul tenant → l'agent principal la garde (contexte complet du plan), la vérification indépendante restant obligatoire dans les deux cas.
 - Avant de toucher au build, regarde `gradle/libs.versions.toml` — c'est la source de vérité des versions.
 - N'introduis pas de dépendance Google/Firebase/AdMob/Analytics. Le projet doit rester installable et utilisable sans Google Play Services.
 - Si tu modifies `ArbreEntity`, regénère la base avec `python3 tools/build_dataset.py` (sinon Room rejette l'asset). Le schéma SQL du script doit matcher pile-poil ce que Room génère.
