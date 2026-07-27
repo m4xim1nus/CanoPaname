@@ -138,6 +138,19 @@ class MapHost(private val context: Context) {
      */
     var autoRecenterDone: Boolean = false
 
+    /**
+     * Hint « installer un moteur vocal » déjà affiché pour la session de
+     * chasse audio en cours — sans ce flag Activity-scopé, chaque remount de
+     * `MapScreen` (aller-retour Arboretum/Profil pendant la chasse) rejouerait
+     * la snackbar. Réarmé quand la fin de chasse (`voiceStatus` → `null`) est
+     * observée depuis la carte ; une chasse arrêtée via la notification
+     * pendant qu'on est sur un autre écran laisse le flag consommé pour la
+     * vie de l'Activity — assumé, le hint a déjà été vu une fois. Consommé
+     * AVANT l'affichage : une nav pendant les 10 s brûle le hint plutôt que
+     * de le rejouer.
+     */
+    var voiceHintConsumed: Boolean = false
+
     private var mapViewLazy: MapView? = null
     private var lifecycle: Lifecycle? = null
     private var viewStarted = false

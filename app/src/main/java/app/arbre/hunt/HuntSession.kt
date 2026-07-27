@@ -12,8 +12,11 @@ import kotlinx.coroutines.flow.asStateFlow
  * `ArbresApp` (eager, comme `seasonStore`). Writer unique : le service —
  * [active] bascule à `true` dans `onStartCommand` et revient à `false` dans
  * `onDestroy`, jamais depuis l'UI (pas de bascule optimiste : si le démarrage
- * du service échoue, le toggle reste éteint au lieu de mentir). Un kill de
- * process emporte le singleton avec le service : relance cohérente à `false`.
+ * du service échoue, le toggle reste éteint au lieu de mentir). Même doctrine
+ * pour [voiceStatus], écrit par le service via le callback de `HuntVoice`
+ * (`null` = pas de session voix ; sert au hint « installer un moteur TTS »
+ * de `MapScreen`). Un kill de process emporte le singleton avec le service :
+ * relance cohérente à `false` / `null`.
  *
  * [start]/[stop] encapsulent les `Intent` pour que l'UI n'importe jamais la
  * classe du service.
@@ -25,6 +28,13 @@ class HuntSession {
 
     internal fun setActive(value: Boolean) {
         _active.value = value
+    }
+
+    private val _voiceStatus = MutableStateFlow<VoiceStatus?>(null)
+    val voiceStatus: StateFlow<VoiceStatus?> = _voiceStatus.asStateFlow()
+
+    internal fun setVoiceStatus(value: VoiceStatus?) {
+        _voiceStatus.value = value
     }
 
     /**

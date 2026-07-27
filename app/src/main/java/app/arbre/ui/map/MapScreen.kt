@@ -3,9 +3,11 @@ package app.arbre.ui.map
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.RectF
 import android.location.Location
+import android.net.Uri
 import android.os.Build
 import android.os.Looper
 import android.view.ViewGroup
@@ -37,8 +39,10 @@ import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -85,6 +89,8 @@ import app.arbre.data.rememberRemarquableInfoRepository
 import app.arbre.data.rememberGenreInfoRepository
 import app.arbre.data.rememberSpeciesInfoRepository
 import app.arbre.data.resolvedFile
+import app.arbre.hunt.HuntSession
+import app.arbre.hunt.VoiceStatus
 import app.arbre.ui.common.DeleteCaptureDialog
 import app.arbre.ui.common.PhotoLightbox
 import app.arbre.ui.common.rememberFramePingPong
@@ -371,6 +377,10 @@ fun MapScreen(
     // non persisté : un process death pendant l'attente repart de zéro et le
     // user re-tap si besoin.
     var awaitingFirstFix by remember { mutableStateOf(false) }
+    // Mode normal seulement : en mode filtré `host` est null, et pendant un
+    // crossfade MAP ↔ MAP_FILTERED deux instances coexistent — une seule
+    // doit porter le hint.
+    host?.let { HuntVoiceHint(it, huntSession, snackbar) }
 
     // Coloration des pins, mode FILTRÉ seulement. En mode normal, cet observer
     // et l'enrichment clusters sont holder-scoped (`launchDiscoveryObservers`,
@@ -1577,6 +1587,58 @@ private fun computeDeleteContext(
         )
     }
 }
+
+// Hint d'installation d'un moteur vocal, réagissant au `voiceStatus` remonté
+// par le HuntAudioService (le service tourne écran éteint : il ne peut pas
+// afficher de snackbar lui-même, l'UI le fait quand elle est là). One-shot par
+// session de chasse via `MapHost.voiceHintConsumed` (Activity-scopé — un flag
+// local rejouerait la snackbar à chaque remount de MapScreen), volontairement
+// non persisté : le rappel à chaque chasse est acceptable, et il disparaît de
+// lui-même une fois un moteur installé. SherpaTTS en lien direct (voix Piper
+// FR neurales, offline après téléchargement du modèle — RHVoice n'a PAS de
+// français) ; eSpeak-NG marche aussi mais on ne propose qu'un chemin.
+@Composable
+private fun HuntVoiceHint(host: MapHost, huntSession: HuntSession, snackbar: SnackbarHostState) {
+    val ctx = LocalContext.current
+    val voiceStatus by huntSession.voiceStatus.collectAsState()
+    LaunchedEffect(voiceStatus) {
+        when (voiceStatus) {
+            null -> host.voiceHintConsumed = false // fin de chasse : réarme
+            VoiceStatus.NoEngine -> {
+                if (host.voiceHintConsumed) return@LaunchedEffect
+                host.voiceHintConsumed = true
+                val result = snackbar.showSnackbar(
+                    "Pas de moteur vocal — la chasse bipera",
+                    actionLabel = "Installer",
+                    duration = SnackbarDuration.Long,
+                )
+                if (result == SnackbarResult.ActionPerformed) {
+                    val launched = runCatching {
+                        ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SHERPATTS_FDROID_URL)))
+                    }
+                    // Pas de navigateur (GrapheneOS durci) : ne pas avaler le
+                    // tap sans retour.
+                    if (launched.isFailure) {
+                        showSnackbarFor(snackbar, "Aucun navigateur — cherche SherpaTTS sur F-Droid")
+                    }
+                }
+            }
+            VoiceStatus.NoFrench -> {
+                if (host.voiceHintConsumed) return@LaunchedEffect
+                host.voiceHintConsumed = true
+                showSnackbarFor(
+                    snackbar,
+                    "Le moteur vocal n'a pas de voix française — la chasse bipera",
+                    ms = 6000,
+                )
+            }
+            else -> Unit
+        }
+    }
+}
+
+private const val SHERPATTS_FDROID_URL =
+    "https://f-droid.org/fr/packages/org.woheller69.ttsengine/"
 
 // Palette verre dépoli des FAB utilitaires, figée hors du thème (cf. commentaire
 // d'`UtilityFab`) : pas de `MaterialTheme` ici, c'est volontaire — ces tokens

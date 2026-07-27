@@ -13,6 +13,16 @@
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
+    <!-- Visibilité paquets (API 30+) : le constructeur TextToSpeech résout son
+         moteur via queryIntentServices(TTS_SERVICE) — sans cette déclaration,
+         la résolution échoue sur TOUS les devices (onInit(ERROR), indiscernable
+         du cas « aucun moteur installé »), pas seulement sur GrapheneOS nu. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <application
         android:name=".ArbresApp"
         android:allowBackup="false"

@@ -48,16 +48,25 @@ import kotlinx.coroutines.launch
  *   `statusLoop` entre `stopForeground` et `onDestroy` re-posterait une
  *   notification orpheline, non retirable.
  * - **`START_NOT_STICKY`** : la chasse est un acte explicite ; un STICKY
- *   relancerait GPS (et voix dès l'item 2) des heures après un kill système.
+ *   relancerait GPS et voix des heures après un kill système.
+ * - **Voix** : [voice] ([HuntVoice]) est créée dans le bloc `if (!started)` —
+ *   jamais dans [onCreate], qui s'exécute aussi sur les chemins d'arrêt
+ *   immédiat (contrat `shortService` : rien d'asynchrone avant [stopNow]).
+ *   Le service est aussi writer unique de `HuntSession.voiceStatus` (via le
+ *   callback de la voix). Teardown dans [onDestroy] uniquement, conditionné à
+ *   l'existence de l'instance — [stopNow] annule le [serviceScope] mais ne
+ *   touche pas à la voix, dont le cycle en est indépendant (Handler main).
  *
- * Items 2-3 (voix TTS, jalons) se brancheront sur [serviceScope] + le collect
- * de `LocationProvider.currentLocation` ; la boucle de statut ci-dessous est
- * du texte de chantier remplacé à ce moment-là par cible + distance.
+ * L'item 3 (jalons) branchera ses annonces sur le collect de
+ * `LocationProvider.currentLocation` ; la boucle de statut ci-dessous est du
+ * texte de chantier remplacé à ce moment-là par cible + distance, et
+ * l'annonce de lancement en dur deviendra « cible au lancement ».
  */
 class HuntAudioService : Service() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var started = false
+    private var voice: HuntVoice? = null
 
     // startForeground posé et non encore retiré pour cette instance — sert à
     // savoir si une livraison startForegroundService laisse une obligation à
@@ -91,6 +100,10 @@ class HuntAudioService : Service() {
             started = true
             LocationProvider.acquire(applicationContext, LOCATION_OWNER)
             huntSession().setActive(true)
+            voice = HuntVoice(applicationContext) { huntSession().setVoiceStatus(it) }
+            // Placeholder de l'annonce « cible au lancement » de l'item 3 —
+            // valide le pipeline voix/bip de bout en bout dès le démarrage.
+            voice?.speak("Chasse lancée")
             serviceScope.launch { statusLoop() }
         }
         return START_NOT_STICKY
@@ -170,6 +183,10 @@ class HuntAudioService : Service() {
 
     override fun onDestroy() {
         serviceScope.cancel()
+        // Conditionné à l'existence de l'instance (pas à `started`) : un seul
+        // point de teardown TTS, quel que soit le chemin d'arrêt.
+        voice?.shutdown()
+        voice = null
         // Conditionné sur `started` : une instance venue mourir sans avoir
         // rien acquis (garde permission, ACTION_STOP à froid) ne doit pas
         // déclencher le `stop()` du set-vide et couper un GPS amorcé par
@@ -177,6 +194,7 @@ class HuntAudioService : Service() {
         if (started) {
             LocationProvider.release(LOCATION_OWNER)
             huntSession().setActive(false)
+            huntSession().setVoiceStatus(null)
         }
         super.onDestroy()
     }
