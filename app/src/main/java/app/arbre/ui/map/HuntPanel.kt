@@ -1,6 +1,5 @@
 package app.arbre.ui.map
 
-import android.location.Location
 import android.os.SystemClock
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
@@ -56,6 +55,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.arbre.data.Arbre
 import app.arbre.data.rememberRadarObscureStore
+import app.arbre.hunt.HuntReadout
+import app.arbre.hunt.computeReadout
 import app.arbre.ui.theme.arbresColors
 import app.arbre.util.LocationProvider
 import kotlinx.coroutines.launch
@@ -89,35 +90,6 @@ private const val DIRECTION_HIDE_M = 25f
 private const val DIRECTION_SHOW_M = 35f
 /** Distance projetée sur l'anneau extérieur du radar (au-delà, blip capé au bord). */
 private const val RADAR_EDGE_M = 2_000f
-
-private sealed interface HuntReadout {
-    /** Liste des remarquables pas encore chargée. */
-    data object Loading : HuntReadout
-    /** Plus aucun remarquable à découvrir. */
-    data object AllDiscovered : HuntReadout
-    /** On a une cible candidate mais pas de fix GPS exploitable. */
-    data class NoFix(val target: Arbre) : HuntReadout
-    /** Cible verrouillée + distance en mètres + bearing géographique 0-360 (0 = nord). */
-    data class Locked(val target: Arbre, val distanceM: Float, val bearingDeg: Float) : HuntReadout
-}
-
-private fun computeReadout(
-    remarquables: List<Arbre>?,
-    capturedIds: Set<Long>,
-    loc: Location?,
-): HuntReadout {
-    if (remarquables == null) return HuntReadout.Loading
-    val candidates = remarquables.filterNot { it.id in capturedIds }
-    if (candidates.isEmpty()) return HuntReadout.AllDiscovered
-    if (loc == null) return HuntReadout.NoFix(candidates.first())
-    // results[1] = initial bearing (±180), rempli gratuitement par le même appel.
-    val results = FloatArray(2)
-    val (nearest, dist, bearing) = candidates.map { rem ->
-        Location.distanceBetween(loc.latitude, loc.longitude, rem.latitude, rem.longitude, results)
-        Triple(rem, results[0], results[1])
-    }.minBy { it.second }
-    return HuntReadout.Locked(nearest, dist, (bearing + 360f) % 360f)
-}
 
 /**
  * « Faut-il masquer le blip directionnel ? » — vrai sous [DIRECTION_HIDE_M],
