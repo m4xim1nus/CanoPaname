@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.HeadsetOff
 import androidx.compose.material3.Icon
@@ -57,6 +58,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.arbre.data.Arbre
+import app.arbre.data.rememberNewSpeciesAlertStore
 import app.arbre.data.rememberRadarObscureStore
 import app.arbre.hunt.HuntReadout
 import app.arbre.hunt.computeReadout
@@ -341,11 +343,12 @@ fun HuntPanel(
             ) {
                 Icon(Icons.Outlined.Close, contentDescription = "Fermer la chasse")
             }
-            HuntAudioToggle(
-                audio = audio,
-                onToggle = onToggleAudio,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 6.dp),
-            )
+            // Le casque reste le bouton le plus à droite, au même pixel qu'avant
+            // l'arrivée du toggle espèce nouvelle (muscle memory, comme le ✕).
+            Row(modifier = Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 6.dp)) {
+                NewSpeciesAlertToggle()
+                HuntAudioToggle(audio = audio, onToggle = onToggleAudio)
+            }
         }
     }
 }
@@ -409,6 +412,43 @@ private fun HuntAudioToggle(
                 )
             }
         }
+    }
+}
+
+/**
+ * Toggle persistant de l'alerte « espèce nouvelle en chemin » (item 6) —
+ * consommé par `HuntAudioService` au moment d'arbitrer une annonce. OFF ne
+ * coupe que l'alerte espèce, le guidage remarquable continue. Indépendant de
+ * l'état audio : réglable même chasse audio éteinte. Pas de variante « barrée »
+ * de l'icône Eco dans Material : l'état OFF est porté par l'alpha (et le
+ * contentDescription).
+ */
+@Composable
+private fun NewSpeciesAlertToggle(modifier: Modifier = Modifier) {
+    val store = rememberNewSpeciesAlertStore()
+    val enabled by store.enabled.collectAsState(initial = true)
+    val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    IconButton(
+        onClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            scope.launch { store.toggle() }
+        },
+        modifier = modifier,
+    ) {
+        Icon(
+            Icons.Outlined.Eco,
+            contentDescription = if (enabled) {
+                "Désactiver les alertes espèce nouvelle"
+            } else {
+                "Activer les alertes espèce nouvelle"
+            },
+            tint = if (enabled) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+            },
+        )
     }
 }
 

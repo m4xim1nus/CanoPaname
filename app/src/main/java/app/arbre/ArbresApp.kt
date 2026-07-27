@@ -12,6 +12,7 @@ import app.arbre.data.BadgeRepository
 import app.arbre.data.CaptureRepository
 import app.arbre.data.DatasetStats
 import app.arbre.data.GenreInfoRepository
+import app.arbre.data.NewSpeciesAlertStore
 import app.arbre.data.OnboardingStore
 import app.arbre.data.RadarObscureStore
 import app.arbre.data.RemarquableInfoRepository
@@ -72,6 +73,8 @@ class ArbresApp : Application() {
     val onboardingStore: OnboardingStore by lazy { OnboardingStore(this) }
 
     val radarObscureStore: RadarObscureStore by lazy { RadarObscureStore(this) }
+
+    val newSpeciesAlertStore: NewSpeciesAlertStore by lazy { NewSpeciesAlertStore(this) }
 
     val backupExporter: BackupExporter by lazy {
         BackupExporter(this, database.captureDao())

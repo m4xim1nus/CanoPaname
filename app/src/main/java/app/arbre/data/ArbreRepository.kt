@@ -19,6 +19,21 @@ class ArbreRepository(private val dao: ArbreDao) {
         .arbresDansBbox(minLat, maxLat, minLon, maxLon, limit)
         .map { rows -> rows.map(ArbreEntity::toArbre) }
 
+    /**
+     * Lecture ponctuelle (pas de Flow : la table arbre est statique) des
+     * arbres ordinaires d'une bbox — cache de proximité de l'alerte espèce
+     * nouvelle (`HuntAudioService`), sur l'index `(latitude, longitude)`.
+     */
+    suspend fun arbresOrdinairesDansBbox(
+        minLat: Double,
+        maxLat: Double,
+        minLon: Double,
+        maxLon: Double,
+        limit: Int = NEW_SPECIES_BBOX_LIMIT,
+    ): List<Arbre> = dao
+        .arbresOrdinairesDansBbox(minLat, maxLat, minLon, maxLon, limit)
+        .map(ArbreEntity::toArbre)
+
     suspend fun arbreParId(id: Long): Arbre? = dao.arbreParId(id)?.toArbre()
 
     /** Batch lookup pour les badges qui dépendent des caractéristiques des
@@ -61,5 +76,9 @@ class ArbreRepository(private val dao: ArbreDao) {
     companion object {
         // Plafond bbox — z14+ sur Paris contient typiquement < 2000 arbres.
         const val DEFAULT_BBOX_LIMIT = 5000
+
+        // Plafond bbox de l'alerte espèce nouvelle (240 m de côté ≈ 100-500
+        // arbres en pratique, même sur les mails plantés denses).
+        const val NEW_SPECIES_BBOX_LIMIT = 2000
     }
 }

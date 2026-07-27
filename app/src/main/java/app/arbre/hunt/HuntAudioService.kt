@@ -16,17 +16,25 @@ import androidx.core.content.ContextCompat
 import app.arbre.data.arbreRepository
 import app.arbre.data.captureRepository
 import app.arbre.data.huntSession
+import app.arbre.data.newSpeciesAlertStore
+import app.arbre.data.speciesIndex
 import app.arbre.util.LocationProvider
 import app.arbre.util.ageMs
+import app.arbre.util.isRecentFix
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.cos
 
 /**
  * Foreground service de la chasse audio (type `location`) — le seul composant
@@ -78,6 +86,27 @@ import kotlinx.coroutines.launch
  * (`TargetAcquired(afterCapture = true)`, calculé dans [toMilestoneReading] —
  * la cible annoncée figure dans les ids capturés).
  *
+ * Alerte espèce nouvelle (item 6) : sur les ticks où le guidage se tait, le
+ * service tente une annonce opportuniste « Espèce nouvelle à 40 mètres. »
+ * (no-spoil : jamais de nom, parité info écran) via le noyau pur
+ * [stepNewSpeciesAlert] (garde-fous — priorité guidage, cooldown global,
+ * one-shot par espèce — en tête de `NewSpeciesAlert.kt`).
+ * Jamais deux `speak` dans le même tick ([HuntVoice] est en QUEUE_FLUSH), et
+ * priorité **bidirectionnelle** : l'alerte se tait 3 s après un jalon, et
+ * ré-estampille `milestoneState.lastSpokenAtMs` quand elle parle — un jalon
+ * throttlé en attente ne la coupe pas au tick suivant (seuls « tu y es » et la
+ * relance post-capture, dérogations 3 s, peuvent encore l'interrompre : sens
+ * voulu). Gardes d'entrée dans [announceNewSpeciesIfDue] : toggle utilisateur,
+ * voix [VoiceStatus.Ready] et qualité du fix — une annonce droppée ou fausse
+ * brûlerait l'espèce (one-shot) pour la session. La proximité vient d'un cache
+ * bbox Room (240 m de côté, arbres ordinaires seuls) re-requêté uniquement
+ * après 60 m de déplacement ([refreshSpeciesCacheIfNeeded] — jamais de scan
+ * des 217 k par fix, couverture du rayon d'annonce garantie par construction
+ * 60 + 40 < 120) ; le toggle (`NewSpeciesAlertStore`) et les espèces capturées
+ * sont observés HORS du combine ([stateIn] Eagerly, initial `null` = « pas
+ * encore su », lus par `.value` au moment d'arbitrer) pour ne pas re-ticker la
+ * machine à jalons.
+ *
  * Motif d'arrêt (item 5) : le service distingue l'arrêt volontaire —
  * `ACTION_STOP` de la notification ([userStopped]) ou stop UI (requête
  * consommée via `HuntSession.consumeUiStopRequest`) — de l'arrêt subi (kill
@@ -105,6 +134,22 @@ class HuntAudioService : Service() {
     // État de la machine à jalons — muté uniquement dans le collect de
     // guidanceLoop (Main.immediate), meurt avec l'instance.
     private var milestoneState = MilestoneState()
+
+    // État de l'alerte espèce nouvelle — mêmes règles que milestoneState ;
+    // mourir avec l'instance EST le reset « par session » du one-shot.
+    private var newSpeciesState = NewSpeciesAlertState()
+
+    // Cache de proximité de l'alerte : arbres ordinaires éligibles (sk actif,
+    // nom prononçable) autour du dernier centre de query. Invalidé par
+    // déplacement uniquement (refreshSpeciesCacheIfNeeded).
+    private var speciesCache: List<NearbySpeciesTree> = emptyList()
+    private var speciesCacheCenter: Location? = null
+
+    private data class NearbySpeciesTree(
+        val speciesIndex: Int,
+        val latitude: Double,
+        val longitude: Double,
+    )
 
     // Écrit par guidanceLoop, lu par statusLoop — tous deux sur Main.immediate,
     // pas de synchronisation nécessaire.
@@ -211,6 +256,16 @@ class HuntAudioService : Service() {
      */
     private suspend fun guidanceLoop() {
         val remarquables = applicationContext.arbreRepository().arbresRemarquables()
+        // Observés HORS du combine : un flip du toggle ou une capture d'espèce
+        // ne doivent pas re-ticker la machine à jalons — lus par `.value` au
+        // moment d'arbitrer l'alerte. Initial `null` = « pas encore su » : la
+        // fenêtre avant la première émission Room/DataStore ne doit pas faire
+        // annoncer comme nouvelle une espèce déjà capturée.
+        val alertEnabled: StateFlow<Boolean?> = applicationContext.newSpeciesAlertStore().enabled
+            .stateIn(serviceScope, SharingStarted.Eagerly, null)
+        val capturedSpecies: StateFlow<Set<Int>?> = applicationContext.captureRepository()
+            .capturedSpeciesIndices()
+            .stateIn(serviceScope, SharingStarted.Eagerly, null)
         combine(
             applicationContext.captureRepository().capturedRemarquableIds(),
             LocationProvider.currentLocation,
@@ -227,7 +282,15 @@ class HuntAudioService : Service() {
                     SystemClock.elapsedRealtime(),
                 )
                 milestoneState = step.state
-                step.announcement?.let { voice?.speak(formatAnnouncement(it)) }
+                val guidance = step.announcement
+                if (guidance != null) {
+                    voice?.speak(formatAnnouncement(guidance))
+                } else {
+                    // Jamais deux speak dans le même tick (QUEUE_FLUSH) : le
+                    // guidage garde priorité absolue, l'alerte espèce ne tente
+                    // sa chance que sur un tick où il s'est tu.
+                    announceNewSpeciesIfDue(loc, alertEnabled.value, capturedSpecies.value)
+                }
                 val text = notificationTextFor(readout)
                 if (text != notificationText) {
                     // Notification opportuniste au changement de texte — la
@@ -242,6 +305,103 @@ class HuntAudioService : Service() {
                     }
                 }
             }
+    }
+
+    /**
+     * Tente l'annonce « espèce nouvelle » — appelée uniquement sur un tick où
+     * le guidage s'est tu. Silencieuse tant qu'un des deux flows hors-combine
+     * n'a pas émis (`enabled`/`capturedSks` null), en zone d'arrivée (le
+     * rituel photo est en cours, même doctrine que le rappel périodique), et :
+     * - **voix pas pleinement prête** ([VoiceStatus.Ready]) : une annonce
+     *   droppée (init en vol — le slot d'attente unique de [HuntVoice]
+     *   écraserait le pending du guidage — ou mode bip, indiscernable d'un
+     *   jalon) brûlerait l'espèce pour la session sans rien transmettre.
+     *   Résidu assumé : un refus d'audio focus (appel téléphonique) droppe
+     *   encore l'annonce d'une espèce marquée annoncée — rare, non détectable
+     *   sans changer le contrat de `speak`.
+     * - **fix douteux** (vieux ou imprécis) : un saut NETWORK à 300 m ferait
+     *   annoncer une espèce lointaine — et le one-shot rendrait cette erreur
+     *   transitoire permanente pour la session.
+     */
+    private suspend fun announceNewSpeciesIfDue(loc: Location?, enabled: Boolean?, capturedSks: Set<Int>?) {
+        if (enabled != true || capturedSks == null || loc == null) return
+        if (milestoneState.zone == MilestoneZone.ARRIVED) return
+        if (huntSession().voiceStatus.value != VoiceStatus.Ready) return
+        if (!loc.isRecentFix(STALE_FIX_S * 1_000) ||
+            !loc.hasAccuracy() || loc.accuracy > NEW_SPECIES_MAX_ACCURACY_M
+        ) {
+            return
+        }
+        refreshSpeciesCacheIfNeeded(loc)
+        if (speciesCache.isEmpty()) return
+        val results = FloatArray(1)
+        val candidates = speciesCache.map { t ->
+            Location.distanceBetween(loc.latitude, loc.longitude, t.latitude, t.longitude, results)
+            NewSpeciesCandidate(t.speciesIndex, results[0])
+        }
+        val nowMs = SystemClock.elapsedRealtime()
+        val step = stepNewSpeciesAlert(
+            state = newSpeciesState,
+            candidates = candidates,
+            capturedSpecies = capturedSks,
+            lastGuidanceSpokenAtMs = milestoneState.lastSpokenAtMs,
+            nowMs = nowMs,
+        )
+        newSpeciesState = step.state
+        step.announcement?.let {
+            voice?.speak(formatNewSpeciesAnnouncement(it))
+            // Priorité bidirectionnelle : sans ré-estampillage, un jalon
+            // throttlé en attente (ou le rappel 3 min) partirait au tick
+            // suivant et couperait l'alerte (QUEUE_FLUSH) pile sur le nom de
+            // l'espèce. Coût : le prochain jalon attend son gap complet ;
+            // « tu y es » et la relance post-capture dérogent à 3 s et
+            // peuvent toujours couper — sens voulu de la priorité.
+            milestoneState = milestoneState.copy(lastSpokenAtMs = nowMs)
+        }
+    }
+
+    /**
+     * Re-remplit [speciesCache] quand la position s'éloigne de plus de
+     * [NEW_SPECIES_REQUERY_DISTANCE_M] du dernier centre de query — seul point
+     * d'IO du chemin de l'alerte. Couverture garantie par construction :
+     * à ≤ 60 m du centre, tout arbre à ≤ 40 m de soi est à ≤ 100 m du centre,
+     * dans la bbox de demi-côté 120 m (20 m de marge pour le jitter GPS).
+     * Immobile = zéro query ; les captures en cours de session sont absorbées
+     * par le filtrage par sets au tick, pas par re-query (table statique).
+     */
+    private suspend fun refreshSpeciesCacheIfNeeded(loc: Location) {
+        val center = speciesCacheCenter
+        if (center != null && loc.distanceTo(center) <= NEW_SPECIES_REQUERY_DISTANCE_M) return
+        // Centre posé même si la query échoue : dégradation douce, retry au
+        // prochain déplacement de 60 m — pas de storm de requêtes en échec.
+        speciesCacheCenter = loc
+        val latDelta = NEW_SPECIES_BBOX_RADIUS_M / METERS_PER_DEGREE_LAT
+        val lonDelta = NEW_SPECIES_BBOX_RADIUS_M /
+            (METERS_PER_DEGREE_LAT * cos(Math.toRadians(loc.latitude)))
+        // runCatching : un hiccup Room/asset de l'alerte ne doit jamais tuer
+        // le collect — guidanceLoop mort = guidage remarquable muet. Une
+        // CancellationException, elle, doit remonter : l'avaler ferait
+        // continuer le code après l'annulation du serviceScope (stopNow).
+        speciesCache = runCatching {
+            val index = applicationContext.speciesIndex()
+            applicationContext.arbreRepository().arbresOrdinairesDansBbox(
+                minLat = loc.latitude - latDelta,
+                maxLat = loc.latitude + latDelta,
+                minLon = loc.longitude - lonDelta,
+                maxLon = loc.longitude + lonDelta,
+            ).mapNotNull { arbre ->
+                // Éligibilité fixe (indépendante des captures, filtrées au
+                // tick) : sk connu et actif — exclut les (G, sp.) non
+                // identifiées et l'asset legacy.
+                val sk = index.indexOf(arbre) ?: return@mapNotNull null
+                if (index.get(sk)?.isActive != true) return@mapNotNull null
+                NearbySpeciesTree(sk, arbre.latitude, arbre.longitude)
+            }
+        }.getOrElse { e ->
+            if (e is CancellationException) throw e
+            Log.w("HuntAudioService", "bbox espèce nouvelle en échec", e)
+            emptyList()
+        }
     }
 
     private fun toMilestoneReading(readout: HuntReadout, loc: Location?, captured: Set<Long>): MilestoneReading? {
@@ -342,5 +502,16 @@ class HuntAudioService : Service() {
         private const val STATUS_REFRESH_MS = 5_000L
         private const val STALE_FIX_S = 30L
         private const val NOTIFY_MIN_GAP_MS = 2_000L
+
+        /** Demi-côté de la bbox du cache de l'alerte espèce nouvelle. */
+        private const val NEW_SPECIES_BBOX_RADIUS_M = 120.0
+
+        /** Déplacement depuis le dernier centre de query qui invalide le cache. */
+        private const val NEW_SPECIES_REQUERY_DISTANCE_M = 60f
+
+        /** Précision de fix exigée pour une alerte — un rayon d'annonce de 40 m ne tolère pas un fix NETWORK à 300 m. */
+        private const val NEW_SPECIES_MAX_ACCURACY_M = 25f
+
+        private const val METERS_PER_DEGREE_LAT = 111_320.0
     }
 }

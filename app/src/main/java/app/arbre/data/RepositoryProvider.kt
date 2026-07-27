@@ -90,6 +90,12 @@ fun rememberRadarObscureStore(): RadarObscureStore {
 }
 
 @Composable
+fun rememberNewSpeciesAlertStore(): NewSpeciesAlertStore {
+    val ctx = LocalContext.current
+    return remember(ctx) { ctx.app().newSpeciesAlertStore }
+}
+
+@Composable
 fun rememberSplashTipsRepository(): SplashTipsRepository {
     val ctx = LocalContext.current
     return remember(ctx) { ctx.app().splashTipsRepository }
@@ -126,5 +132,6 @@ fun Context.seasonStore(): SeasonStore = app().seasonStore
 fun Context.huntSession(): HuntSession = app().huntSession
 fun Context.onboardingStore(): OnboardingStore = app().onboardingStore
 fun Context.radarObscureStore(): RadarObscureStore = app().radarObscureStore
+fun Context.newSpeciesAlertStore(): NewSpeciesAlertStore = app().newSpeciesAlertStore
 fun Context.splashTipsRepository(): SplashTipsRepository = app().splashTipsRepository
 fun Context.badgeRepository(): BadgeRepository = app().badgeRepository

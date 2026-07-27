@@ -23,6 +23,23 @@ interface ArbreDao {
         limit: Int,
     ): Flow<List<ArbreEntity>>
 
+    @Query(
+        """
+        SELECT * FROM arbre
+        WHERE remarquable = 0
+          AND latitude BETWEEN :minLat AND :maxLat
+          AND longitude BETWEEN :minLon AND :maxLon
+        LIMIT :limit
+        """
+    )
+    suspend fun arbresOrdinairesDansBbox(
+        minLat: Double,
+        maxLat: Double,
+        minLon: Double,
+        maxLon: Double,
+        limit: Int,
+    ): List<ArbreEntity>
+
     @Query("SELECT * FROM arbre WHERE id = :id")
     suspend fun arbreParId(id: Long): ArbreEntity?
 
