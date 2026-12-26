@@ -19,19 +19,13 @@ Triage en lot au début de chaque cycle. Process complet dans `CLAUDE.md` (*Work
 - [ ] Profil : le total des genres (204) compte Aronia et Enkianthus, qui n'ont plus d'arbre → 100 % impossible (claude:Justesse, 2026-12-26)
 - [ ] 16 espèces ont une fiche Ville de Paris sans photo et sautent la cascade ; 14 y trouveraient une image (claude:Justesse, 2026-12-26)
 - [ ] 5 résumés d'espèce affichent « [réf. nécessaire] » ; les résumés d'espèce n'ont pas été relus, contrairement à ceux des genres (claude:Justesse, 2026-12-26)
-- [ ] Calendriers douteux laissés faute de source : fruits des Zelkova, Betula, Cercidiphyllum, Celtis occidentalis et Morus alba. À revoir avant Variantes (claude:Justesse, 2026-12-26)
+- [ ] Fruits de Betula nigra (mai-juin sur la fiche de la Ville) et de Zelkova carpinifolia (retirés) : aucune source trouvée (claude:Variantes, 2026-12-26)
+- [ ] PWA : `importer.ts` refuse les sauvegardes v2 (champ `variants` par capture) ; les lire, au moins en ignorant le champ (claude:Variantes, 2026-12-26)
+- [creuser] Étiqueter une photo de mai débloque un badge daté de mai, donc absent des « derniers badges » du Profil ; et rien n'annonce un badge gagné (claude:Variantes, 2026-12-26)
 - [ ] 125 photos iNaturalist créditées « CC BY » sans version (93 sur 218 retrouvées) ; photo d'*Abies grandis* CC BY ou domaine public, à trancher (claude:Justesse, 2026-12-26)
 - [ ] `tools/requirements.txt` demande Pillow < 12, la 12.3 est installée et fonctionne (claude:Justesse, 2026-12-26)
 - [ ] `build_dataset.py` n'écrit pas de fiche pour un remarquable sans aucun texte, alors qu'`ArbresDecouverts` prend « sans fiche » pour « disparu » et le compterait en trop : écrire au moins `{"id": N}`, puis le vérifier dans `check_assets.py`. Aucun cas aujourd'hui (181 sur 181), à faire avant le prochain refresh (claude:relecture-Fluidité, 2026-12-26)
 - [ ] Le halo du point GPS, à lui seul, fait redessiner la carte sans fin (cadence plafonnée dans Fluidité) : le retirer économiserait plus encore, mais les positions GPS relancent aussi le rendu (claude:Fluidité, 2026-12-26)
-
-## Cycle Variantes
-
-- [→Variantes] Refonte Arboretum « états » : la colonne `season` devient `variants` (en fleur, tout nu, fruits, bébé, géant) (user:moi, 2026-05-07)
-- [→Variantes] Bébé/géant détectés au build : ingérer `stadedeveloppement` (rempli à ~82 %), circonférence en complément (92 %) ; déclaration utilisateur pour le reste (user:moi, 2026-05-07 ; audit, 2026-12-26)
-- [→Variantes] Re-capture du même arbre dans un état nouveau = upgrade visible élément Arboretum (user:moi + audit V2#4, 2026-05-07)
-- [→Variantes] Migration Room 3→4 et bump du format de sauvegarde ; la PWA lit les mêmes ZIP, la prévenir (user:moi, 2026-05-07)
-- [→Variantes] Badges variantes émergent du nouveau modèle (user:moi, 2026-05-07)
 
 ## Cycle Finitions
 

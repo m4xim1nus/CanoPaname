@@ -2,35 +2,56 @@
 
 App perso, pas de calendrier engageant. Single-player, stockage local strict — pas de cloud, pas de multi-device synchronisé. Ce doc est le **plan opérationnel** (rythme : une session par cycle) : pour la vérité release voir `CHANGELOG.md`, pour les idées non planifiées voir `BACKLOG.md`. Process décrit dans `CLAUDE.md` (section *Workflow & docs*).
 
-**Où on en est (2026-12-26)** : v1.6.0 publiée. `main` contient en plus Écho, les correctifs de l'audit, Justesse et Fluidité, pas encore publiés.
+**Où on en est (2026-12-26)** : v1.6.0 publiée. `main` contient en plus Écho, les correctifs de l'audit, Justesse, Fluidité et Variantes, pas encore publiés.
 
 **Mode enchaînement, jusqu'au retour de Max à Paris (vers le 2027-01-05)** — décidé par Max le 2026-12-26 :
 
-- On enchaîne les cycles **Fluidité (fait) → Variantes → Finitions**, une session chacun, sans attendre de test de Max. Chaque cycle finit sur `main`, CI verte, relu deux fois et vérifié sur émulateur.
+- On enchaîne les cycles **Fluidité (fait) → Variantes (fait) → Finitions**, une session chacun, sans attendre de test de Max. Chaque cycle finit sur `main`, CI verte, relu deux fois et vérifié sur émulateur.
 - Fin de cycle : résumer le cycle dans *Livré, pas encore publié*, ajouter à *À tester au retour* ce que l'émulateur ne peut pas juger, promouvoir le suivant. **Ni CHANGELOG, ni tag, ni release.**
 - Au retour : une grosse passe de test, puis une seule grosse release pour tous les cycles livrés.
 - Rien n'oblige à tout finir avant : on publie les cycles terminés à ce moment-là.
 
 ## Cycle en cours
 
-### Variantes
+### Finitions
 
-Un même arbre se recapture dans un autre état : *en fleur*, *nu*, *en fruits*, *bébé*, *géant*. L'élément de l'Arboretum s'enrichit, sans inflation artificielle (inspiration : Dave the Diver). Détection automatique quand les données le permettent (stade de développement OpenData, circonférence), déclaration à la capture sinon, suggérée par le calendrier de floraison. Bumps à prévoir : migration Room 3→4 et format de sauvegarde.
+Rendre l'app plus agréable et plus lisible, sans nouvelle mécanique. À cadrer en une série de questions au début de la session. D'après l'audit du 2026-12-26 :
 
-**Objectif : prêt fin février**, pour les premières floraisons. À cadrer avec Max **au tout début de la session**, en une seule série de questions, puis enchaîner : liste des états, ce qui se voit dans l'Arboretum, badges. Migration à tester sur une base v3 remplie et sur un ZIP exporté par la v1.6.0.
+1. **Couleurs** : thème complet à la place du violet Material par défaut (boutons de carte, fiche espèce). Contrastes en clair, texte violet sur vert en sombre, barre d'état illisible sur la carte en sombre.
+2. **Accessibilité** : TalkBack sur le calendrier, la galerie et l'histogramme ; police à 200 % ; arbres plus faciles à toucher (±20 px aujourd'hui).
+3. **Chargements** : états vides qui clignotent, position de défilement perdue au retour.
+4. **Photos** : photo principale de la fiche espèce décodée trop petite ; balayage de la visionneuse cassé après un zoom.
+5. **Libellés** : historique hebdomadaire accessible seulement par appui long, tri « Historique » des Remarquables.
 
 ## À tester au retour
 
-Grosse passe avant la release. Tester avec la version debug, à côté de la version publiée : exporter ses captures depuis la v1.6.0, les importer dans la version debug. Garder cet export : *Variantes* change la base et le format de sauvegarde.
+Grosse passe avant la release. Tester avec la version debug, à côté de la version publiée : exporter ses captures depuis la v1.6.0, les importer dans la version debug. Garder cet export : *Variantes* a changé la base et le format de sauvegarde.
 
 - [ ] Écho en rue : les points encore ouverts de sa liste ci-dessous (écoute par-dessus la musique, alerte sous les arbres, batterie sur 30 min).
 - [ ] Fluidité, temps réels : démarrage, « Toute l'espèce » puis ✕ (~42 s avant), « Voir sur la carte » d'une espèce commune (le splash reste-t-il fluide ?).
 - [ ] Fluidité, aspect : le point GPS, son halo et le cône tournent à 20 images/s quand la carte est immobile (constante `IDLE_MAP_FPS`) ; pas de saccade visible ? Et batterie sur une balade.
 - [ ] Fluidité, chasse audio : balayer la notification → elle revient en ~5 s. Non vérifié, le balayage ne prend pas sur l'émulateur.
 - [ ] Fluidité, hors ligne : lancer en mode avion après avoir vidé le cache de l'app, puis rétablir le réseau → la vraie carte revient seule. Les arbres disparaissent le temps du changement (3 à 4 s sur émulateur).
+- [ ] Variantes, sur ses vraies captures : l'import de l'export v1.6.0 garde tout, bébés et géants reconnus semblent justes.
+- [ ] Variantes, à l'usage : la question après la photo est-elle bien dosée ? En hiver presque chaque espèce peut être prise « tout nu », donc le mode carte montre beaucoup d'arbres : est-il encore utile ?
+- [ ] Variantes : durée du mode carte sur téléphone (~3 s sur émulateur au pire), icônes lisibles dans l'Arboretum, présentation claire.
 - [ ] Justesse : les badges déjà gagnés sont toujours là avec leur date, et les nouveaux noms français ne choquent pas (noms sans source solide : Cyprès de Nootka, Orme de Hollande, Tupélo de Chine, Hêtre tortillard…).
 
 ## Livré, pas encore publié
+
+### Variantes (2026-12-26)
+
+Une espèce déjà capturée se recapture dans un autre état, et sa carte s'enrichit (inspiration : Dave the Diver, une seule carte par poisson, qui s'améliore). Deux craintes de Max tenues ensemble : confus pour un débutant, introuvable pour un joueur avancé entouré de points verts.
+
+- **Six variantes par espèce**, seulement celles qui existent pour elle : en fleur, en fruits, couleurs d'automne, tout nu, bébé, géant. Bébé (490 espèces) et géant (179) sont reconnus seuls, photos déjà prises comprises. Les saisons viennent d'une question après la photo, posée si le calendrier la rend plausible et que la variante manque ; elles se corrigent depuis la photo.
+- **Carte inchangée par défaut.** Un bouton, présent seulement s'il y a quelque chose à prendre, ne montre que les arbres utiles en ce moment. La fiche espèce a le même pour elle seule, « Où en trouver maintenant », qui dézoome jusqu'à l'arbre le plus proche si besoin.
+- **Arboretum** : pastilles des variantes gagnées, bord doré quand tout y est (à partir de 3 cases). Cases et photos sur la fiche espèce.
+- **Débutants** : rien avant 10 espèces, puis un message de présentation ; aucun écran n'en parle avant qu'il soit lu.
+- **6 badges**, acquis pour toujours. « Sous toutes les coutures » demande les six variantes d'une même espèce, et non une carte complète : le nombre de cases peut changer avec les données de la Ville.
+- Base v4, sauvegarde v2 (les ZIP v1 se lisent toujours). **La PWA refuse les nouveaux ZIP** tant qu'elle n'est pas mise à jour (`BACKLOG.md`).
+- En passant : la visionneuse passait sous la barre de navigation (crédit photo caché) ; huit calendriers de fruits corrigés.
+
+Sur émulateur, démarrage et mémoire inchangés. Mode variantes au pire (30 espèces communes, ~150 000 arbres à montrer) : 3,3 s, pic à 830 Mo.
 
 ### Fluidité (2026-12-26)
 
@@ -75,9 +96,7 @@ Liste de contrôle, déroulée sur émulateur le 2026-12-26 (GPS simulé, faux m
 
 ## Prochains cycles
 
-### Finitions
-
-Couleurs (le violet Material par défaut ressort partout), contrastes, TalkBack et grande police, états vides, position de défilement.
+Rien de planifié : à choisir avec Max après la release, depuis `BACKLOG.md`.
 
 ## Cycles livrés post-1.0
 
