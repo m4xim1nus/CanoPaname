@@ -2898,6 +2898,14 @@ class GeojsonCoordsTest(unittest.TestCase):
             [2.289896, 48.856529])
 
 
+class AppelsDeNoteTest(unittest.TestCase):
+    def test_retires(self):
+        self.assertEqual(
+            build_dataset.sans_appels_de_note(
+                "chêne brosse (Anjou)[réf.\xa0nécessaire], ou chêne noir [réf. souhaitée]. Haut de 20 m [sic]."),
+            "chêne brosse (Anjou), ou chêne noir. Haut de 20 m [sic].")
+
+
 class RefreshDecembre2026Test(unittest.TestCase):
     def test_renamed_taxa_keep_their_historical_binomial(self) -> None:
         self.assertEqual(

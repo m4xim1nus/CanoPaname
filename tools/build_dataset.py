@@ -1139,6 +1139,14 @@ def resolve_via_wikidata(
     return resolved
 
 
+_APPEL_DE_NOTE_RE = re.compile(r"\s?\[(?:réf|citation)[^\]]*\]")
+
+
+def sans_appels_de_note(texte: str) -> str:
+    """Retire les « [réf. nécessaire] » que l'API laisse dans les résumés."""
+    return _APPEL_DE_NOTE_RE.sub("", texte)
+
+
 def _wiki_fetch_summary_by_title(fr_title: str) -> dict | None:
     """Fetch summary REST sur un titre Wikipedia déjà canonique (issu de SPARQL).
 
@@ -1841,7 +1849,7 @@ def _build_species_entry(
         if wiki.get("qid"):
             entry["qid"] = wiki["qid"]
         if wiki.get("summary"):
-            entry["summary"] = wiki["summary"]
+            entry["summary"] = sans_appels_de_note(wiki["summary"])
     if pdf_url:
         entry["pdf"] = pdf_url
     if ess:
@@ -2173,7 +2181,7 @@ def compute_genre_info(
             if wp_payload.get("wp"):
                 entry["wp"] = wp_payload["wp"]
             if wp_payload.get("summary"):
-                entry["summary"] = wp_payload["summary"]
+                entry["summary"] = sans_appels_de_note(wp_payload["summary"])
                 wp_hits += 1
 
         genre_info.append(entry)
