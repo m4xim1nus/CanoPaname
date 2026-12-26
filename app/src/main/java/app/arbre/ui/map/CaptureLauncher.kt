@@ -3,6 +3,7 @@ package app.arbre.ui.map
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.database.SQLException
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
@@ -21,9 +22,9 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.exifinterface.media.ExifInterface
+import app.arbre.ArbresApp
 import app.arbre.data.Arbre
 import app.arbre.data.CaptureRepository
-import app.arbre.data.Season
 import app.arbre.data.SpeciesIndex
 import app.arbre.ui.common.showSnackbarFor
 import app.arbre.util.LocationProvider
@@ -32,10 +33,8 @@ import app.arbre.util.rememberCaptureHaptic
 import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 internal const val MAX_GPS_AGE_MS = 30_000L
 internal const val MAX_DISTANCE_M = 30f
@@ -120,6 +119,7 @@ fun rememberCaptureController(
     callbacks: CaptureCallbacks = CaptureCallbacks(),
 ): (Arbre) -> Unit {
     val ctx = LocalContext.current
+    val app = ctx.applicationContext as ArbresApp
     val scope = rememberCoroutineScope()
     val pendingArbre = remember { mutableStateOf<Arbre?>(null) }
     val captureHaptic = rememberCaptureHaptic()
@@ -140,9 +140,15 @@ fun rememberCaptureController(
         if (success && pending.willCelebrate) {
             callbacks.onCelebrationTransitionStart(pending.speciesIndex)
         }
+        val file = File(File(ctx.getExternalFilesDir(null), "captures"), pending.photoBasename)
+        // `appScope` et démarré ICI, pas dans le `scope.launch` : le pending
+        // est déjà consommé, et une recréation de l'Activity au retour de la
+        // caméra (rotation, thème) annule le scope de composition — parfois
+        // avant sa 1re instruction. L'enregistrement aboutit toujours ; seul
+        // l'`await` (le feedback UI) meurt avec l'écran.
+        val saving = if (success) app.appScope.async { saveCapture(file, pending, captureRepo) } else null
         scope.launch {
-            val file = File(File(ctx.getExternalFilesDir(null), "captures"), pending.photoBasename)
-            if (!success) {
+            if (saving == null) {
                 file.delete()
                 // Tic discret + retour textuel : annuler depuis l'app caméra
                 // n'avait aucun feedback in-app. TextHandleMove est l'haptic
@@ -151,31 +157,17 @@ fun rememberCaptureController(
                 showSnackbarFor(snackbar, "Capture annulée", 2500)
                 return@launch
             }
-            if (file.length() == 0L) {
-                file.delete()
+            val failure = when (saving.await()) {
+                SaveOutcome.SAVED -> null
+                SaveOutcome.EMPTY_PHOTO -> "Photo vide — caméra a échoué"
+                SaveOutcome.UNREADABLE_PHOTO -> "Erreur traitement photo"
+                SaveOutcome.NOT_SAVED -> "Capture non enregistrée (stockage plein ?)"
+            }
+            if (failure != null) {
                 if (pending.willCelebrate) callbacks.onCelebrationTransitionAbort()
-                snackbar.showSnackbar("Photo vide — caméra a échoué")
+                snackbar.showSnackbar(failure)
                 return@launch
             }
-            // CPU-bound (~200-500 ms decode/scale/encode), donc IO pour ne pas
-            // bloquer le main thread. Sans recompression chaque capture pèse
-            // ~10 MB (résolution native OEM).
-            val compressed = withContext(Dispatchers.IO) { compressCapture(file) }
-            if (!compressed) {
-                file.delete()
-                if (pending.willCelebrate) callbacks.onCelebrationTransitionAbort()
-                snackbar.showSnackbar("Erreur traitement photo")
-                return@launch
-            }
-            captureRepo.insertCapture(
-                arbreId = pending.arbreId,
-                speciesIndex = pending.speciesIndex,
-                remarquable = pending.remarquable,
-                latitudeDevice = pending.captureLatitude,
-                longitudeDevice = pending.captureLongitude,
-                photoPath = pending.photoBasename,
-                timestamp = pending.captureTimestamp,
-            )
             // Note : `captureHaptic()` a été déplacé en amont (juste avant
             // `launcher.launch`) — le retour kinesthésique mérite d'arriver au
             // tap sur « Capturer », pas à la fin du pipeline d'INSERT.
@@ -221,6 +213,39 @@ fun rememberCaptureController(
                 cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
             }
         }
+    }
+}
+
+private enum class SaveOutcome { SAVED, EMPTY_PHOTO, UNREADABLE_PHOTO, NOT_SAVED }
+
+/** Compression (~200-500 ms, ramène ~10 Mo à ~500 Ko) puis INSERT. Hors main thread. */
+private suspend fun saveCapture(
+    file: File,
+    pending: PendingCapture,
+    captureRepo: CaptureRepository,
+): SaveOutcome {
+    if (file.length() == 0L) {
+        file.delete()
+        return SaveOutcome.EMPTY_PHOTO
+    }
+    if (!compressCapture(file)) {
+        file.delete()
+        return SaveOutcome.UNREADABLE_PHOTO
+    }
+    return try {
+        captureRepo.insertCapture(
+            arbreId = pending.arbreId,
+            speciesIndex = pending.speciesIndex,
+            remarquable = pending.remarquable,
+            latitudeDevice = pending.captureLatitude,
+            longitudeDevice = pending.captureLongitude,
+            photoPath = pending.photoBasename,
+            timestamp = pending.captureTimestamp,
+        )
+        SaveOutcome.SAVED
+    } catch (e: SQLException) {
+        Log.e("CaptureLauncher", "INSERT capture échoué", e)
+        SaveOutcome.NOT_SAVED
     }
 }
 
@@ -270,14 +295,12 @@ private suspend fun prepareCapture(
     // sinon le set contiendrait déjà la nouvelle espèce et on raterait la
     // transition « 1re capture » — et rien ne peut insérer une capture pendant
     // l'intent caméra (modal, single-player, l'import backup vit sur Profil).
-    // Scopé sur la saison de la capture : la même espèce capturée 2 saisons
-    // compte 2 fois. Les remarquables sont exclus : `capturedSpeciesIndices`
-    // filtre déjà `WHERE remarquable = 0`, donc on ne ferait pas la
-    // transition ; l'utilisateur débloquera l'espèce à la prochaine capture
-    // normale. Coût : une query Room (~ms) avant l'ouverture de la caméra.
-    val captureSeason = Season.fromTimestamp(timestamp)
-    val willCelebrate = !arbre.remarquable &&
-        sk !in captureRepo.capturedSpeciesIndices(captureSeason).first()
+    // Toutes saisons confondues : le voile annonce « NOUVELLE ESPÈCE », une
+    // espèce déjà capturée l'été dernier ne l'est plus au printemps. Les
+    // remarquables sont exclus : ils ne débloquent pas l'espèce, qui le sera
+    // à la prochaine capture normale. Coût : une query Room (~ms) avant
+    // l'ouverture de la caméra.
+    val willCelebrate = !arbre.remarquable && !captureRepo.speciesAlreadyCaptured(sk)
     val capturesDir = File(ctx.getExternalFilesDir(null), "captures").apply { mkdirs() }
     val photoFile = File(capturesDir, "${UUID.randomUUID()}.jpg")
     photoFile.createNewFile()

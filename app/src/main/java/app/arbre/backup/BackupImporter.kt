@@ -4,7 +4,9 @@ import android.content.Context
 import android.net.Uri
 import android.util.Log
 import app.arbre.data.CaptureDao
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -12,23 +14,26 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.util.UUID
 import java.util.zip.ZipException
 import java.util.zip.ZipInputStream
 
 private const val TAG = "BackupImporter"
 
-// Caps anti-zipbomb. Un export réaliste pèse ~30 captures × ~500 KB ≈ 15 Mo —
-// seuils ~30× au-dessus pour n'embêter aucun utilisateur légitime tout en
-// bornant l'allocation mémoire d'un zip hostile.
+// Caps anti-zipbomb. Une entrée tient en mémoire (~500 Ko par photo), donc
+// plafond dur. Le total, lui, part sur disque au fil de l'eau et n'est borné
+// que par l'espace libre : l'export n'ayant pas de limite, un plafond fixe
+// rendrait une grosse sauvegarde impossible à restaurer.
 internal const val MAX_ENTRY_BYTES = 10L * 1024 * 1024
-internal const val MAX_TOTAL_BYTES = 500L * 1024 * 1024
-internal const val MAX_ENTRY_COUNT = 10_000
+internal const val MAX_ENTRY_COUNT = 100_000
+private const val FREE_SPACE_RESERVE_BYTES = 50L * 1024 * 1024
 
 // Magic JPEG SOI — suffit à rejeter un .jpg renommé. Pas une validation
 // complète, BitmapFactory rattrapera la corruption au décodage.
 private val JPEG_MAGIC = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte())
 
 private class BackupTooLargeException(message: String) : IOException(message)
+private class NoSpaceException(message: String) : IOException(message)
 
 enum class ImportError {
     CORRUPT_ZIP,
@@ -36,6 +41,7 @@ enum class ImportError {
     CAPTURES_MISSING,
     SCHEMA_TOO_NEW,
     TOO_LARGE,
+    NO_SPACE,
     IO_ERROR,
 }
 
@@ -56,7 +62,12 @@ sealed class ImportResult {
  *
  * Photo absente mais capture présente : on insère quand même (compteur
  * `photosMissing` remonté à l'UI), on ne perd pas l'historique pour une
- * photo manquante.
+ * photo manquante. Réimporter ensuite un zip complet répare les photos
+ * absentes des captures déjà présentes.
+ *
+ * Les photos transitent par un dossier temporaire du même volume (l'ordre des
+ * entrées du zip n'est pas garanti : `captures.json` peut arriver après) puis
+ * sont renommées en place — jamais toutes en mémoire.
  */
 class BackupImporter(
     private val context: Context,
@@ -66,28 +77,38 @@ class BackupImporter(
         val inStream = context.contentResolver.openInputStream(source)
             ?: return@withContext ImportResult.Failure(ImportError.IO_ERROR)
         val photosDir = File(context.getExternalFilesDir(null), "captures").apply { mkdirs() }
-        importStream(inStream, photosDir, captureDao)
+        // Un dossier par import : quitter l'écran puis relancer ne doit pas
+        // faire partager le même à deux imports.
+        val cacheDir = context.externalCacheDir ?: context.cacheDir
+        val stagingDir = File(cacheDir, "import-${UUID.randomUUID()}")
+        importStream(inStream, photosDir, captureDao, stagingDir)
     }
 }
 
-private class ZipAccumulator {
+private class ZipAccumulator(val stagingDir: File, val maxTotalBytes: Long) {
     var meta: BackupMeta? = null
     var capturesJson: String? = null
-    val photoBytes = HashMap<String, ByteArray>()
     var totalBytes = 0L
     var entryCount = 0
+
+    fun count(bytes: ByteArray) {
+        totalBytes += bytes.size
+        if (totalBytes > maxTotalBytes) {
+            throw NoSpaceException("Backup dépasse les $maxTotalBytes octets disponibles")
+        }
+    }
 }
 
 private fun ZipInputStream.handleEntry(name: String, acc: ZipAccumulator) {
     when {
         name == META_JSON -> {
             val bytes = readBytesCapped(MAX_ENTRY_BYTES)
-            acc.totalBytes = checkTotal(acc.totalBytes + bytes.size)
+            acc.count(bytes)
             acc.meta = parseMeta(bytes)
         }
         name == CAPTURES_JSON -> {
             val bytes = readBytesCapped(MAX_ENTRY_BYTES)
-            acc.totalBytes = checkTotal(acc.totalBytes + bytes.size)
+            acc.count(bytes)
             acc.capturesJson = String(bytes)
         }
         name.startsWith(PHOTOS_DIR) -> handlePhotoEntry(name, acc)
@@ -98,16 +119,16 @@ private fun ZipInputStream.handlePhotoEntry(name: String, acc: ZipAccumulator) {
     val basename = name.removePrefix(PHOTOS_DIR)
     if (basename.isEmpty() || basename.contains('/')) return
     val bytes = readBytesCapped(MAX_ENTRY_BYTES)
-    acc.totalBytes = checkTotal(acc.totalBytes + bytes.size)
+    acc.count(bytes)
     // Photo non-JPEG : skip silencieux ; comptée photosMissing si une
     // capture s'y réfère.
-    if (hasJpegMagic(bytes)) acc.photoBytes[basename] = bytes
+    if (hasJpegMagic(bytes)) File(acc.stagingDir, basename).writeBytes(bytes)
 }
 
-private fun extractZip(input: InputStream): ZipAccumulator {
-    val acc = ZipAccumulator()
+private fun extractZip(input: InputStream, acc: ZipAccumulator, checkActive: () -> Unit) {
     ZipInputStream(input.buffered()).use { zip ->
         while (true) {
+            checkActive()
             val entry = zip.nextEntry ?: break
             acc.entryCount++
             if (acc.entryCount > MAX_ENTRY_COUNT) {
@@ -120,74 +141,108 @@ private fun extractZip(input: InputStream): ZipAccumulator {
             zip.closeEntry()
         }
     }
-    return acc
 }
 
 internal suspend fun importStream(
     input: InputStream,
     photosDir: File,
     captureDao: CaptureDao,
+    stagingDir: File,
+    maxTotalBytes: Long = photosDir.usableSpace - FREE_SPACE_RESERVE_BYTES,
 ): ImportResult = withContext(Dispatchers.IO) {
-    val parsed = try {
-        extractZip(input)
+    try {
+        stagingDir.mkdirs()
+        val parsed = ZipAccumulator(stagingDir, maxTotalBytes)
+        // `ensureActive` : quitter l'écran interrompt une longue extraction.
+        val failure = tryExtract { extractZip(input, parsed) { ensureActive() } }
+        if (failure != null) ImportResult.Failure(failure) else ingest(parsed, photosDir, captureDao)
+    } finally {
+        stagingDir.deleteRecursively()
+    }
+}
+
+/** Exécute l'extraction et traduit l'exception en [ImportError] ; `null` = succès. */
+private fun tryExtract(extract: () -> Unit): ImportError? =
+    try {
+        extract()
+        null
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: BackupTooLargeException) {
         Log.e(TAG, "Backup trop volumineux", e)
-        return@withContext ImportResult.Failure(ImportError.TOO_LARGE)
+        ImportError.TOO_LARGE
+    } catch (e: NoSpaceException) {
+        Log.e(TAG, "Pas assez de place", e)
+        ImportError.NO_SPACE
     } catch (e: ZipException) {
         Log.e(TAG, "Zip corrompu", e)
-        return@withContext ImportResult.Failure(ImportError.CORRUPT_ZIP)
+        ImportError.CORRUPT_ZIP
     } catch (e: IOException) {
         Log.e(TAG, "IO error en import", e)
-        return@withContext ImportResult.Failure(ImportError.IO_ERROR)
+        ImportError.IO_ERROR
     } catch (t: Throwable) {
         Log.e(TAG, "Échec lecture zip", t)
-        return@withContext ImportResult.Failure(ImportError.CORRUPT_ZIP)
+        ImportError.CORRUPT_ZIP
     }
 
+private suspend fun ingest(
+    parsed: ZipAccumulator,
+    photosDir: File,
+    captureDao: CaptureDao,
+): ImportResult {
     if (parsed.entryCount == 0) {
-        return@withContext ImportResult.Failure(ImportError.CORRUPT_ZIP)
+        return ImportResult.Failure(ImportError.CORRUPT_ZIP)
     }
     val resolvedMeta = parsed.meta
-        ?: return@withContext ImportResult.Failure(ImportError.META_MISSING)
+        ?: return ImportResult.Failure(ImportError.META_MISSING)
     val resolvedCaptures = parsed.capturesJson
-        ?: return@withContext ImportResult.Failure(ImportError.CAPTURES_MISSING)
+        ?: return ImportResult.Failure(ImportError.CAPTURES_MISSING)
     if (resolvedMeta.schemaVersion > CURRENT_SCHEMA_VERSION) {
-        return@withContext ImportResult.Failure(ImportError.SCHEMA_TOO_NEW)
+        return ImportResult.Failure(ImportError.SCHEMA_TOO_NEW)
     }
 
     val captures = try {
         parseCaptures(resolvedCaptures)
     } catch (t: Throwable) {
         Log.e(TAG, "captures.json illisible", t)
-        return@withContext ImportResult.Failure(ImportError.CAPTURES_MISSING)
+        return ImportResult.Failure(ImportError.CAPTURES_MISSING)
     }
-    val photoBytes: Map<String, ByteArray> = parsed.photoBytes
 
     var imported = 0
     var skipped = 0
     var photosMissing = 0
 
     for (capture in captures) {
+        val photoReady = placePhoto(capture.photoFilename, parsed.stagingDir, photosDir)
         if (captureDao.captureExists(capture.arbreId, capture.timestamp)) {
             skipped++
             continue
         }
-        val bytes = photoBytes[capture.photoFilename]
-        if (bytes != null) {
-            runCatching {
-                File(photosDir, capture.photoFilename).writeBytes(bytes)
-            }.onFailure {
-                Log.w(TAG, "Échec écriture photo ${capture.photoFilename}", it)
-                photosMissing++
-            }
-        } else {
-            photosMissing++
-        }
+        if (!photoReady) photosMissing++
         captureDao.insert(capture.toEntity())
         imported++
     }
 
-    ImportResult.Success(imported = imported, skipped = skipped, photosMissing = photosMissing)
+    return ImportResult.Success(imported = imported, skipped = skipped, photosMissing = photosMissing)
+}
+
+/**
+ * Met la photo extraite à sa place définitive. `true` si elle y est au retour ;
+ * une photo déjà présente n'est jamais écrasée.
+ */
+private fun placePhoto(filename: String, stagingDir: File, photosDir: File): Boolean {
+    // `filename` vient de captures.json, pas du nom d'entrée déjà filtré.
+    if (filename.isEmpty() || filename.contains('/') || isPathSuspicious(filename)) return false
+    val target = File(photosDir, filename)
+    if (target.length() > 0L) return true
+    val staged = File(stagingDir, filename)
+    if (!staged.exists()) return false
+    return staged.renameTo(target) || runCatching { staged.copyTo(target, overwrite = true) }
+        .onFailure {
+            Log.w(TAG, "Échec écriture photo $filename", it)
+            target.delete()
+        }
+        .isSuccess
 }
 
 private fun parseMeta(bytes: ByteArray): BackupMeta {
@@ -215,13 +270,6 @@ private fun ZipInputStream.readBytesCapped(maxBytes: Long): ByteArray {
         out.write(buf, 0, n)
     }
     return out.toByteArray()
-}
-
-private fun checkTotal(running: Long): Long {
-    if (running > MAX_TOTAL_BYTES) {
-        throw BackupTooLargeException("Backup dépasse $MAX_TOTAL_BYTES octets cumulés")
-    }
-    return running
 }
 
 // Path traversal : couvre les `\` Windows-style, les `..` de tous types et

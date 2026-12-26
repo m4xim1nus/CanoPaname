@@ -77,7 +77,6 @@ import app.arbre.ui.badges.BadgeIconCircle
 import app.arbre.ui.common.EmptyState
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.time.Instant
@@ -145,7 +144,8 @@ fun ProfileScreen(
                     ImportError.META_MISSING -> "meta.json absent — fichier non reconnu"
                     ImportError.CAPTURES_MISSING -> "captures.json absent — fichier non reconnu"
                     ImportError.SCHEMA_TOO_NEW -> "Backup créé avec une version plus récente de l'app"
-                    ImportError.TOO_LARGE -> "Backup trop volumineux, refusé"
+                    ImportError.TOO_LARGE -> "Fichier anormal, refusé"
+                    ImportError.NO_SPACE -> "Pas assez de place sur le téléphone"
                     ImportError.IO_ERROR -> "Erreur de lecture, réessaie"
                 }
             }
@@ -228,16 +228,6 @@ fun ProfileScreen(
                 BadgeUnlock(def = state.def, displayLabel = state.def.label, unlockedAt = ts)
             }
         }.sortedByDescending { it.unlockedAt }.take(3)
-    }
-
-    LaunchedEffect(backupBusy) {
-        if (backupBusy !is BackupBusy.Idle) {
-            delay(60_000)
-            backupBusy = BackupBusy.Idle
-            snackbar.showSnackbar(
-                "L'opération prend plus de 60 s — réessaie ou vérifie l'app système"
-            )
-        }
     }
 
     Scaffold(

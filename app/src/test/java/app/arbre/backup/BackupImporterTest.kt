@@ -24,9 +24,11 @@ class BackupImporterTest {
     @get:Rule val tempFolder = TemporaryFolder()
 
     private lateinit var photosDir: File
+    private lateinit var stagingDir: File
     private lateinit var dao: FakeCaptureDao
 
     @Before fun setUp() {
+        stagingDir = File(tempFolder.root, "staging")
         photosDir = tempFolder.newFolder("captures")
         dao = FakeCaptureDao()
     }
@@ -45,7 +47,7 @@ class BackupImporterTest {
                 "b.jpg" to jpegBytes("BBB"),
             ),
         )
-        val result = importStream(ByteArrayInputStream(zip), photosDir, dao)
+        val result = importStream(ByteArrayInputStream(zip), photosDir, dao, stagingDir)
 
         assertEquals(ImportResult.Success(imported = 2, skipped = 0, photosMissing = 0), result)
         assertEquals(2, dao.inserts.size)
@@ -62,10 +64,10 @@ class BackupImporterTest {
             photos = mapOf("a.jpg" to jpegBytes("AAA")),
         )
 
-        val first = importStream(ByteArrayInputStream(zip), photosDir, dao)
+        val first = importStream(ByteArrayInputStream(zip), photosDir, dao, stagingDir)
         assertEquals(ImportResult.Success(imported = 1, skipped = 0, photosMissing = 0), first)
 
-        val second = importStream(ByteArrayInputStream(zip), photosDir, dao)
+        val second = importStream(ByteArrayInputStream(zip), photosDir, dao, stagingDir)
         assertEquals(ImportResult.Success(imported = 0, skipped = 1, photosMissing = 0), second)
         assertEquals(1, dao.inserts.size)
     }
@@ -79,7 +81,7 @@ class BackupImporterTest {
             captures = capturesJson(CaptureRecord(1L, 1000L, "a.jpg")),
             photos = emptyMap(),
         )
-        val result = importStream(ByteArrayInputStream(zip), photosDir, dao)
+        val result = importStream(ByteArrayInputStream(zip), photosDir, dao, stagingDir)
 
         assertEquals(ImportResult.Success(imported = 1, skipped = 0, photosMissing = 1), result)
         assertEquals(1, dao.inserts.size)
@@ -94,7 +96,7 @@ class BackupImporterTest {
             captures = capturesJson(CaptureRecord(1L, 1000L, "a.jpg")),
             photos = mapOf("a.jpg" to jpegBytes("AAA")),
         )
-        val result = importStream(ByteArrayInputStream(zip), photosDir, dao)
+        val result = importStream(ByteArrayInputStream(zip), photosDir, dao, stagingDir)
 
         assertEquals(ImportResult.Failure(ImportError.SCHEMA_TOO_NEW), result)
         assertTrue(dao.inserts.isEmpty())
@@ -105,7 +107,7 @@ class BackupImporterTest {
 
     @Test fun `importStream returns CORRUPT_ZIP when input is not a zip`() = runBlocking {
         val garbage = byteArrayOf(0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07)
-        val result = importStream(ByteArrayInputStream(garbage), photosDir, dao)
+        val result = importStream(ByteArrayInputStream(garbage), photosDir, dao, stagingDir)
 
         assertEquals(ImportResult.Failure(ImportError.CORRUPT_ZIP), result)
         assertTrue(dao.inserts.isEmpty())
@@ -119,7 +121,7 @@ class BackupImporterTest {
             captures = capturesJson(CaptureRecord(1L, 1000L, "a.jpg")),
             photos = mapOf("a.jpg" to jpegBytes("AAA")),
         )
-        val result = importStream(ByteArrayInputStream(zip), photosDir, dao)
+        val result = importStream(ByteArrayInputStream(zip), photosDir, dao, stagingDir)
         assertEquals(ImportResult.Failure(ImportError.META_MISSING), result)
     }
 
@@ -131,7 +133,7 @@ class BackupImporterTest {
             captures = null,
             photos = emptyMap(),
         )
-        val result = importStream(ByteArrayInputStream(zip), photosDir, dao)
+        val result = importStream(ByteArrayInputStream(zip), photosDir, dao, stagingDir)
         assertEquals(ImportResult.Failure(ImportError.CAPTURES_MISSING), result)
     }
 
@@ -146,20 +148,62 @@ class BackupImporterTest {
             captures = capturesJson(CaptureRecord(1L, 1000L, "a.jpg")),
             photos = mapOf("a.jpg" to oversize),
         )
-        val result = importStream(ByteArrayInputStream(zip), photosDir, dao)
+        val result = importStream(ByteArrayInputStream(zip), photosDir, dao, stagingDir)
         assertEquals(ImportResult.Failure(ImportError.TOO_LARGE), result)
         assertTrue(dao.inserts.isEmpty())
     }
 
-    // Note : pas de test JVM pour `MAX_TOTAL_BYTES` (500 Mo) — un test fidèle
-    // accumulerait ~500 Mo en RAM avant le throw, risque d'OOM sur la heap par
-    // défaut du test runner. La protection est vérifiable par lecture de
-    // `checkTotal` dans BackupImporter.kt.
+    @Test fun `importStream refuses zip larger than the available space`() = runBlocking {
+        val zip = buildZip(
+            meta = META_V1,
+            captures = capturesJson(CaptureRecord(1L, 1000L, "a.jpg")),
+            photos = mapOf("a.jpg" to jpegBytes("X").copyOf(5_000)),
+        )
+        val result = importStream(ByteArrayInputStream(zip), photosDir, dao, stagingDir, maxTotalBytes = 4_000)
+        assertEquals(ImportResult.Failure(ImportError.NO_SPACE), result)
+        assertTrue(dao.inserts.isEmpty())
+        assertFalse(stagingDir.exists())
+    }
+
+    @Test fun `importStream accepts photos listed before captures_json`() = runBlocking {
+        val zip = buildZip(
+            meta = null,
+            captures = null,
+            photos = mapOf("a.jpg" to jpegBytes("AAA")),
+            extraEntries = listOf(
+                CAPTURES_JSON to capturesJson(CaptureRecord(1L, 1000L, "a.jpg")).toByteArray(),
+                META_JSON to META_V1.toByteArray(),
+            ),
+        )
+        val result = importStream(ByteArrayInputStream(zip), photosDir, dao, stagingDir)
+        assertEquals(ImportResult.Success(imported = 1, skipped = 0, photosMissing = 0), result)
+        assertArrayEquals(jpegBytes("AAA"), File(photosDir, "a.jpg").readBytes())
+        assertFalse(stagingDir.exists())
+    }
+
+    @Test fun `reimporting a complete zip restores a photo missing on disk`() = runBlocking {
+        val captures = capturesJson(CaptureRecord(1L, 1000L, "a.jpg"))
+        val incomplete = buildZip(META_V1, captures, photos = emptyMap())
+        val complete = buildZip(META_V1, captures, photos = mapOf("a.jpg" to jpegBytes("AAA")))
+
+        importStream(ByteArrayInputStream(incomplete), photosDir, dao, stagingDir)
+        val result = importStream(ByteArrayInputStream(complete), photosDir, dao, stagingDir)
+
+        assertEquals(ImportResult.Success(imported = 0, skipped = 1, photosMissing = 0), result)
+        assertArrayEquals(jpegBytes("AAA"), File(photosDir, "a.jpg").readBytes())
+    }
+
+    @Test fun `photoFilename from captures_json cannot escape the photos dir`() = runBlocking {
+        val zip = buildZip(META_V1, capturesJson(CaptureRecord(1L, 1000L, "../evil.jpg")), photos = emptyMap())
+        val result = importStream(ByteArrayInputStream(zip), photosDir, dao, stagingDir)
+        assertEquals(ImportResult.Success(imported = 1, skipped = 0, photosMissing = 1), result)
+        assertFalse(File(tempFolder.root, "evil.jpg").exists())
+    }
 
     @Test fun `importStream rejects zip with more than MAX_ENTRY_COUNT entries`() = runBlocking {
         val photos = (0..MAX_ENTRY_COUNT).associate { "p$it.jpg" to jpegBytes("X") }
         val zip = buildZip(meta = META_V1, captures = capturesJson(), photos = photos)
-        val result = importStream(ByteArrayInputStream(zip), photosDir, dao)
+        val result = importStream(ByteArrayInputStream(zip), photosDir, dao, stagingDir)
         assertEquals(ImportResult.Failure(ImportError.TOO_LARGE), result)
         assertTrue(dao.inserts.isEmpty())
     }
@@ -171,7 +215,7 @@ class BackupImporterTest {
             captures = capturesJson(CaptureRecord(1L, 1000L, "a.jpg")),
             photos = mapOf("a.jpg" to "PKfakezip".toByteArray()),
         )
-        val result = importStream(ByteArrayInputStream(zip), photosDir, dao)
+        val result = importStream(ByteArrayInputStream(zip), photosDir, dao, stagingDir)
         assertEquals(ImportResult.Success(imported = 1, skipped = 0, photosMissing = 1), result)
         assertFalse(File(photosDir, "a.jpg").exists())
     }
@@ -189,7 +233,7 @@ class BackupImporterTest {
                 "/abs/path.jpg" to jpegBytes("A"),
             ),
         )
-        val result = importStream(ByteArrayInputStream(zip), photosDir, dao)
+        val result = importStream(ByteArrayInputStream(zip), photosDir, dao, stagingDir)
         assertEquals(ImportResult.Success(imported = 1, skipped = 0, photosMissing = 0), result)
         assertEquals(1, dao.inserts.size)
         assertTrue(File(photosDir, "ok.jpg").exists())
@@ -261,9 +305,7 @@ private class FakeCaptureDao : CaptureDao {
 
     // Le path d'import ne touche pas les Flows ni les snapshots.
     override fun capturedSpeciesIndices(): Flow<List<Int>> = flowOf(emptyList())
-    override fun capturedSpeciesIndicesForSeason(season: Int): Flow<List<Int>> = flowOf(emptyList())
     override fun capturedRemarquableIds(): Flow<List<Long>> = flowOf(emptyList())
-    override fun capturedRemarquableIdsForSeason(season: Int): Flow<List<Long>> = flowOf(emptyList())
     override fun capturesPourArbre(arbreId: Long): Flow<List<CaptureEntity>> = flowOf(emptyList())
     override fun toutesLesCaptures(): Flow<List<CaptureEntity>> = flowOf(emptyList())
     override fun capturesRemarquables(): Flow<List<CaptureEntity>> = flowOf(emptyList())

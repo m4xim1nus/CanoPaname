@@ -18,7 +18,7 @@ data class PendingCapture(
     val captureLongitude: Double,
     val captureTimestamp: Long,
     /**
-     * Décision « 1re espèce de la saison » figée AVANT le launch de l'intent
+     * Décision « 1re capture de l'espèce » figée AVANT le launch de l'intent
      * caméra : rien ne peut insérer une capture pendant l'intent (modal,
      * single-player, l'import backup vit sur l'écran Profil), donc le snapshot
      * précède strictement l'insert. Pilote à la fois le voile de transition
