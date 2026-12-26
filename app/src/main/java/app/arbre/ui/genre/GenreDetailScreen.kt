@@ -190,7 +190,7 @@ fun GenreDetailScreen(
     }
 
     var lightboxIndex by remember(spEntry?.index ?: -1) { mutableStateOf<Int?>(null) }
-    var pendingDeleteIndex by remember(spEntry?.index ?: -1) { mutableStateOf<Int?>(null) }
+    var pendingDeleteId by remember(spEntry?.index ?: -1) { mutableStateOf<Long?>(null) }
 
     val titleText = info?.nomFr ?: genre
 
@@ -260,7 +260,7 @@ fun GenreDetailScreen(
                     PhotoGallery(
                         photoFiles = spPhotoFiles,
                         onPhotoClick = { idx -> lightboxIndex = idx },
-                        onPhotoLongClick = { idx -> pendingDeleteIndex = idx },
+                        onPhotoLongClick = { idx -> pendingDeleteId = capturesSp.getOrNull(idx)?.id },
                     )
                 }
             }
@@ -277,23 +277,25 @@ fun GenreDetailScreen(
             photoFiles = spPhotoFiles,
             selectedIndex = lightboxIndex,
             onDismiss = { lightboxIndex = null },
-            onDeleteAt = { idx -> pendingDeleteIndex = idx },
+            onDeleteAt = { idx -> pendingDeleteId = capturesSp.getOrNull(idx)?.id },
             onJumpToMapAt = { idx ->
                 capturesSp.getOrNull(idx)?.arbreId?.let(onShowArbreOnMap)
             },
         )
 
-        pendingDeleteIndex?.let { idx ->
+        // Par id, pas par position : un import en cours peut décaler la liste.
+        pendingDeleteId?.let { id ->
+            val idx = capturesSp.indexOfFirst { it.id == id }
             val capture = capturesSp.getOrNull(idx)
             val file = spPhotoFiles.getOrNull(idx)
             if (capture == null || file == null) {
-                pendingDeleteIndex = null
+                pendingDeleteId = null
                 return@let
             }
             DeleteCaptureDialog(
                 capture = capture,
                 onConfirm = {
-                    pendingDeleteIndex = null
+                    pendingDeleteId = null
                     lightboxIndex = null
                     scope.launch { captureRepo.deleteCapture(capture, file) }
                     // Pas d'appel direct à `onUnlockLost` ici : la garde
@@ -301,7 +303,7 @@ fun GenreDetailScreen(
                     // pop vers MAP si c'était la dernière capture du genre.
                     // Évite la double pop avec la recompo concurrente.
                 },
-                onDismiss = { pendingDeleteIndex = null },
+                onDismiss = { pendingDeleteId = null },
             )
         }
     }

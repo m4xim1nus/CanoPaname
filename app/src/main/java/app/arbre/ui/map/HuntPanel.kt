@@ -58,6 +58,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import app.arbre.data.Arbre
 import app.arbre.data.rememberNewSpeciesAlertStore
 import app.arbre.data.rememberRadarObscureStore
@@ -461,7 +463,12 @@ private fun HuntTargetText(
     modifier: Modifier = Modifier,
 ) {
     val obscured by rememberRadarObscureStore().obscured.collectAsState(initial = false)
-    val noFixLabel = if (LocationProvider.hasFineLocationPermission(LocalContext.current)) {
+    val ctx = LocalContext.current
+    var precise by remember { mutableStateOf(LocationProvider.hasFineLocationPermission(ctx)) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        precise = LocationProvider.hasFineLocationPermission(ctx)
+    }
+    val noFixLabel = if (precise) {
         "Localisation en cours…"
     } else {
         "Position précise non autorisée"

@@ -519,7 +519,12 @@ fun MapScreen(
     var hasPreciseLocation by remember { mutableStateOf(LocationProvider.hasFineLocationPermission(ctx)) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         val granted = LocationProvider.hasFineLocationPermission(ctx)
-        if (granted && !hasPreciseLocation) LocationProvider.acquire(ctx, locationOwner)
+        if (granted && !hasPreciseLocation) {
+            LocationProvider.acquire(ctx, locationOwner)
+            // Carte principale : son DisposableEffect s'en charge. La carte
+            // filtrée n'a que cet appel (style posé = layers posées).
+            filteredStyleRef?.let { style -> mapRef?.let { enableLocationPin(it, style) } }
+        }
         hasPreciseLocation = granted
     }
 
@@ -531,8 +536,9 @@ fun MapScreen(
             // start() qui avait échoué faute de permission.
             LocationProvider.acquire(ctx, locationOwner)
             // Bascule le FAB en mode pulse jusqu'au 1er fix frais, qui
-            // recentrera la carte (cf. LaunchedEffect ci-dessous).
-            awaitingFirstFix = true
+            // recentrera la carte (cf. LaunchedEffect ci-dessous). Pas depuis
+            // la sheet d'un arbre : la carte quitterait l'arbre consulté.
+            if (viewModel.openedArbre == null) awaitingFirstFix = true
         } else {
             // Demande partie de la sheet d'un arbre : elle masquerait le message.
             viewModel.closeDetail()
@@ -1221,6 +1227,7 @@ fun MapScreen(
             hostState = snackbar,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
+                .windowInsetsPadding(WindowInsets.navigationBars)
                 .padding(bottom = bottomShiftForHunt),
         )
 
@@ -1296,7 +1303,7 @@ fun MapScreen(
                 capturesArbre.map { it.resolvedFile(ctx) }
             }
             var lightboxIndex by remember(openedArbre.id) { mutableStateOf<Int?>(null) }
-            var pendingDeleteIndex by remember(openedArbre.id) { mutableStateOf<Int?>(null) }
+            var pendingDeleteId by remember(openedArbre.id) { mutableStateOf<Long?>(null) }
             // `captureAvailability` lit le flow `currentLocation` filtré sur
             // âge (non-bloquant) ; recompute live à chaque émission pour que
             // « Active le GPS » bascule vers « Capturer » dès le 1er fix.
@@ -1345,7 +1352,7 @@ fun MapScreen(
                     ),
                     actions = ArbreDetailActions(
                         onPhotoClick = { idx -> lightboxIndex = idx },
-                        onPhotoLongClick = { idx -> pendingDeleteIndex = idx },
+                        onPhotoLongClick = { idx -> pendingDeleteId = capturesArbre.getOrNull(idx)?.id },
                         onCapturer = {
                             if (hasPreciseLocation) {
                                 capturer(openedArbre)
@@ -1391,28 +1398,30 @@ fun MapScreen(
                 photoFiles = photoFiles,
                 selectedIndex = lightboxIndex,
                 onDismiss = { lightboxIndex = null },
-                onDeleteAt = { idx -> pendingDeleteIndex = idx },
+                onDeleteAt = { idx -> pendingDeleteId = capturesArbre.getOrNull(idx)?.id },
                 // Pas d'onJumpToMapAt : on est déjà sur la carte sur ce pin.
             )
 
-            pendingDeleteIndex?.let { idx ->
+            // Par id, pas par position : un import en cours peut décaler la liste.
+            pendingDeleteId?.let { id ->
+                val idx = capturesArbre.indexOfFirst { it.id == id }
                 val capture = capturesArbre.getOrNull(idx)
                 val file = photoFiles.getOrNull(idx)
                 if (capture == null || file == null) {
-                    pendingDeleteIndex = null
+                    pendingDeleteId = null
                     return@let
                 }
                 DeleteCaptureDialog(
                     capture = capture,
                     onConfirm = {
-                        pendingDeleteIndex = null
+                        pendingDeleteId = null
                         lightboxIndex = null
                         scope.launch { captureRepo.deleteCapture(capture, file) }
                         // Pas d'onUnlockLost : on est déjà sur la carte ; le
                         // sheet recompose tout seul en UnknownContent via les
                         // Flows réactifs (capturedSpecies / capturedRemarquables).
                     },
-                    onDismiss = { pendingDeleteIndex = null },
+                    onDismiss = { pendingDeleteId = null },
                 )
             }
         }
@@ -1474,22 +1483,7 @@ private fun launchDiscoveryObservers(
     speciesIndex: SpeciesIndex,
     style: Style,
 ) {
-    host.scope.launch {
-        combine(
-            captureRepo.capturedSpeciesIndices(),
-            captureRepo.capturedRemarquableIds(),
-        ) { species, remarquables -> species to remarquables }
-            .collect { (species, remarquables) ->
-                // Capturer une espèce identifiée d'un genre déverrouille les
-                // pins (G, sp.) du même genre (verts). Cohérent avec
-                // l'auto-débloquage genre-based appliqué côté Arboretum.
-                applyDiscoveryColor(
-                    style,
-                    speciesIndex.effectivelyCapturedSpecies(species),
-                    remarquables,
-                )
-            }
-    }
+    observeDiscoveryColor(host, captureRepo, speciesIndex, style)
     host.scope.launch {
         // Dernier contenu effectivement poussé : (sks du filtre ou null,
         // captures espèces, captures remarquables). Absorbe les ré-émissions
@@ -1589,6 +1583,38 @@ private fun launchDiscoveryObservers(
                     val applied = host.appliedQuickFilter
                     lastPushed = lastPushed?.copy(first = applied?.sks)
                     if (host.quickFilter == filter) host.quickFilter = applied
+                }
+            }
+    }
+}
+
+/** Recolore les pins à chaque capture ou suppression (1er des deux observers). */
+private fun observeDiscoveryColor(
+    host: MapHost,
+    captureRepo: CaptureRepository,
+    speciesIndex: SpeciesIndex,
+    style: Style,
+) {
+    host.scope.launch {
+        combine(
+            captureRepo.capturedSpeciesIndices(),
+            captureRepo.capturedRemarquableIds(),
+        ) { species, remarquables -> species to remarquables }
+            .collect { (species, remarquables) ->
+                // Capturer une espèce identifiée d'un genre déverrouille les
+                // pins (G, sp.) du même genre (verts). Cohérent avec
+                // l'auto-débloquage genre-based appliqué côté Arboretum.
+                try {
+                    applyDiscoveryColor(
+                        style,
+                        speciesIndex.effectivelyCapturedSpecies(species),
+                        remarquables,
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    // L'observer doit survivre : la prochaine capture recolore.
+                    android.util.Log.e("MapScreen", "Coloration des pins en échec", e)
                 }
             }
     }

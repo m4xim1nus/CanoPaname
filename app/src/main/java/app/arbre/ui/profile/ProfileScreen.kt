@@ -174,7 +174,9 @@ fun ProfileScreen(
     // « Complétés » : exclut les arr sans remarquable (deux concrets) — leur
     // badge « Familier du Xe » n'existe pas, on les sort donc du dénominateur.
     val totalArrVisites = arrSpecies.keys.size
-    val totalArrComplets = arrSpecies.keysWithRemarquables.size
+    // `maxOf` : un badge acquis reste compté même si la Ville retire le dernier
+    // remarquable de l'arrondissement.
+    val totalArrComplets = maxOf(arrSpecies.keysWithRemarquables.size, arrComplets)
 
     // `arbresById` est partagé : (a) compteur « Arrondissements visités »,
     // (b) jointure capture→arbre pour les graphiques hebdo (Genres découverts,

@@ -120,7 +120,7 @@ fun SpeciesDetailScreen(
         .collectAsState(initial = emptySet())
 
     var lightboxIndex by remember(speciesIndex) { mutableStateOf<Int?>(null) }
-    var pendingDeleteIndex by remember(speciesIndex) { mutableStateOf<Int?>(null) }
+    var pendingDeleteId by remember(speciesIndex) { mutableStateOf<Long?>(null) }
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val photoFiles = captures.map { it.resolvedFile(ctx) }
@@ -172,7 +172,7 @@ fun SpeciesDetailScreen(
                     PhotoGallery(
                         photoFiles = photoFiles,
                         onPhotoClick = { idx -> lightboxIndex = idx },
-                        onPhotoLongClick = { idx -> pendingDeleteIndex = idx },
+                        onPhotoLongClick = { idx -> pendingDeleteId = captures.getOrNull(idx)?.id },
                     )
                 }
             }
@@ -259,7 +259,7 @@ fun SpeciesDetailScreen(
             photoFiles = photoFiles,
             selectedIndex = lightboxIndex,
             onDismiss = { lightboxIndex = null },
-            onDeleteAt = { idx -> pendingDeleteIndex = idx },
+            onDeleteAt = { idx -> pendingDeleteId = captures.getOrNull(idx)?.id },
             onJumpToMapAt = { idx ->
                 captures.getOrNull(idx)?.arbreId?.let(onShowArbreOnMap)
             },
@@ -272,24 +272,26 @@ fun SpeciesDetailScreen(
             onOpenSource = openRefSource,
         )
 
-        pendingDeleteIndex?.let { idx ->
+        // Par id, pas par position : un import en cours peut décaler la liste.
+        pendingDeleteId?.let { id ->
+            val idx = captures.indexOfFirst { it.id == id }
             val capture = captures.getOrNull(idx)
             val file = photoFiles.getOrNull(idx)
             if (capture == null || file == null) {
-                pendingDeleteIndex = null
+                pendingDeleteId = null
                 return@let
             }
             DeleteCaptureDialog(
                 capture = capture,
                 onConfirm = { relock ->
-                    pendingDeleteIndex = null
+                    pendingDeleteId = null
                     lightboxIndex = null
                     scope.launch {
                         captureRepo.deleteCapture(capture, file)
                         if (relock.species) onUnlockLost()
                     }
                 },
-                onDismiss = { pendingDeleteIndex = null },
+                onDismiss = { pendingDeleteId = null },
             )
         }
     }

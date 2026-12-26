@@ -500,9 +500,14 @@ class HuntAudioService : Service() {
     private suspend fun statusLoop() {
         while (serviceScope.isActive) {
             notifyCurrent()
-            watchGpsSignal()?.let {
-                voice?.speak(it.spoken)
-                milestoneState = milestoneState.copy(lastSpokenAtMs = SystemClock.elapsedRealtime())
+            // Une annonce est peut-être en cours et `speak` la couperait : la
+            // perte attend le tick suivant.
+            val sinceSpokenMs = milestoneState.lastSpokenAtMs?.let { SystemClock.elapsedRealtime() - it }
+            if (sinceSpokenMs == null || sinceSpokenMs >= SPEECH_CLEARANCE_MS) {
+                watchGpsSignal()?.let {
+                    voice?.speak(it.spoken)
+                    milestoneState = milestoneState.copy(lastSpokenAtMs = SystemClock.elapsedRealtime())
+                }
             }
             delay(STATUS_REFRESH_MS)
         }
@@ -574,6 +579,9 @@ class HuntAudioService : Service() {
         const val ACTION_STOP = "app.arbre.hunt.STOP"
         private const val LOCATION_OWNER = "hunt-audio"
         private const val STATUS_REFRESH_MS = 5_000L
+
+        /** Durée large de la plus longue annonce. */
+        private const val SPEECH_CLEARANCE_MS = 7_000L
         private const val STALE_FIX_S = GPS_LOST_AFTER_MS / 1_000
         private const val FAREWELL_MS = 5_000L
 
