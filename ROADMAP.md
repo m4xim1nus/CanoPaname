@@ -2,25 +2,42 @@
 
 App perso, pas de calendrier engageant. Single-player, stockage local strict — pas de cloud, pas de multi-device synchronisé. Ce doc est le **plan opérationnel** (rythme : une session par cycle) : pour la vérité release voir `CHANGELOG.md`, pour les idées non planifiées voir `BACKLOG.md`. Process décrit dans `CLAUDE.md` (section *Workflow & docs*).
 
-**Où on en est (2026-12-26)** : v1.6.0 publiée. `main` contient en plus le cycle Écho et les correctifs de l'audit, pas encore publiés. Prochaine version = Écho + correctifs + Justesse, publiée quand Max a pu faire le test en rue à Paris.
+**Où on en est (2026-12-26)** : v1.6.0 publiée. `main` contient en plus Écho, les correctifs de l'audit et Justesse, pas encore publiés.
+
+**Mode enchaînement, jusqu'au retour de Max à Paris (vers le 2027-01-05)** — décidé par Max le 2026-12-26 :
+
+- On enchaîne les cycles **Fluidité → Variantes → Finitions**, une session chacun, sans attendre de test de Max. Chaque cycle finit sur `main`, CI verte, relu deux fois et vérifié sur émulateur.
+- Fin de cycle : résumer le cycle dans *Livré, pas encore publié*, ajouter à *À tester au retour* ce que l'émulateur ne peut pas juger, promouvoir le suivant. **Ni CHANGELOG, ni tag, ni release.**
+- Au retour : une grosse passe de test, puis une seule grosse release pour tous les cycles livrés.
+- Rien n'oblige à tout finir avant : on publie les cycles terminés à ce moment-là.
 
 ## Cycle en cours
 
-### Justesse
+### Fluidité
 
-Ce que l'app dit et accorde doit être **juste**, et elle ne doit pas planter bêtement. Tout se fait et se vérifie loin de Paris (tests, émulateur). **Tout le cycle tient en une session** : un ou plusieurs commits par étape, sous-agents en parallèle quand les étapes sont indépendantes, une relecture adversariale du diff complet à la fin. Détail des items : `BACKLOG.md`, section *Cycle Justesse*.
+Rendre la carte rapide et l'app économe, sans rien changer à ce que l'on voit. Passe avant *Variantes*, qui ajoutera des états à afficher sur cette même carte. **Tout le cycle tient en une session.** Détail des items : `BACKLOG.md`, section *Cycle Fluidité*.
 
-1. **Badges acquis pour toujours** — à faire avant toute publication. Un badge est accordé s'il est mérité avec le classement actuel **ou** avec celui d'une version passée. On embarque les anciens classements (rang Pokédex, effectif par espèce, espèces identifiées par genre), à commencer par celui de la v1.6.0 (`git show v1.6.0:app/src/main/assets/…`), et `build_dataset.py` archive le classement sortant à chaque refresh. `BadgeEvaluator` reste pur : on l'évalue une fois par classement et on garde la date la plus ancienne. Rien à stocker : ça survit à une réinstallation et à un import, sans changer le format de sauvegarde. Supprimer une capture peut toujours retirer un badge (inchangé).
-2. **Noms, textes et calendriers** — corriger les noms français faux, les textes de genre qui parlent d'autre chose, les calendriers impossibles, les tips périmés. Une seule régénération du dataset à la fin, avec comparaison avant/après.
-3. **Robustesse** — les petits bugs de carte, de navigation et de permission.
-4. **Répétition d'Écho sur émulateur** — rejouer un parcours GPS simulé pour dérouler la liste de contrôle ci-dessous avant le test en rue.
-5. **Ménage et docs** — code mort des saisons, `PRIVACY.md`, README (statut, PWA, captures d'écran), tests Python en CI.
+1. **Mesurer d'abord** — démarrage, filtrage, défiltrage, ouverture du Profil, mémoire. Les temps de l'émulateur ne valent qu'en comparaison avant/après.
+2. **Découper `MapScreen.kt`** (1 760 lignes), sans changer le comportement, avec des tests sur `filterGeoJsonBySpecies` et `enrichGeoJsonWithDiscovery`. À faire avant les étapes 3 à 5, qui touchent le même code.
+3. **Filtre et défiltrage** — une 2ᵉ source dédiée au lieu de re-pousser les 220 000 arbres (défiltrage mesuré à ~42 s sur téléphone) ; `FilterSplash` sans saccade ; `lastPushed` resynchronisé.
+4. **Démarrage** — une seule vague quand le GeoJSON enrichi est prêt, pic mémoire réduit ; plus de redémarrage complet à la rotation ; retour automatique à la vraie carte quand le réseau revient.
+5. **Batterie** — GPS relâché en arrière-plan hors chasse, plus de frames continues au repos, notification de chasse repostée seulement si son texte change.
+6. **Profil et Arboretum** — comptes lus dans `species-info.json`, sans requête par espèce.
 
-**État (2026-12-26)** : les 5 étapes sont faites et relues deux fois. Reste le test en rue.
+**Fini quand** : les 6 étapes sont sur `main`, CI verte, avec les mesures avant/après notées ici.
 
-**Fini quand** : les 5 étapes sont sur `main`, CI verte. Puis test en rue, puis rotation des deux cycles (Justesse et Écho) et release.
+## À tester au retour
 
-## En attente de test en rue
+Grosse passe avant la release. Tester avec la version debug, à côté de la version publiée : exporter ses captures depuis la v1.6.0, les importer dans la version debug. Garder cet export : *Variantes* change la base et le format de sauvegarde.
+
+- [ ] Écho en rue : les points encore ouverts de sa liste ci-dessous (écoute par-dessus la musique, alerte sous les arbres, batterie sur 30 min).
+- [ ] Justesse : les badges déjà gagnés sont toujours là avec leur date, et les nouveaux noms français ne choquent pas (noms sans source solide : Cyprès de Nootka, Orme de Hollande, Tupélo de Chine, Hêtre tortillard…).
+
+## Livré, pas encore publié
+
+### Justesse (2026-12-26)
+
+Un badge acquis le reste quand le dataset change : chaque ancien classement juge les captures de son époque. 263 noms français corrigés, 192 genres sur 204 avec un texte, calendriers et tips faux corrigés, GeoJSON allégé de 3,9 Mo. Robustesse : localisation approximative, double retour, taps sur les groupes et pendant le splash, import qui survit à la sortie du Profil, perte du GPS annoncée. Ménage du code des saisons, `PRIVACY.md` et README à jour, tests Python en CI. Vérifié sur émulateur. Détail : `git log v1.6.0..main`.
 
 ### Écho
 
@@ -40,15 +57,11 @@ Liste de contrôle, déroulée sur émulateur le 2026-12-26 (GPS simulé, faux m
 
 ## Prochains cycles
 
-### Fluidité
-
-Rendre la carte rapide : filtre et défiltrage sans re-pousser les 220 000 arbres (une 2ᵉ source dédiée), démarrage en une seule vague, Profil sans requêtes répétées, batterie. C'est le moment de découper `MapScreen.kt` (1 770 lignes). Avant *Variantes*, qui ajoutera des états à afficher sur cette même carte.
-
 ### Variantes
 
 Un même arbre se recapture dans un autre état : *en fleur*, *nu*, *en fruits*, *bébé*, *géant*. L'élément de l'Arboretum s'enrichit, sans inflation artificielle (inspiration : Dave the Diver). Détection automatique quand les données le permettent (stade de développement OpenData, circonférence), déclaration à la capture sinon, suggérée par le calendrier de floraison. Bumps à prévoir : migration Room 3→4 et format de sauvegarde.
 
-**Objectif : prêt fin février**, pour les premières floraisons. À cadrer avec Max au démarrage : liste des états, ce qui se voit dans l'Arboretum, badges.
+**Objectif : prêt fin février**, pour les premières floraisons. À cadrer avec Max **au tout début de la session**, en une seule série de questions, puis enchaîner : liste des états, ce qui se voit dans l'Arboretum, badges. Migration à tester sur une base v3 remplie et sur un ZIP exporté par la v1.6.0.
 
 ### Finitions
 
