@@ -17,7 +17,6 @@ import app.arbre.data.NewSpeciesAlertStore
 import app.arbre.data.OnboardingStore
 import app.arbre.data.RadarObscureStore
 import app.arbre.data.RemarquableInfoRepository
-import app.arbre.data.SeasonStore
 import app.arbre.data.SpeciesIndex
 import app.arbre.data.SpeciesInfoRepository
 import app.arbre.data.SpeciesPhotoRepository
@@ -67,9 +66,7 @@ class ArbresApp : Application() {
         )
     }
 
-    val seasonStore: SeasonStore = SeasonStore()
-
-    // Eager comme seasonStore : pas d'IO, et le service comme l'UI peuvent le
+    // Eager : pas d'IO, et le service comme l'UI peuvent le
     // toucher tôt sans question d'init croisée.
     val huntSession: HuntSession = HuntSession()
 

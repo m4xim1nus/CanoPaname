@@ -58,11 +58,3 @@ val ArbresTypography: Typography = DefaultTypography.copy(
         fontWeight = FontWeight.Medium,
     ),
 )
-
-/**
- * Style binôme latin italique — sans-serif, car Fraunces n'a pas d'italique
- * en static OFL et la sans-serif italique reste lisible.
- */
-val LatinBinomial: TextStyle = TextStyle(
-    fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
-)

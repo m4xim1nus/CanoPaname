@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * État « chasse audio » partagé entre le [HuntAudioService] et l'UI, porté par
- * `ArbresApp` (eager, comme `seasonStore`). Writer unique : le service —
+ * `ArbresApp` (eager). Writer unique : le service —
  * [active] bascule à `true` dans `onStartCommand` et revient à `false` dans
  * `onDestroy`, jamais depuis l'UI (pas de bascule optimiste : si le démarrage
  * du service échoue, le toggle reste éteint au lieu de mentir). Même doctrine

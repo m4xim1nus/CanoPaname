@@ -66,12 +66,6 @@ fun rememberArrSpeciesIndex(): ArrSpeciesIndex {
 }
 
 @Composable
-fun rememberSeasonStore(): SeasonStore {
-    val ctx = LocalContext.current
-    return remember(ctx) { ctx.app().seasonStore }
-}
-
-@Composable
 fun rememberHuntSession(): HuntSession {
     val ctx = LocalContext.current
     return remember(ctx) { ctx.app().huntSession }
@@ -128,7 +122,6 @@ fun Context.speciesPhotoRepository(): SpeciesPhotoRepository = app().speciesPhot
 fun Context.remarquableInfoRepository(): RemarquableInfoRepository = app().remarquableInfoRepository
 fun Context.genreInfoRepository(): GenreInfoRepository = app().genreInfoRepository
 fun Context.arrSpeciesIndex(): ArrSpeciesIndex = app().arrSpeciesIndex
-fun Context.seasonStore(): SeasonStore = app().seasonStore
 fun Context.huntSession(): HuntSession = app().huntSession
 fun Context.onboardingStore(): OnboardingStore = app().onboardingStore
 fun Context.radarObscureStore(): RadarObscureStore = app().radarObscureStore
