@@ -33,7 +33,9 @@ import os
 import re
 import sqlite3
 import statistics
+import subprocess
 import sys
+import tempfile
 import time
 import unicodedata
 import urllib.error
@@ -791,7 +793,11 @@ def download(url: str, dest: Path) -> None:
         return
     print(f"[get ] {url}")
     dest.parent.mkdir(parents=True, exist_ok=True)
-    with urllib.request.urlopen(url) as resp, dest.open("wb") as out:
+    # Renommé à la fin : un téléchargement coupé passerait sinon pour complet
+    # au lancement suivant.
+    partiel = dest.with_name(f"{dest.stem}.partiel{dest.suffix}")  # gitignoré aussi
+    with urllib.request.urlopen(url) as resp, partiel.open("wb") as out:
+        attendu = to_int_or_none(resp.headers.get("Content-Length") or "")
         bytes_total = 0
         while True:
             chunk = resp.read(1 << 16)
@@ -799,7 +805,10 @@ def download(url: str, dest: Path) -> None:
                 break
             out.write(chunk)
             bytes_total += len(chunk)
-        print(f"[ok  ] {bytes_total // 1_000_000} Mo écrits dans {dest.name}")
+    if attendu is not None and bytes_total != attendu:
+        raise OSError(f"{dest.name} incomplet : {bytes_total} octets sur {attendu}")
+    partiel.replace(dest)
+    print(f"[ok  ] {bytes_total // 1_000_000} Mo écrits dans {dest.name}")
 
 
 def plausible(value: int | None, maximum: int) -> int | None:
@@ -3145,6 +3154,7 @@ def write_splash_tips(
     total_remarquables: int,
     nom_commun_by_sk: dict[int, dict[str, int]],
     genre_info: list[dict] | None = None,
+    nv_by_sk: dict[int, str] | None = None,
 ) -> None:
     """Génère `app/src/main/assets/splash-tips.json` (fusion static + dataset).
 
@@ -3710,7 +3720,9 @@ def write_splash_tips(
             # (mêmes chiffres, mêmes espèces, deux phrasés).
             continue
         g, e = sk_to_pair[sk]
-        nom = species_label(sk, g, e)
+        # Nom de l'espèce, pas le nom commun de la Ville : « tilleul » tout court
+        # laisserait croire que Paris n'a que les tilleuls argentés.
+        nom = (nv_by_sk or {}).get(sk) or species_label(sk, g, e)
         # Si le nom commun est déjà utilisé pour un autre rang, ajoute le
         # binôme scientifique entre parenthèses pour différencier.
         if nom.lower() in seen_labels:
@@ -4152,6 +4164,9 @@ def verify_species_invariants(
             )
 
 
+FICHIERS_CLASSEMENT = ("species-index.json", "species-info.json", "arr-species.json")
+
+
 def lire_classement(assets_dir: Path) -> dict | None:
     """Classement porté par les assets d'un dossier, ou `None` s'ils manquent.
 
@@ -4160,8 +4175,7 @@ def lire_classement(assets_dir: Path) -> dict | None:
     déduisent des rangs, le genre d'un `sk` ne changeant jamais). Lu côté app
     par `Classement.kt`.
     """
-    chemins = [assets_dir / n for n in
-               ("species-index.json", "species-info.json", "arr-species.json")]
+    chemins = [assets_dir / n for n in FICHIERS_CLASSEMENT]
     if not all(c.exists() for c in chemins):
         return None
     index, info, arr = (json.loads(c.read_text(encoding="utf-8")) for c in chemins)
@@ -4180,6 +4194,26 @@ def lire_classement(assets_dir: Path) -> dict | None:
             if isinstance(a, dict) and a.get("remarquable_ids")
         },
     }
+
+
+def lire_classement_commite(assets_dir: Path) -> dict | None:
+    """Classement des assets au dernier commit, ou du disque hors dépôt git.
+
+    Le disque peut porter un build raté ou jamais commité : l'archiver
+    rendrait des badges plus faciles pour toujours.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        for nom in FICHIERS_CLASSEMENT:
+            try:
+                contenu = subprocess.run(
+                    ["git", "show", f"HEAD:./{nom}"],
+                    cwd=assets_dir, capture_output=True, check=True).stdout
+            except (OSError, subprocess.CalledProcessError):
+                print("[warn] classement commité illisible, lu sur le disque",
+                      file=sys.stderr)
+                return lire_classement(assets_dir)
+            (Path(tmp) / nom).write_bytes(contenu)
+        return lire_classement(Path(tmp))
 
 
 def _ecrire_classements(passes: list[dict], path: Path) -> None:
@@ -4255,7 +4289,7 @@ def build(csv_path: Path, db_path: Path, geojson_path: Path) -> None:
     # perdre le classement sortant. Annulé en fin de build s'il n'a pas changé.
     version_sortante = f"avant le build du {time.strftime('%Y-%m-%d %H:%M')}"
     archiver_classement(
-        lire_classement(ASSETS_DIR), version_sortante, OUT_CLASSEMENTS_PASSES)
+        lire_classement_commite(ASSETS_DIR), version_sortante, OUT_CLASSEMENTS_PASSES)
     pre_count_by_sk = load_pre_build_counts(OUT_SPECIES_INFO)
 
     if db_path.exists():
@@ -4514,6 +4548,10 @@ def build(csv_path: Path, db_path: Path, geojson_path: Path) -> None:
         essences_records, essences_index, extras_by_pdf_id, species_index,
         photo_results)
 
+    # Avant toute réécriture des effectifs : si le build échoue plus loin, le
+    # lancement suivant comparerait les nouveaux effectifs à eux-mêmes.
+    warn_emptied_species(species_index, pre_count_by_sk, count_by_sk)
+
     write_species_info(species_index, count_by_sk, heights_by_sk, circs_by_sk,
                        arr_by_sk, arr_total, total_arbres=inserted,
                        essences=essences_index)
@@ -4573,8 +4611,6 @@ def build(csv_path: Path, db_path: Path, geojson_path: Path) -> None:
         genre_info=genre_info,
     )
 
-    warn_emptied_species(species_index, pre_count_by_sk, count_by_sk)
-
     remarquables_records = fetch_remarquables()
     write_remarquables_info(remarquables_records, ids_in_csv=seen_ids)
 
@@ -4589,6 +4625,7 @@ def build(csv_path: Path, db_path: Path, geojson_path: Path) -> None:
         total_remarquables=remarquables,
         nom_commun_by_sk=nom_commun_by_sk,
         genre_info=genre_info,
+        nv_by_sk={e["i"]: e["nv"] for e in entries},
     )
 
     retirer_classement_courant(

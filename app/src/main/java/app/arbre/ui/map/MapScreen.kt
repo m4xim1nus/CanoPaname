@@ -1227,7 +1227,11 @@ fun MapScreen(
             hostState = snackbar,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .windowInsetsPadding(WindowInsets.navigationBars)
+                // La hauteur du HuntPanel comprend déjà la barre de navigation.
+                .then(
+                    if (huntActive) Modifier
+                    else Modifier.windowInsetsPadding(WindowInsets.navigationBars),
+                )
                 .padding(bottom = bottomShiftForHunt),
         )
 

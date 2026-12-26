@@ -243,6 +243,20 @@
       ]
     }
   },
+  "973bb968df1cfc353af3d2af844ea6c2": {
+    "nom_latin": "Amelanchier arborea",
+    "_motif": "Fructification de septembre à décembre, alors que les amélanchiers portent leurs fruits en été (juin à septembre sur la fiche d Amelanchier canadensis). Le texte ne donne pas les mois.",
+    "_ecraser": {
+      "fruct": null
+    }
+  },
+  "3ad080fae883a860188953fce449ae33": {
+    "nom_latin": "Amelanchier ovalis",
+    "_motif": "Fructification de septembre à décembre, alors que les amélanchiers portent leurs fruits en été (juin à septembre sur la fiche d Amelanchier canadensis). Le texte ne donne pas les mois.",
+    "_ecraser": {
+      "fruct": null
+    }
+  },
   "f2e207f93c71a5e27628dbf9dc706ac6": {
     "nom_latin": "Sequoiadendron giganteum",
     "_motif": "Floraison en septembre-octobre, copie de la rangée de fructification ; l espèce fleurit à la fin de l hiver.",

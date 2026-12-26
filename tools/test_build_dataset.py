@@ -12,6 +12,7 @@ ou :
 from __future__ import annotations
 
 import json
+import subprocess
 import tempfile
 import unittest
 from io import BytesIO
@@ -2967,6 +2968,49 @@ class ClassementsPassesTest(unittest.TestCase):
         self.assertEqual(self._versions(), ["v1"])
         build_dataset.retirer_classement_courant(c, "v1", self.archive)
         self.assertEqual(self._versions(), [])
+
+    def _git(self, *args):
+        subprocess.run(
+            ["git", "-c", "user.name=t", "-c", "user.email=t@example.org",
+             "-c", "commit.gpgsign=false", *args],
+            cwd=self.dir, check=True, capture_output=True)
+
+    def test_build_jamais_commite_n_est_pas_lu(self):
+        self._assets({1: 1, 2: 2}, {1: 9, 2: 3})
+        commite = build_dataset.lire_classement(self.dir)
+        self._git("init")
+        self._git("add", ".")
+        self._git("commit", "-m", "assets")
+        self._assets({1: 1}, {1: 2})
+        self.assertNotEqual(build_dataset.lire_classement(self.dir), commite)
+        self.assertEqual(build_dataset.lire_classement_commite(self.dir), commite)
+
+    def test_hors_depot_git_lit_le_disque(self):
+        self._assets({1: 1}, {1: 9})
+        with mock.patch("builtins.print"):
+            self.assertEqual(build_dataset.lire_classement_commite(self.dir),
+                             build_dataset.lire_classement(self.dir))
+
+
+class DownloadTest(unittest.TestCase):
+    def _download(self, longueur):
+        resp = mock.MagicMock()
+        resp.__enter__.return_value = resp
+        resp.read.side_effect = [b"abc", b""]
+        resp.headers = {"Content-Length": longueur}
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(build_dataset.urllib.request, "urlopen", return_value=resp), \
+                mock.patch("builtins.print"):
+            dest = Path(tmp) / "arbres.csv"
+            try:
+                build_dataset.download("https://example.org/a.csv", dest)
+            except OSError:
+                pass
+            return dest.exists()
+
+    def test_telechargement_coupe_ne_passe_pas_pour_complet(self):
+        self.assertTrue(self._download("3"))
+        self.assertFalse(self._download("10"))
 
 
 if __name__ == "__main__":
