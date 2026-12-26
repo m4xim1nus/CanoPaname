@@ -1,6 +1,7 @@
 # tools/
 
-Scripts de build hors `:app`. Stdlib uniquement, aucun pip install requis.
+Scripts de build hors `:app`. `build_dataset.py` a besoin de `requirements.txt`
+(PDF et WebP) ; le reste, tests compris, tourne avec la stdlib.
 
 ## `build_dataset.py`
 
@@ -31,9 +32,10 @@ Le CSV brut OpenData (`les-arbres.csv`, ~80 Mo) est mis en cache dans `tools/`
 au premier run et n'est pas re-téléchargé si déjà présent : **supprimer le
 fichier pour récupérer des données fraîches**. Gitignore.
 
-Après un refresh, comparer les espèces avant/après : la Ville renomme parfois
-un taxon (`x Cupressocyparis` → `x Hesperotropsis`). Ajouter alors un alias dans
-`SPECIES_FIXUPS`, sinon les captures existantes pointent sur une espèce vide.
+La Ville renomme parfois un taxon (`x Cupressocyparis` → `x Hesperotropsis`) :
+le build avertit quand une espèce qui avait des arbres tombe à 0. Ajouter alors un
+alias dans `SPECIES_FIXUPS`, sinon les captures existantes pointent sur une espèce
+vide.
 
 ### À régénérer
 
@@ -149,18 +151,26 @@ copiable des tips à traiter — à recoller dans le sprint qui intègre les ret
 À régénérer après chaque `python3 tools/build_dataset.py` (les chiffres dataset
 changent). `docs/tips/index.html` est committé.
 
+## `check_assets.py`
+
+Vérifie que les assets committés vont ensemble : empreinte de la DB, nombre
+d'arbres (DB = GeoJSON = `dataset-stats.json`), `sk` uniques et connus de
+l'index, photos du manifest présentes. À lancer avant de committer un dataset
+régénéré ; la CI le lance à chaque push.
+
+```bash
+python3 tools/check_assets.py
+```
+
 ## Tests
 
-Helpers purs testés offline (pas de réseau, pas de CSV) :
+Testés offline (ni réseau, ni CSV, ni `requirements.txt` — sans Pillow, un seul
+test est sauté) ; la CI les lance aussi :
 
 ```bash
 cd tools
-python3 -m unittest test_build_dataset -v
+python3 -m unittest
 ```
-
-45 tests couvrent : fixups, détection unknown species, cascade nv,
-désambiguation, intégration `compute_vernacular_and_pokedex`, snapshot
-pré-build, et les 5 sanity checks (`VerifySpeciesInvariantsTest`).
 
 ## Notes
 

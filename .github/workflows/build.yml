@@ -17,18 +17,20 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      # Stdlib seulement : ni réseau, ni CSV, ni tools/requirements.txt.
+      - name: Tests Python du pipeline dataset
+        working-directory: tools
+        run: python3 -m unittest
+
+      - name: Cohérence des assets committés
+        run: python3 tools/check_assets.py
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
 
       - uses: gradle/actions/setup-gradle@v6
-
-      - name: Stub asset DB & GeoJSON (gitignored, suffisant pour assembleDebug)
-        run: |
-          mkdir -p app/src/main/assets/databases
-          touch app/src/main/assets/databases/arbres-paris.db
-          touch app/src/main/assets/arbres-paris.geojson
 
       - run: ./gradlew assembleDebug test detekt lint --stacktrace
 
