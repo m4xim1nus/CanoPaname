@@ -72,7 +72,7 @@ PLACEHOLDER_RE = re.compile(r"\{([a-zA-Z]+)\}")
 
 # Filtrage strict des arrondissements parisiens dans les agrégats `arr_*` :
 # `endswith("e")` matche aussi « Hauts-de-Seine », à exclure des analyses.
-ARR_PARIS_FORMAT_RE = re.compile(r"^\d+e$")
+ARR_PARIS_FORMAT_RE = re.compile(r"^\d+(?:er|e)$")
 
 
 def is_paris_arr(a: str) -> bool:
@@ -123,7 +123,7 @@ WIKI_GENRE_TIMEOUT_S = WIKI_REST_TIMEOUT_S
 WIKI_GENRE_RETRIES_429 = WIKI_REST_RETRIES_429
 
 # Format CSV : « PARIS 5E ARRDT », « PARIS 16E ARRDT », ...
-ARR_PARIS_PATTERN = re.compile(r"^PARIS\s+(\d+)E\s+ARRDT$", re.IGNORECASE)
+ARR_PARIS_PATTERN = re.compile(r"^PARIS\s+(\d+)(ER|E)\s+ARRDT$", re.IGNORECASE)
 
 # Détecte un binôme latin nu : « Genre espece », « Genre × espece »,
 # « Genre x espece » ou genre seul. Sert à filtrer les frTitle/redirects qui
@@ -193,7 +193,18 @@ SPECIES_FIXUPS: dict[tuple[str, str], tuple[str, str]] = {
     ("Crataegus", "japonicum"): ("Crataegus", "sp."),
     ("Crataegus", "baccata"): ("Crataegus", "sp."),
     ("Carpinus", "carpinifolia"): ("Carpinus", "sp."),
+    # Renommages côté OpenData (export 2026-12-25). On garde l'ancien nom : les
+    # captures réfèrent son `sk`, un nouveau les laisserait sur un zombie.
+    ("x Hesperotropsis", "leylandii"): ("x Cupressocyparis", "leylandii"),
+    ("x Hesperotropsis", "sp."): ("x Cupressocyparis", "sp."),
+    ("Tetradium", "daniellii (Hupehense Group)"): ("Tetradium", "daniellii var. hupehensis"),
+    ("Pyrus", "communis subsp. pyraster ((L.) Ehrh. )"): ("Pyrus", "pyraster"),
 }
+
+# Au-delà, faute de saisie (marronnier de 10 778 m) : la mesure est ignorée.
+# Records plausibles de l'export : 45 m et 792 cm, deux platanes.
+MAX_HAUTEUR_M = 50
+MAX_CIRCONFERENCE_CM = 1000
 
 # Formes d'épithète signalant une espèce non identifiée (genre connu, espèce
 # imprécise ou non renseignée). Normalisées en `sp.` à l'ingestion ; les
@@ -223,6 +234,14 @@ def is_unknown_species(genre: str, espece: str) -> bool:
 # pour les cas sans page WP. Le rapport HTML (`tools/build_report.py`) expose
 # la source effective et met en évidence les nouveaux candidats.
 VERNACULAR_OVERRIDES: dict[tuple[str, str], str] = {
+    # --- Refresh du 2026-12-25 (libellé OpenData fautif ou peu lisible) --------
+    ("Cotinus", "obovatus"): "Fustet d'Amérique",
+    ("Cornus", "alternifolia"): "Cornouiller à feuilles alternes",
+    ("Magnolia", "virginiana"): "Magnolia de Virginie",
+    ("Syringa", "pekinensis"): "Lilas de Pékin",
+    ("x Sorbopyrus", "auricularis"): "Poirier de Bollwiller",
+    ("x Sycoparrotia", "semidecidua"): "Sycoparrotia",
+    ("Pyrus", "pyraster"): "Poirier sauvage",
     # --- Sourcés Wikipédia FR (agent Explore) ----------------------------------
     # « Koelreuteria paniculata, le savonnier, est un arbre… »
     ("Koelreuteria", "paniculata"): "Savonnier",
@@ -599,6 +618,11 @@ def download(url: str, dest: Path) -> None:
         print(f"[ok  ] {bytes_total // 1_000_000} Mo écrits dans {dest.name}")
 
 
+def plausible(value: int | None, maximum: int) -> int | None:
+    """`None` au-delà de `maximum` : faute de saisie OpenData."""
+    return value if value is None or value <= maximum else None
+
+
 def to_int_or_none(v: str) -> int | None:
     v = (v or "").strip()
     if not v:
@@ -651,7 +675,7 @@ def normalize_arr(raw: str) -> str | None:
         return None
     m = ARR_PARIS_PATTERN.match(raw)
     if m:
-        return f"{int(m.group(1))}e"
+        return f"{int(m.group(1))}{m.group(2).lower()}"
     upper = raw.upper()
     if upper == "BOIS DE BOULOGNE":
         return "Bois de Boulogne"
@@ -659,6 +683,10 @@ def normalize_arr(raw: str) -> str | None:
         return "Bois de Vincennes"
     if upper == "HAUTS-DE-SEINE":
         return "Hauts-de-Seine"
+    if upper == "VAL-DE-MARNE":
+        return "Val-de-Marne"
+    if upper == "SEINE-SAINT-DENIS":
+        return "Seine-Saint-Denis"
     return raw.title()
 
 
@@ -669,7 +697,7 @@ ARR_KEY_SLUGS: list[str] = [str(n) for n in range(1, 21)] + ["vincennes", "boulo
 
 # Mirror EXACT de `PARIS_RAW` / `PARIS_NORMALIZED` dans data/ArrKey.kt (Kotlin) :
 # case-sensitive, accepte « PARIS 1ER ARRDT » comme « PARIS 12E ARRDT ». À ne
-# PAS confondre avec `ARR_PARIS_PATTERN` (IGNORECASE, ne matche pas « 1ER »).
+# PAS confondre avec `ARR_PARIS_PATTERN` (IGNORECASE, libellés d'affichage).
 _ARRKEY_PARIS_RAW_RE = re.compile(r"^PARIS (\d{1,2})(?:ER|E) ARRDT$")
 _ARRKEY_PARIS_NORM_RE = re.compile(r"^(\d{1,2})(?:er|e)$")
 
@@ -2959,18 +2987,12 @@ def write_splash_tips(
         )
 
     # 4. Démesure — hauteur et circonférence max.
-    # Le CSV OpenData contient des outliers de saisie (10778 m pour un
-    # marronnier, etc). On filtre par seuils plausibles : un arbre parisien
-    # culmine raisonnablement à 50-55 m (peuplier de plein-vent) et un tronc
-    # n'excède pas ~12 m de circonférence (vieux platane historique).
-    HEIGHT_PLAUSIBLE_MAX_M = 60
-    CIRC_PLAUSIBLE_MAX_CM = 1200
-
+    # Les fautes de saisie sont déjà écartées à l'ingestion (cf. MAX_HAUTEUR_M).
     max_height = 0
     max_height_sk = None
     for sk, hs in heights_by_sk.items():
         for h in hs:
-            if 0 < h <= HEIGHT_PLAUSIBLE_MAX_M and h > max_height:
+            if h > 0 and h > max_height:
                 max_height = h
                 max_height_sk = sk
     if max_height_sk is not None and max_height >= 20:
@@ -2986,7 +3008,7 @@ def write_splash_tips(
     max_circ_sk = None
     for sk, cs in circs_by_sk.items():
         for c in cs:
-            if 0 < c <= CIRC_PLAUSIBLE_MAX_CM and c > max_circ:
+            if c > 0 and c > max_circ:
                 max_circ = c
                 max_circ_sk = sk
     if max_circ_sk is not None and max_circ >= 200:
@@ -3131,7 +3153,7 @@ def write_splash_tips(
 
     # 9. Démesure étendue — combien d'arbres dépassent les seuils.
     all_heights: list[int] = [h for hs in heights_by_sk.values() for h in hs
-                              if 0 < h <= HEIGHT_PLAUSIBLE_MAX_M]
+                              if h > 0]
     n_h_30 = sum(1 for h in all_heights if h >= 30)
     n_h_20 = sum(1 for h in all_heights if h >= 20)
     n_h_under_5 = sum(1 for h in all_heights if h < 5)
@@ -3155,7 +3177,7 @@ def write_splash_tips(
         )
 
     all_circs: list[int] = [c for cs in circs_by_sk.values() for c in cs
-                            if 0 < c <= CIRC_PLAUSIBLE_MAX_CM]
+                            if c > 0]
     n_c_400 = sum(1 for c in all_circs if c >= 400)
     n_c_200 = sum(1 for c in all_circs if c >= 200)
     if n_c_400:
@@ -3874,8 +3896,9 @@ def build(csv_path: Path, db_path: Path, geojson_path: Path) -> None:
 
                 variete = to_str_or_none(row.get("varieteoucultivar", ""))
                 nom_commun = to_str_or_none(row.get("libellefrancais", ""))
-                hauteur = to_int_or_none(row.get("hauteurenm", ""))
-                circonference = to_int_or_none(row.get("circonferenceencm", ""))
+                hauteur = plausible(to_int_or_none(row.get("hauteurenm", "")), MAX_HAUTEUR_M)
+                circonference = plausible(
+                    to_int_or_none(row.get("circonferenceencm", "")), MAX_CIRCONFERENCE_CM)
                 remarquable = (
                     1 if (row.get("remarquable", "") or "").strip().upper() == "OUI" else 0
                 )

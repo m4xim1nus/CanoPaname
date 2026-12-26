@@ -2,7 +2,7 @@
 
 _Généré par `tools/build_dataset.py` — ne pas éditer à la main._
 
-499 espèces illustrées · 777 photos de référence.
+502 espèces illustrées · 780 photos de référence.
 
 ## Ville de Paris — Guide des essences 2024 (433 photos)
 
@@ -195,7 +195,7 @@ _Généré par `tools/build_dataset.py` — ne pas éditer à la main._
 - Érable à grandes feuilles — Angilbas at English Wikipedia · Domaine public — https://commons.wikimedia.org/wiki/File:Acer_macrophyllum_1199.jpg
 - Érable à sucre — No machine-readable author provided. MPF assumed (based on copyright claims). · CC BY — https://commons.wikimedia.org/wiki/File:Acer_saccharum_foliage.jpg
 
-## iNaturalist (160 photos)
+## iNaturalist (163 photos)
 
 - Alangium (A. chinense) — (c) Toby Y, some rights reserved (CC BY), uploaded by Toby Y · CC BY — https://www.inaturalist.org/photos/143802659
 - Alnus formosana — (c) Cheng-Te Hsu, some rights reserved (CC BY), uploaded by Cheng-Te Hsu · CC BY — https://www.inaturalist.org/photos/21782727
@@ -206,7 +206,7 @@ _Généré par `tools/build_dataset.py` — ne pas éditer à la main._
 - Arbre aux cloches d'argent — (c) Michael J. Papay, some rights reserved (CC BY), uploaded by Michael J. Papay · CC BY — https://www.inaturalist.org/photos/265449483
 - Argousier faux-nerprun — (c) Нурхайдарова Татьяна, some rights reserved (CC BY), uploaded by Нурхайдарова Татьяна · CC BY — https://www.inaturalist.org/photos/73725868
 - Armeniaca vulgaris — (c) etw, some rights reserved (CC BY) · CC BY — https://www.inaturalist.org/photos/83151983
-- Aronie — (c) John Baur, some rights reserved (CC BY), uploaded by John Baur · CC BY — https://www.inaturalist.org/photos/51468204
+- Aronia prunifolia — (c) John Baur, some rights reserved (CC BY), uploaded by John Baur · CC BY — https://www.inaturalist.org/photos/51468204
 - Aubépine (C. aprica) — (c) Kristály Cravens-Liszak, some rights reserved (CC BY), uploaded by Kristály Cravens-Liszak · CC BY — https://www.inaturalist.org/photos/284271709
 - Aubépine (C. media) — (c) Daniel Cahen, some rights reserved (CC BY), uploaded by Daniel Cahen · CC BY — https://www.inaturalist.org/photos/26243184
 - Aubépine (C. mordenensis) — no rights reserved, uploaded by Marc-Aurèle Vallée · CC0 1.0 — https://www.inaturalist.org/photos/510942515
@@ -240,8 +240,10 @@ _Généré par `tools/build_dataset.py` — ne pas éditer à la main._
 - Cocotier du Chili — (c) Matt Berger, some rights reserved (CC BY), uploaded by Matt Berger · CC BY — https://www.inaturalist.org/photos/57883764
 - Cognassier de Provence — no rights reserved, uploaded by flamelily · CC0 1.0 — https://www.inaturalist.org/photos/336907233
 - Cornouiller (C. hongkongensis) — (c) Aaron Liston, some rights reserved (CC BY), uploaded by Aaron Liston · CC BY — https://www.inaturalist.org/photos/9553024
+- Cornouiller (C. quinquenervis) — (c) Andrew Conboy, some rights reserved (CC BY), uploaded by Andrew Conboy · CC BY — https://www.inaturalist.org/photos/202493589
 - Cornouiller du Japon — (c) Σ64, some rights reserved (CC BY) · CC BY — https://www.inaturalist.org/photos/69066485
 - Cornouiller sanguin — (c) Jason Grant, some rights reserved (CC BY), uploaded by Jason Grant · CC BY — https://www.inaturalist.org/photos/4629978
+- Cornouiller à feuilles alternes — (c) Sarah Johnson, some rights reserved (CC BY), uploaded by Sarah Johnson · CC BY — https://www.inaturalist.org/photos/8321465
 - Cryptomère — (c) Marco Mussita, some rights reserved (CC BY), uploaded by Marco Mussita · CC BY — https://www.inaturalist.org/photos/55946261
 - Cudranier — (c) Cheng-Tao Lin, some rights reserved (CC BY), uploaded by Cheng-Tao Lin · CC BY — https://www.inaturalist.org/photos/21764728
 - Cunninghamia (C. lanceolata) — (c) Forest and Kim Starr, some rights reserved (CC BY) · CC BY — https://www.inaturalist.org/photos/101775898
@@ -274,6 +276,7 @@ _Généré par `tools/build_dataset.py` — ne pas éditer à la main._
 - Magnolia (M. brooklynensis) — (c) Col Ford and Natasha de Vere, some rights reserved (CC BY) · CC BY — https://www.inaturalist.org/photos/38026423
 - Magnolia (M. officinalis) — (c) Wendy Cutler, some rights reserved (CC BY) · CC BY — https://www.inaturalist.org/photos/1539311
 - Magnolia de Delavay — (c) Stephen Thorpe, some rights reserved (CC BY), uploaded by Stephen Thorpe · CC BY — https://www.inaturalist.org/photos/84809113
+- Magnolia de Virginie — (c) Patty Mitchum, some rights reserved (CC BY), uploaded by Patty Mitchum · CC BY — https://www.inaturalist.org/photos/50032286
 - Magnolia Yulan — (c) Marco Mussita, some rights reserved (CC BY), uploaded by Marco Mussita · CC BY — https://www.inaturalist.org/photos/63357957
 - Magnolia à fleurs de lis — (c) m. m. v., some rights reserved (CC BY) · CC BY — https://www.inaturalist.org/photos/628831937
 - Muscadier de Californie — (c) Ken-ichi Ueda, some rights reserved (CC BY) · CC BY — https://www.inaturalist.org/photos/29182

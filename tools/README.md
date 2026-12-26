@@ -17,6 +17,7 @@ python3 build_dataset.py
 | Fichier (sous `app/src/main/assets/`) | Rôle |
 |---|---|
 | `databases/arbres-paris.db` | Room (fiche détail), schéma identique à `ArbreEntity`. |
+| `databases/dataset-version.txt` | SHA-256 de la DB : dit à l'app qu'il faut resynchroniser Room (`DatasetSync.kt`). À commiter avec la DB. |
 | `arbres-paris.geojson` | MapLibre, source clusterisée (`id`, `remarquable`, `sk`). |
 | `species-index.json` | Lookup `sk → {g, e, nc?, u?, nv, n?}` (cf. format ci-dessous). |
 | `dataset-stats.json` | Totaux affichés en Arboretum (`totalArbres`, `totalEspeces`, `totalEspecesIdentifiees`, `totalRemarquables`). |
@@ -26,7 +27,12 @@ python3 build_dataset.py
 | `splash-tips.json` | Banque ~240 tips rotatifs du `ColdStartSplash` (fusion statique + dataset). |
 
 Le CSV brut OpenData (`les-arbres.csv`, ~80 Mo) est mis en cache dans `tools/`
-au premier run et n'est pas re-téléchargé si déjà présent. Gitignore.
+au premier run et n'est pas re-téléchargé si déjà présent : **supprimer le
+fichier pour récupérer des données fraîches**. Gitignore.
+
+Après un refresh, comparer les espèces avant/après : la Ville renomme parfois
+un taxon (`x Cupressocyparis` → `x Hesperotropsis`). Ajouter alors un alias dans
+`SPECIES_FIXUPS`, sinon les captures existantes pointent sur une espèce vide.
 
 ### À régénérer
 

@@ -2455,5 +2455,27 @@ class RenderCreditsMdTest(unittest.TestCase):
         self.assertIn("- sk 5 — 葉子 · CC0 1.0 — http://commons/5", md)
 
 
+class RefreshDecembre2026Test(unittest.TestCase):
+    def test_renamed_taxa_keep_their_historical_binomial(self) -> None:
+        self.assertEqual(
+            apply_species_fixups("x Hesperotropsis", "leylandii"),
+            ("x Cupressocyparis", "leylandii"),
+        )
+
+    def test_arrondissement_labels(self) -> None:
+        for raw, label in (
+            ("PARIS 1ER ARRDT", "1er"), ("PARIS 16E ARRDT", "16e"),
+            ("VAL-DE-MARNE", "Val-de-Marne"), ("SEINE-SAINT-DENIS", "Seine-Saint-Denis"),
+        ):
+            self.assertEqual(build_dataset.normalize_arr(raw), label)
+        self.assertTrue(build_dataset.is_paris_arr("1er"))
+        self.assertFalse(build_dataset.is_paris_arr("Hauts-de-Seine"))
+
+    def test_typo_measures_are_dropped(self) -> None:
+        self.assertEqual(build_dataset.plausible(45, build_dataset.MAX_HAUTEUR_M), 45)
+        self.assertIsNone(build_dataset.plausible(10778, build_dataset.MAX_HAUTEUR_M))
+        self.assertIsNone(build_dataset.plausible(None, build_dataset.MAX_HAUTEUR_M))
+
+
 if __name__ == "__main__":
     unittest.main()

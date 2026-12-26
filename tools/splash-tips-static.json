@@ -15,7 +15,7 @@
     {
       "id": "intro.species_count",
       "category": "intro",
-      "text": "784 espèces d'arbres ont été identifiées à Paris. Plus que dans certains pays."
+      "text": "Près de 800 espèces d'arbres ont été identifiées à Paris. Plus que dans certains pays."
     },
     {
       "id": "intro.tutorial_capture",
@@ -30,7 +30,7 @@
     {
       "id": "intro.remarquables_intro",
       "category": "intro",
-      "text": "183 arbres ont été qualifiés de « remarquables » par la Ville. Les autres essaient."
+      "text": "Plus de 180 arbres ont été qualifiés de « remarquables » par la Ville. Les autres essaient."
     },
     {
       "id": "intro.history_recensement",
@@ -181,14 +181,14 @@
     {"id": "app.backup_export", "category": "app", "text": "Tu peux exporter tout ton herbier dans un fichier ZIP, photos comprises. À ranger ailleurs que sur le téléphone, idéalement."},
     {"id": "app.backup_import", "category": "app", "text": "Réimporter une sauvegarde, c'est additif : ça complète, ça n'écrase rien. Le même ZIP deux fois ne fait pas de doublons."},
     {"id": "app.hunt_radar", "category": "app", "text": "Le bouton ★ ouvre un radar pointé vers l'arbre remarquable non découvert le plus proche. Distance rafraîchie toutes les 5 secondes. La marche, c'est ton rayon."},
-    {"id": "app.hunt_remarquables", "category": "app", "text": "183 arbres remarquables se cachent dans Paris. Le mode chasse t'oriente vers le plus proche. Il ne porte pas tes chaussures, par contre."},
+    {"id": "app.hunt_remarquables", "category": "app", "text": "Plus de 180 arbres remarquables se cachent dans Paris. Le mode chasse t'oriente vers le plus proche. Il ne porte pas tes chaussures, par contre."},
     {"id": "app.species_sheet", "category": "app", "text": "Chaque espèce capturée ouvre une fiche : résumé Wikipédia, stats parisiennes, mini-carte filtrée. Tout est embarqué — aucune connexion requise."},
     {"id": "app.species_photos", "category": "app", "text": "Sur la fiche d'une espèce, l'illustration, c'est ta photo. Pas une image de banque. La pression est sur l'objectif."},
     {"id": "app.genre_sheet", "category": "app", "text": "Au-dessus des espèces, il y a les genres : une fiche par genre, son résumé, ses chiffres parisiens. Chêne, érable, tilleul — la grande famille au complet."},
     {"id": "app.progress_bars", "category": "app", "text": "Le Profil aligne jusqu'à sept barres de progression : arbres, espèces, genres, arrondissements. Certaines sont remplissables. D'autres beaucoup moins."},
     {"id": "app.progress_history", "category": "app", "text": "Appuie longuement sur une barre du Profil. Son histoire hebdomadaire s'ouvre par-dessus. Pour voir si tu accélères."},
     {"id": "app.arr_logos", "category": "app", "text": "Les badges « Familier du… » portent le chiffre romain de l'arrondissement : XII, XVI… ou « Boulogne » et « Vincennes » pour les bois. Héraldique de poche."},
-    {"id": "app.catalogue", "category": "app", "text": "L'Arboretum liste les 934 espèces parisiennes — dont 784 vraiment identifiées, le reste classé au seul nom de genre. Bonne chance pour le tableau de chasse complet."},
+    {"id": "app.catalogue", "category": "app", "text": "L'Arboretum liste plus de 900 espèces parisiennes — dont près de 800 vraiment identifiées, le reste classé au seul nom de genre. Bonne chance pour le tableau de chasse complet."},
     {"id": "app.map_pulse", "category": "app", "text": "Depuis une fiche remarquable, l'app te renvoie sur la carte, zoomée pile sur l'arbre — il clignote deux secondes. Après, c'est à toi de marcher jusqu'à lui."},
 
     {"id": "player.species_count", "category": "player", "text": "Tu as croisé {speciesCount} espèces. Le platane est jaloux.", "requires": ["speciesCount"]},
@@ -209,11 +209,11 @@
     {"id": "player.completist", "category": "player", "text": "{speciesCount} espèces. Encore un effort, il en reste.", "requires": ["speciesCount"]},
     {"id": "player.notable", "category": "player", "text": "Tes {remarquableCount} remarquables sont notables. Sans suspense.", "requires": ["remarquableCount"]},
     {"id": "player.elapsed_time", "category": "player", "text": "{daysSinceFirst} jours plus tard. Le platane n'a pas changé. Toi un peu.", "requires": ["daysSinceFirst"]},
-    {"id": "player.remarquables_share", "category": "player", "text": "{remarquableCount} sur 183 arbres remarquables. Tu finiras par tous les saluer.", "requires": ["remarquableCount"]},
+    {"id": "player.remarquables_share", "category": "player", "text": "{remarquableCount} sur les quelque 180 arbres remarquables. Tu finiras par tous les saluer.", "requires": ["remarquableCount"]},
     {"id": "player.species_modest", "category": "player", "text": "Les {speciesCount} espèces de ton catalogue valent bien quelques étagères de naturaliste.", "requires": ["speciesCount"]},
     {"id": "player.recommendation", "category": "player", "text": "{speciesCount} espèces : tu recommanderais l'app à un cousin botaniste.", "requires": ["speciesCount"]},
     {"id": "player.species_arboretum", "category": "player", "text": "{speciesCount} espèces dans ton arboretum de poche. Celui de Vincennes en a plus — mais il a 150 ans d'avance.", "requires": ["speciesCount"]},
-    {"id": "player.remarquable_progress", "category": "player", "text": "{remarquableCount} arbres remarquables trouvés sur 183. La liste ne raccourcit pas toute seule.", "requires": ["remarquableCount"]},
+    {"id": "player.remarquable_progress", "category": "player", "text": "{remarquableCount} arbres remarquables trouvés sur plus de 180. La liste ne raccourcit pas toute seule.", "requires": ["remarquableCount"]},
     {"id": "player.days_dossier", "category": "player", "text": "{daysSinceFirst} jours que tu pistes des arbres. À ce stade, ce n'est plus une promenade, c'est un dossier.", "requires": ["daysSinceFirst"]},
     {"id": "player.species_quarter", "category": "player", "text": "{speciesCount} espèces : de quoi tenir une conversation de fin de repas. Brève, mais une conversation.", "requires": ["speciesCount"]},
     {"id": "player.remarquable_lonely", "category": "player", "text": "{remarquableCount} remarquables au compteur. Quelque part dans Paris, les autres font semblant de rien.", "requires": ["remarquableCount"]}
