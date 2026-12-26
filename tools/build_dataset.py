@@ -4228,6 +4228,8 @@ def archiver_classement(classement: dict | None, version: str, path: Path) -> No
 
     Un badge est accordé s'il est mérité avec le classement courant ou avec un
     classement archivé : ne jamais retirer une version publiée de ce fichier.
+    Une entrée sans `fin` est encore ouverte ; `clore_classements.py` la ferme à
+    la release. Un classement qui revient après sa `fin` est archivé à nouveau.
     """
     passes = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
     connu = any({k: v for k, v in p.items() if k != "version"} == classement

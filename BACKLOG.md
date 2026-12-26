@@ -15,7 +15,6 @@ Triage en lot au début de chaque cycle. Process complet dans `CLAUDE.md` (*Work
 
 ## À trier
 
-- [ ] Badges de rareté : les classements passés s'appliquent aussi aux captures d'aujourd'hui. Une espèce à 9 arbres qui en comptait 4 en v1.6.0 donne encore « Quatuor » ; 94 espèces concernées. Conforme à la règle validée, mais plus généreux que « ne pas perdre un badge ». Alternative : dater chaque classement archivé (claude:relecture-Justesse, 2026-12-26)
 - [ ] Même espèce sous deux noms dans OpenData, donc deux fiches : Cupressus/Hesperocyparis arizonica et macrocarpa, Sorbus aria/Aria edulis, Ulmus glabra (Huds.), Catalpa xerubescens/x erubescens, Juniperus x media/x pfitzeriana ; coquille Fraxinus « Ianuginosa ». À fusionner par `SPECIES_FIXUPS`, ce qui change les rangs (claude:Justesse, 2026-12-26)
 - [ ] Profil : le total des genres (204) compte Aronia et Enkianthus, qui n'ont plus d'arbre → 100 % impossible (claude:Justesse, 2026-12-26)
 - [ ] 16 espèces ont une fiche Ville de Paris sans photo et sautent la cascade ; 14 y trouveraient une image (claude:Justesse, 2026-12-26)

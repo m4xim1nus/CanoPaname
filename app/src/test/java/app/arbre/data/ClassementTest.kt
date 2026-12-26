@@ -19,8 +19,9 @@ class ClassementTest {
         rangs: List<Int> = emptyList(),
         rares: Map<Int, Int> = emptyMap(),
         remarquables: Map<ArrKey, Set<Long>> = emptyMap(),
+        fin: Long? = null,
         genreDe: (Int) -> String? = { "Genus$it" },
-    ) = Classement(rangs, rares, remarquables, genreDe)
+    ) = Classement(rangs, rares, remarquables, fin, genreDe)
 
     private fun capture(sk: Int, ts: Long, arbreId: Long = sk.toLong(), remarquable: Boolean = false) =
         Capture(
@@ -55,6 +56,24 @@ class ClassementTest {
             captures, emptyMap(), listOf(classement(rares = mapOf(1 to 5)), classement()),
         )
         assertEquals(3L, unlocks[BadgeCatalog.ESPECE_QUINTETTE.id])
+    }
+
+    @Test fun `un classement passe ignore les captures faites apres sa fin`() {
+        val classements = listOf(classement(rares = mapOf(1 to 4), fin = 10L), classement())
+        fun quatuor(ts: Long) = BadgeEvaluator.evaluateAll(
+            listOf(capture(sk = 1, ts = ts)), emptyMap(), classements,
+        )[BadgeCatalog.ESPECE_QUATUOR.id]
+        assertEquals(9L, quatuor(ts = 9L))
+        assertNull(quatuor(ts = 10L))
+    }
+
+    @Test fun `la fin lue dans l'asset inclut le jour indique`() {
+        val json = """[{"version":"a","rangs":[],"rares":{},"remarquables":{},"fin":"1970-01-02"},
+            {"version":"b","rangs":[],"rares":{},"remarquables":{}}]"""
+        assertEquals(
+            listOf(2 * 86_400_000L, null),
+            Classement.parsePasses(json, SpeciesIndex(emptyList())).map { it.fin },
+        )
     }
 
     @Test fun `familier genre reste acquis quand une espece s'ajoute au genre`() {

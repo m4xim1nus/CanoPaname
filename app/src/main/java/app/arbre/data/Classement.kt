@@ -3,6 +3,8 @@ package app.arbre.data
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.LocalDate
+import java.time.ZoneOffset
 
 /**
  * Ce que les badges dépendant du dataset ont besoin de savoir d'une version des
@@ -14,6 +16,9 @@ import org.json.JSONObject
  * [courant] **et** avec ceux des versions passées ([chargerPasses]), embarqués
  * dans l'APK. Rien n'est stocké côté utilisateur : le résultat survit à une
  * réinstallation et à un import de sauvegarde.
+ *
+ * Un classement passé ne juge que les captures de son époque ([fin]) : il
+ * protège les badges déjà gagnés, il n'en facilite pas de nouveaux.
  */
 class Classement(
     /** `speciesIndex` des espèces identifiées présentes à Paris, de la plus commune à la plus rare. */
@@ -22,6 +27,8 @@ class Classement(
     val effectifsRares: Map<Int, Int>,
     /** Arbres remarquables de chaque arrondissement ; vide si la version ne les connaissait pas. */
     val remarquablesParArr: Map<ArrKey, Set<Long>>,
+    /** Les captures à partir de cet instant ne comptent plus ; `null` = toutes comptent. */
+    val fin: Long? = null,
     genreDe: (Int) -> String?,
 ) {
     /** Genre → espèces de [rangs]. Le genre d'un `speciesIndex` ne change jamais. */
@@ -70,6 +77,10 @@ class Classement(
             return List(passes.length()) { i -> parse(passes.getJSONObject(i), speciesIndex) }
         }
 
+        /** `fin` est le dernier jour qui compte encore. */
+        private fun finDuJour(date: String): Long =
+            LocalDate.parse(date).plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+
         private fun parse(o: JSONObject, speciesIndex: SpeciesIndex): Classement {
             val rares = HashMap<Int, Int>()
             val raresJson = o.getJSONObject("rares")
@@ -89,6 +100,7 @@ class Classement(
                 rangs = List(rangs.length()) { rangs.getInt(it) },
                 effectifsRares = rares,
                 remarquablesParArr = remarquables,
+                fin = if (o.has("fin")) finDuJour(o.getString("fin")) else null,
                 genreDe = speciesIndex::genreOf,
             )
         }

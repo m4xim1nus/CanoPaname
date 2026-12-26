@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Contrôle de cohérence des assets committés (lancé par la CI).
 
-    python3 tools/check_assets.py [dossier des assets]
+    python3 tools/check_assets.py [--release] [dossier des assets]
+
+`--release` exige en plus que les classements passés soient fermés.
 
 Les assets sont générés ensemble par `build_dataset.py` mais committés à la
 main : ce script attrape un commit partiel, invisible à la compilation. Stdlib
@@ -99,6 +101,17 @@ def check_photos(assets: Path) -> list[str]:
     return errors
 
 
+def check_classements_clos(assets: Path) -> list[str]:
+    """À la release, chaque classement passé a sa `fin` : sinon il facilite
+    encore les badges des captures futures."""
+    ouverts = [c["version"] for c in _load(assets / "classements-passes.json")
+               if "fin" not in c]
+    if not ouverts:
+        return []
+    return [f"classements passés sans `fin` : {_some(ouverts)} "
+            "→ python3 tools/clore_classements.py"]
+
+
 def check_all(assets: Path) -> list[str]:
     features = _load(assets / "arbres-paris.geojson")["features"]
     index = _load(assets / "species-index.json")
@@ -111,13 +124,17 @@ def check_all(assets: Path) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
-    assets = Path(argv[1]) if len(argv) > 1 else ASSETS_DIR
+    release = "--release" in argv[1:]
+    dossiers = [a for a in argv[1:] if a != "--release"]
+    assets = Path(dossiers[0]) if dossiers else ASSETS_DIR
     errors = check_all(assets)
+    if release:
+        errors += check_classements_clos(assets)
     for error in errors:
         print(f"[err] {error}", file=sys.stderr)
     if errors:
-        print("      Relancer tools/build_dataset.py et committer TOUS les assets.",
-              file=sys.stderr)
+        print("      Asset manquant ou décalé : relancer tools/build_dataset.py et "
+              "committer TOUS les assets.", file=sys.stderr)
         return 1
     print("[ok ] assets cohérents")
     return 0

@@ -15,12 +15,15 @@ import json
 import subprocess
 import tempfile
 import unittest
+from datetime import date
 from io import BytesIO
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
 import build_dataset
+import check_assets
+import clore_classements
 import essence_pdf
 import species_photos_cascade as cascade
 from essence_pdf import (
@@ -2968,6 +2971,21 @@ class ClassementsPassesTest(unittest.TestCase):
         self.assertEqual(self._versions(), ["v1"])
         build_dataset.retirer_classement_courant(c, "v1", self.archive)
         self.assertEqual(self._versions(), [])
+
+    def test_clore_puis_retour_du_meme_classement(self):
+        self._assets({1: 1}, {1: 9})
+        c = build_dataset.lire_classement(self.dir)
+        build_dataset.archiver_classement(c, "v1", self.archive)
+        self.assertEqual(clore_classements.clore(self.archive, date(2026, 1, 15)), ["v1"])
+        self.assertEqual(clore_classements.clore(self.archive, date(2027, 1, 1)), [])
+        # Revenu dans une version ultérieure : son époque reprend.
+        build_dataset.archiver_classement(c, "v3", self.archive)
+        passes = json.loads(self.archive.read_text(encoding="utf-8"))
+        self.assertEqual([(p["version"], p.get("fin")) for p in passes],
+                         [("v1", "2026-01-15"), ("v3", None)])
+        self.assertEqual(len(check_assets.check_classements_clos(self.dir)), 1)
+        clore_classements.clore(self.archive, date(2027, 1, 1))
+        self.assertEqual(check_assets.check_classements_clos(self.dir), [])
 
     def _git(self, *args):
         subprocess.run(

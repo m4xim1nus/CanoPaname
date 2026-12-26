@@ -9,7 +9,8 @@ package app.arbre.data
  * `BadgeRepository`. Coût O(n) par capture, trivial à l'échelle perso.
  *
  * Un badge acquis le reste quand le dataset change : [evaluateAll] rejoue le
- * balayage avec chaque [Classement] connu et garde la date la plus ancienne.
+ * balayage avec chaque [Classement] connu, sur les captures de son époque, et
+ * garde la date la plus ancienne.
  */
 object BadgeEvaluator {
 
@@ -21,7 +22,9 @@ object BadgeEvaluator {
     ): Map<String, Long> {
         val unlocks = HashMap<String, Long>()
         for (classement in classements) {
-            for ((id, ts) in evaluate(captures, arbresById, classement)) {
+            val fin = classement.fin
+            val deSonEpoque = if (fin == null) captures else captures.filter { it.timestamp < fin }
+            for ((id, ts) in evaluate(deSonEpoque, arbresById, classement)) {
                 unlocks[id] = minOf(ts, unlocks[id] ?: ts)
             }
         }
