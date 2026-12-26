@@ -173,6 +173,15 @@ internal fun addArbresLayers(style: Style, json: String, withLabels: Boolean = t
 }
 
 /**
+ * Zoom après un tap sur un cluster : +2, borné au maximum de la carte. Pas de
+ * `getClusterExpansionZoom` (le zoom exact où le cluster éclate) : il peut
+ * planter en natif, hors de portée d'un try/catch (maplibre-native #3519). Un
+ * cluster très dense demande donc parfois un second tap.
+ */
+internal fun zoomAfterClusterTap(currentZoom: Double, maxZoom: Double): Double =
+    (currentZoom + 2.0).coerceAtMost(maxZoom)
+
+/**
  * Réinjecte le GeoJSON dans la source existante. Pilier de la stratégie
  * 2-passes du cold-start : on pose `addArbresLayers(style, EMPTY_GEOJSON)`
  * pour libérer le splash, puis on appelle ceci pour injecter les 217 k

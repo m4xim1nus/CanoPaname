@@ -112,6 +112,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.cancellation.CancellationException
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -127,7 +128,6 @@ import org.maplibre.android.location.modes.RenderMode
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
-import org.maplibre.android.style.sources.GeoJsonSource
 
 // ARCHITECTURE DU FICHIER — deux modes, deux cycles de vie :
 //
@@ -736,7 +736,7 @@ fun MapScreen(
     }
 
     // Hit-test partagé entre les deux modes : clusters d'abord (tap → zoom
-    // d'expansion), puis pins (tap → fiche). Closure sur l'état du mount
+    // + 2), puis pins (tap → fiche). Closure sur l'état du mount
     // courant (`userMovedCamera`, `viewModel`).
     fun handleMapClick(map: MapLibreMap, latLng: LatLng): Boolean {
         val pixel = map.projection.toScreenLocation(latLng)
@@ -745,9 +745,7 @@ fun MapScreen(
         val clusters = map.queryRenderedFeatures(touch, CLUSTERS_LAYER_ID)
         if (clusters.isNotEmpty()) {
             userMovedCamera = true
-            val source = map.style?.getSourceAs<GeoJsonSource>(ARBRES_SOURCE_ID)
-            val zoom = source?.getClusterExpansionZoom(clusters.first())?.toDouble()
-                ?: (map.cameraPosition.zoom + 2.0)
+            val zoom = zoomAfterClusterTap(map.cameraPosition.zoom, map.maxZoomLevel)
             map.animateCamera(CameraUpdateFactory.newLatLngZoom(latLng, zoom))
             return true
         }
@@ -1542,77 +1540,91 @@ private fun launchDiscoveryObservers(
             snapshotFlow { host.quickFilter },
         ) { (species, remarquables), filter -> Triple(species, remarquables, filter) }
             .collectLatest { (species, remarquables, filter) ->
-                val pushKey = Triple(filter?.sks, species, remarquables)
-                if (pushKey == lastPushed) return@collectLatest
-                val tStart = android.os.SystemClock.elapsedRealtime()
-                val rawJson = app.arbresGeoJsonAsync.await()
-                // Ajoute les sp. genre-débloqués au set passé à l'enrichment,
-                // pour que les clusters propagent l'état de découverte sur
-                // les (G, sp.) — symétrique de `applyDiscoveryColor`.
-                val effectiveSpecies = speciesIndex.effectivelyCapturedSpecies(species)
-                if (filter != null) {
-                    val subset = withContext(Dispatchers.Default) {
-                        enrichGeoJsonWithDiscovery(
-                            filterGeoJsonBySpecies(rawJson, filter.sks, remarquables),
-                            effectiveSpecies,
-                            remarquables,
-                        )
-                    }
-                    pushArbresGeoJsonAndAwait(host.mapView, style, subset)
-                    lastPushed = pushKey
-                    host.appliedQuickFilter = filter
-                    android.util.Log.i(
-                        "MapScreen",
-                        "Filtre rapide poussé sks=${filter.sks} " +
-                            "(${android.os.SystemClock.elapsedRealtime() - tStart}ms, ${subset.length / 1024}ko)",
-                    )
-                    return@collectLatest
-                }
-                val key = species to remarquables
-                val cached = app.enrichedGeoJson.value
-                    ?.takeIf { key == app.lastEnrichmentKey }
-                when {
-                    // 1er passage avec cache à jour (recréation d'Activity) :
-                    // le pipeline d'init a déjà poussé ce cache — ne pas
-                    // re-payer le parse 33 Mo.
-                    cached != null && lastPushed == null -> lastPushed = pushKey
-                    // Défiltrage sans nouvelle capture depuis le dernier
-                    // enrich : retour direct au corpus complet.
-                    cached != null -> {
-                        pushArbresGeoJsonAndAwait(host.mapView, style, cached)
-                        lastPushed = pushKey
-                        host.appliedQuickFilter = null
-                        android.util.Log.i("MapScreen", "Défiltrage : corpus enrichi (cache) re-poussé")
-                    }
-                    else -> {
-                        // Vague 1, défiltrage seulement : re-push immédiat du
-                        // meilleur corpus dispo (enrichi stale sinon raw) pour
-                        // que les pins reviennent sans attendre l'enrich full.
-                        if (lastPushed?.first != null) {
-                            pushArbresGeoJsonAndAwait(
-                                host.mapView, style, app.enrichedGeoJson.value ?: rawJson,
+                try {
+                    val pushKey = Triple(filter?.sks, species, remarquables)
+                    if (pushKey == lastPushed) return@collectLatest
+                    val tStart = android.os.SystemClock.elapsedRealtime()
+                    val rawJson = app.arbresGeoJsonAsync.await()
+                    // Ajoute les sp. genre-débloqués au set passé à l'enrichment,
+                    // pour que les clusters propagent l'état de découverte sur
+                    // les (G, sp.) — symétrique de `applyDiscoveryColor`.
+                    val effectiveSpecies = speciesIndex.effectivelyCapturedSpecies(species)
+                    if (filter != null) {
+                        val subset = withContext(Dispatchers.Default) {
+                            enrichGeoJsonWithDiscovery(
+                                filterGeoJsonBySpecies(rawJson, filter.sks, remarquables),
+                                effectiveSpecies,
+                                remarquables,
                             )
-                            host.appliedQuickFilter = null
-                            android.util.Log.i("MapScreen", "Défiltrage : corpus provisoire re-poussé (vague 1)")
                         }
-                        val enriched = withContext(Dispatchers.Default) {
-                            enrichGeoJsonWithDiscovery(rawJson, effectiveSpecies, remarquables)
-                        }
-                        val tEnrich = android.os.SystemClock.elapsedRealtime()
-                        android.util.Log.i(
-                            "MapScreen",
-                            "GeoJSON enrichi mid-session (${tEnrich - tStart}ms bg, ${enriched.length / 1_000_000}Mo)",
-                        )
-                        app.enrichedGeoJson.value = enriched
-                        app.lastEnrichmentKey = key
-                        setArbresGeoJson(style, enriched)
+                        pushArbresGeoJsonAndAwait(host.mapView, style, subset)
                         lastPushed = pushKey
-                        host.appliedQuickFilter = null
+                        host.appliedQuickFilter = filter
                         android.util.Log.i(
                             "MapScreen",
-                            "Enrichi poussé mid-session (+${android.os.SystemClock.elapsedRealtime() - tEnrich}ms UI)",
+                            "Filtre rapide poussé sks=${filter.sks} " +
+                                "(${android.os.SystemClock.elapsedRealtime() - tStart}ms, ${subset.length / 1024}ko)",
                         )
+                        return@collectLatest
                     }
+                    val key = species to remarquables
+                    val cached = app.enrichedGeoJson.value
+                        ?.takeIf { key == app.lastEnrichmentKey }
+                    when {
+                        // 1er passage avec cache à jour (recréation d'Activity) :
+                        // le pipeline d'init a déjà poussé ce cache — ne pas
+                        // re-payer le parse 33 Mo.
+                        cached != null && lastPushed == null -> lastPushed = pushKey
+                        // Défiltrage sans nouvelle capture depuis le dernier
+                        // enrich : retour direct au corpus complet.
+                        cached != null -> {
+                            pushArbresGeoJsonAndAwait(host.mapView, style, cached)
+                            lastPushed = pushKey
+                            host.appliedQuickFilter = null
+                            android.util.Log.i("MapScreen", "Défiltrage : corpus enrichi (cache) re-poussé")
+                        }
+                        else -> {
+                            // Vague 1, défiltrage seulement : re-push immédiat du
+                            // meilleur corpus dispo (enrichi stale sinon raw) pour
+                            // que les pins reviennent sans attendre l'enrich full.
+                            if (lastPushed?.first != null) {
+                                pushArbresGeoJsonAndAwait(
+                                    host.mapView, style, app.enrichedGeoJson.value ?: rawJson,
+                                )
+                                host.appliedQuickFilter = null
+                                android.util.Log.i("MapScreen", "Défiltrage : corpus provisoire re-poussé (vague 1)")
+                            }
+                            val enriched = withContext(Dispatchers.Default) {
+                                enrichGeoJsonWithDiscovery(rawJson, effectiveSpecies, remarquables)
+                            }
+                            val tEnrich = android.os.SystemClock.elapsedRealtime()
+                            android.util.Log.i(
+                                "MapScreen",
+                                "GeoJSON enrichi mid-session (${tEnrich - tStart}ms bg, ${enriched.length / 1_000_000}Mo)",
+                            )
+                            app.enrichedGeoJson.value = enriched
+                            app.lastEnrichmentKey = key
+                            setArbresGeoJson(style, enriched)
+                            lastPushed = pushKey
+                            host.appliedQuickFilter = null
+                            android.util.Log.i(
+                                "MapScreen",
+                                "Enrichi poussé mid-session (+${android.os.SystemClock.elapsedRealtime() - tEnrich}ms UI)",
+                            )
+                        }
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    // OOM possible à l'enrichissement des 33 Mo. L'observer doit
+                    // survivre (il porte aussi le filtre rapide) : la prochaine
+                    // capture ou le prochain filtre retentera. On réaligne le
+                    // filtre désiré sur ce que la source contient vraiment,
+                    // sinon le banner resterait bloqué sur son spinner.
+                    android.util.Log.e("MapScreen", "Mise à jour des arbres en échec", e)
+                    val applied = host.appliedQuickFilter
+                    lastPushed = lastPushed?.copy(first = applied?.sks)
+                    if (host.quickFilter == filter) host.quickFilter = applied
                 }
             }
     }

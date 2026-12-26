@@ -41,6 +41,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -273,7 +274,14 @@ internal fun SplashScaffold(content: @Composable ColumnScope.(introDone: Boolean
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(splashGreen),
+            .background(splashGreen)
+            // Mur d'input : sans lui, les taps traversent le voile et ouvrent
+            // une fiche ou un écran qu'on ne voit pas.
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) awaitPointerEvent().changes.forEach { it.consume() }
+                }
+            },
         contentAlignment = Alignment.Center,
     ) {
         Column(

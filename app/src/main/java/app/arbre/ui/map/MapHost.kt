@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -62,9 +63,14 @@ class MapHost(private val context: Context) {
 
     /**
      * Scope des travaux liés au contenu de la carte (init one-shot ; observers
-     * de découverte à l'étape B). Annulé à la destruction du holder.
+     * de découverte à l'étape B). Annulé à la destruction du holder. Le handler
+     * est le dernier filet : une coloration en échec laisse une carte pas à
+     * jour, elle ne doit pas fermer l'app.
      */
-    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    val scope = CoroutineScope(
+        SupervisorJob() + Dispatchers.Main.immediate +
+            CoroutineExceptionHandler { _, e -> android.util.Log.e("MapHost", "travail de carte en échec", e) },
+    )
 
     /** Posée par le callback `getMapAsync` du pipeline d'init de `MapScreen`. */
     var map: MapLibreMap? by mutableStateOf(null)
