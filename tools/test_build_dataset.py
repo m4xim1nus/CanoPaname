@@ -2453,6 +2453,18 @@ class RenderCreditsMdTest(unittest.TestCase):
         # sk absent de name_by_sk → fallback `sk N` (ne casse pas le rendu).
         md = _render_credits_md(self._manifest(), {})
         self.assertIn("- sk 5 — 葉子 · CC0 1.0 — http://commons/5", md)
+class OverRepresentedArrsTest(unittest.TestCase):
+    def test_average_and_below_are_dropped(self):
+        # 100 arbres sur 1000 ; chaque arrondissement en compte 200.
+        out = build_dataset._over_represented_arrs(
+            {"1er": 40, "2e": 21, "3e": 10, "4e": 4},
+            {"1er": 200, "2e": 200, "3e": 200, "4e": 10}, 100, 1000)
+        self.assertEqual(out, [{"arr": "1er", "ratio": 2.0, "count": 40}])
+
+    def test_empty_dataset(self):
+        self.assertEqual(build_dataset._over_represented_arrs({"1er": 9}, {"1er": 9}, 0, 0), [])
+
+
 
 
 class RefreshDecembre2026Test(unittest.TestCase):

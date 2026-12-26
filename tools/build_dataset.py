@@ -1521,6 +1521,37 @@ def backfill_vernacular_by_qid(qids: list[str]) -> dict[str, list[str]]:
     return {q: v for q, v in by_qid.items() if v}
 
 
+# Seuils d'un arrondissement « sur-représenté » : assez d'arbres pour que le
+# ratio ait un sens, et un ratio qui s'affiche au moins « ×1,1 » (l'app montre
+# une décimale) — en dessous, l'arrondissement est dans la moyenne ou sous elle.
+OVER_REPRESENTED_MIN_COUNT = 5
+OVER_REPRESENTED_MIN_RATIO = 1.1
+
+
+def _over_represented_arrs(
+    arr_counts: dict[str, int],
+    arr_total: dict[str, int],
+    count: int,
+    total_arbres: int,
+) -> list[dict]:
+    """Top 3 des arrondissements où une espèce (ou un genre) pèse nettement plus
+    que dans l'ensemble du dataset, ratio décroissant. Vide si aucun (PURE)."""
+    if count <= 0 or total_arbres <= 0:
+        return []
+    over: list[tuple[str, float, int]] = []
+    for arr, c in arr_counts.items():
+        if c < OVER_REPRESENTED_MIN_COUNT or arr_total.get(arr, 0) <= 0:
+            continue
+        ratio = (c * total_arbres) / (count * arr_total[arr])
+        if ratio >= OVER_REPRESENTED_MIN_RATIO:
+            over.append((arr, ratio, c))
+    over.sort(key=lambda x: -x[1])
+    return [
+        {"arr": a, "ratio": round(r, 2), "count": c}
+        for a, r, c in over[:3]
+    ]
+
+
 def _build_species_entry(
     sk: int,
     genre: str,
@@ -1548,19 +1579,8 @@ def _build_species_entry(
     top_abs = sorted(arr_counts.items(), key=lambda kv: -kv[1])[:3]
     stats["topArrAbs"] = [{"arr": a, "count": c} for a, c in top_abs]
 
-    over: list[tuple[str, float, int]] = []
-    for arr, c in arr_counts.items():
-        if c < 5:
-            continue
-        if arr_total.get(arr, 0) <= 0 or count <= 0 or total_arbres <= 0:
-            continue
-        ratio = (c * total_arbres) / (count * arr_total[arr])
-        over.append((arr, ratio, c))
-    over.sort(key=lambda x: -x[1])
-    stats["topArrOver"] = [
-        {"arr": a, "ratio": round(r, 2), "count": c}
-        for a, r, c in over[:3]
-    ]
+    stats["topArrOver"] = _over_represented_arrs(
+        arr_counts, arr_total, count, total_arbres)
 
     entry: dict = {"i": sk, "stats": stats}
     if wiki:
@@ -1799,21 +1819,8 @@ def compute_genre_info(
             for arr, c in sorted(arr_counts.items(), key=lambda kv: -kv[1])[:3]
         ]
 
-        # Top 3 arrondissements **sur-représentés** (ratio par rapport à la
-        # proportion dataset). Même formule que `_build_species_entry`.
-        over: list[tuple[str, float, int]] = []
-        for arr, c in arr_counts.items():
-            if c < 5:
-                continue
-            if arr_total.get(arr, 0) <= 0 or total_count <= 0 or total_arbres <= 0:
-                continue
-            ratio = (c * total_arbres) / (total_count * arr_total[arr])
-            over.append((arr, ratio, c))
-        over.sort(key=lambda x: -x[1])
-        top_arr_over_payload = [
-            {"arr": a, "ratio": round(r, 2), "count": c}
-            for a, r, c in over[:3]
-        ]
+        top_arr_over_payload = _over_represented_arrs(
+            arr_counts, arr_total, total_count, total_arbres)
 
         gf = genre_fr(genre)
         slug = _genre_slug(genre)

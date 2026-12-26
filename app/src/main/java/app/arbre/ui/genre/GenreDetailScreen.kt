@@ -54,8 +54,10 @@ import app.arbre.ui.common.PhotoGallery
 import app.arbre.ui.common.PhotoLightbox
 import app.arbre.ui.common.ShowOnMapButton
 import app.arbre.ui.common.WikipediaBlock
-import java.text.NumberFormat
-import java.util.Locale
+import app.arbre.ui.common.formatCount
+import app.arbre.ui.common.formatRatio
+import app.arbre.ui.common.formatShare
+import app.arbre.ui.common.formatTreeCount
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -365,7 +367,7 @@ private fun IdentityBlock(
             val totalCount = info?.stats?.count
             val identifiedCount = info?.stats?.speciesIdentified ?: speciesIdentifiedFallback
             val countLabel = if (totalCount != null) {
-                "${formatCount(totalCount)} arbres dans Paris · $identifiedCount espèce${if (identifiedCount > 1) "s" else ""} au catalogue"
+                "${formatTreeCount(totalCount)} dans Paris · $identifiedCount espèce${if (identifiedCount > 1) "s" else ""} au catalogue"
             } else {
                 "$identifiedCount espèce${if (identifiedCount > 1) "s" else ""} au catalogue"
             }
@@ -454,11 +456,10 @@ private fun StatsBlock(stats: app.arbre.data.GenreStats) {
             // simple count, intentionnellement sans % entre parenthèses.
             Text(
                 buildString {
-                    append(formatCount(stats.count))
-                    append(" arbres")
-                    stats.proportion?.let {
+                    append(formatTreeCount(stats.count))
+                    stats.proportion?.takeIf { stats.count > 0 }?.let {
                         append(" (")
-                        append(formatPercent(it))
+                        append(formatShare(it))
                         append(" du dataset)")
                     }
                 },
@@ -509,20 +510,3 @@ private fun ArrSection(
         }
     }
 }
-
-private val FR_LOCALE: Locale = Locale.FRENCH
-private val FR_NUMBER: NumberFormat = NumberFormat.getInstance(FR_LOCALE)
-private val FR_PERCENT: NumberFormat = NumberFormat.getPercentInstance(FR_LOCALE).apply {
-    minimumFractionDigits = 1
-    maximumFractionDigits = 1
-}
-private val FR_RATIO: NumberFormat = NumberFormat.getInstance(FR_LOCALE).apply {
-    minimumFractionDigits = 1
-    maximumFractionDigits = 1
-}
-
-private fun formatCount(n: Int): String = FR_NUMBER.format(n)
-
-private fun formatPercent(p: Double): String = FR_PERCENT.format(p)
-
-private fun formatRatio(r: Double): String = "×${FR_RATIO.format(r)}"

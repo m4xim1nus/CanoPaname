@@ -28,9 +28,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.arbre.data.ArrCount
 import app.arbre.data.SpeciesStats
+import app.arbre.ui.common.formatCount
+import app.arbre.ui.common.formatRatio
+import app.arbre.ui.common.formatShare
+import app.arbre.ui.common.formatTreeCount
 import app.arbre.ui.theme.ArbresTheme
-import java.text.NumberFormat
-import java.util.Locale
 
 /**
  * Card « À Paris » de la fiche espèce : fusionne l'ancien `StatsBlock` (stats
@@ -58,7 +60,11 @@ fun AParisBlock(stats: SpeciesStats, essenceParis: String?, pdfUrl: String?) {
             }
 
             Text(
-                "${formatCount(stats.count)} arbres · ${formatPercent(stats.proportion)} des arbres parisiens",
+                if (stats.count > 0) {
+                    "${formatTreeCount(stats.count)} · ${formatShare(stats.proportion)} des arbres parisiens"
+                } else {
+                    formatTreeCount(stats.count)
+                },
                 style = MaterialTheme.typography.bodyLarge,
             )
 
@@ -148,23 +154,6 @@ private fun ArrLine(label: String, text: String) {
         color = MaterialTheme.colorScheme.onSurface,
     )
 }
-
-private val FR_LOCALE: Locale = Locale.FRENCH
-private val FR_NUMBER: NumberFormat = NumberFormat.getInstance(FR_LOCALE)
-private val FR_PERCENT: NumberFormat = NumberFormat.getPercentInstance(FR_LOCALE).apply {
-    minimumFractionDigits = 1
-    maximumFractionDigits = 1
-}
-private val FR_RATIO: NumberFormat = NumberFormat.getInstance(FR_LOCALE).apply {
-    minimumFractionDigits = 1
-    maximumFractionDigits = 1
-}
-
-private fun formatCount(n: Int): String = FR_NUMBER.format(n)
-
-private fun formatPercent(p: Double): String = FR_PERCENT.format(p)
-
-private fun formatRatio(r: Double): String = "×${FR_RATIO.format(r)}"
 
 @Preview(showBackground = true)
 @Composable
