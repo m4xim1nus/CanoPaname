@@ -60,13 +60,15 @@ object BadgeEvaluator {
             if (circ != null && circ > 400) unlockOnce(unlocks, BadgeCatalog.VIEUX_SAGE.id, true, ts)
             if (circ != null && circ < 10) unlockOnce(unlocks, BadgeCatalog.JEUNE_POUSSE.id, true, ts)
 
-            // Familles « Familier » : on dérive l'espèce de l'arbre (robuste,
-            // y compris pour les captures de remarquables).
-            val sk = arbre?.let { speciesIndex.indexOf(it) }
-            if (arbre != null && sk != null) {
+            // Familles « Familier » : l'espèce est celle de la CAPTURE, comme
+            // sur la carte et dans l'Arboretum. Celle de l'arbre peut changer
+            // quand un refresh OpenData le réétiquette (cf. `DatasetSync`) —
+            // la dériver d'ici reverrouillerait des badges acquis.
+            val sk = capture.speciesIndex
+            if (speciesIndex.get(sk) != null) {
                 capturedSks.add(sk)
                 evaluateFamilierGenre(unlocks, speciesIndex, sk, capturedSks, ts)
-                if (capture.remarquable) {
+                if (capture.remarquable && arbre != null) {
                     evaluateFamilierArr(unlocks, arrSpecies, capturedRemarquableIdsByArr, arbre, ts)
                 }
                 if (!capture.remarquable) {

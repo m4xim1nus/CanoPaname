@@ -82,15 +82,19 @@ abstract class ArbreDatabase : RoomDatabase() {
         internal val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
 
         fun get(context: Context): ArbreDatabase = INSTANCE ?: synchronized(this) {
-            INSTANCE ?: Room.databaseBuilder(
-                context.applicationContext,
-                ArbreDatabase::class.java,
-                "arbres-paris.db",
-            )
-                .createFromAsset("databases/arbres-paris.db")
-                .addMigrations(*ALL_MIGRATIONS)
-                .build()
+            INSTANCE ?: build(context.applicationContext, "arbres-paris.db")
                 .also { INSTANCE = it }
+        }
+
+        internal fun build(context: Context, name: String): ArbreDatabase {
+            // `createFromAsset` ne sert qu'à l'install neuve ; les refresh du
+            // dataset passent par `DatasetSync` (cf. sa doc).
+            val datasetSync = DatasetSync(context)
+            return Room.databaseBuilder(context, ArbreDatabase::class.java, name)
+                .createFromAsset(ARBRES_DB_ASSET, datasetSync.prepackagedCallback)
+                .addMigrations(*ALL_MIGRATIONS)
+                .addCallback(datasetSync.openCallback)
+                .build()
         }
     }
 }

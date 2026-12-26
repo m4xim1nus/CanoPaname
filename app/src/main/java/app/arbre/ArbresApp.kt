@@ -28,6 +28,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import org.maplibre.android.MapLibre
 
 private const val ARBRES_GEOJSON_ASSET = "arbres-paris.geojson"
@@ -87,7 +88,11 @@ class ArbresApp : Application() {
     /** t0 pour les logs de timing du cold start. */
     val processStartElapsedMs: Long = SystemClock.elapsedRealtime()
 
-    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    /**
+     * Travaux qui doivent aboutir même si l'écran qui les a lancés disparaît
+     * (préchargement du GeoJSON, enregistrement d'une capture).
+     */
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /**
      * Pré-chargement parallèle du GeoJSON 32 Mo, lancé dans `onCreate` en
@@ -95,7 +100,7 @@ class ArbresApp : Application() {
      * chemin critique.
      */
     val arbresGeoJsonAsync: Deferred<String> by lazy {
-        ioScope.async {
+        appScope.async {
             val t0 = SystemClock.elapsedRealtime()
             val json = assets.open(ARBRES_GEOJSON_ASSET)
                 .bufferedReader()
@@ -130,5 +135,8 @@ class ArbresApp : Application() {
         MapLibre.getInstance(this)
         // Touche le lazy pour démarrer la lecture asset en parallèle.
         arbresGeoJsonAsync
+        // Ouvre la base au plus tôt et hors main : après une mise à jour du
+        // dataset, l'ouverture dure quelques secondes (cf. `DatasetSync`).
+        appScope.launch { database.openHelper.writableDatabase }
     }
 }

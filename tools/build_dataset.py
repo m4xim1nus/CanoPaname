@@ -25,6 +25,7 @@ Stdlib uniquement (urllib + csv + sqlite3 + json), aucun pip install requis.
 from __future__ import annotations
 
 import csv
+import hashlib
 import html
 import json
 import os
@@ -49,6 +50,7 @@ ROOT = Path(__file__).resolve().parent.parent
 RAW_CSV = ROOT / "tools" / "les-arbres.csv"
 ASSETS_DIR = ROOT / "app" / "src" / "main" / "assets"
 OUT_DB = ASSETS_DIR / "databases" / "arbres-paris.db"
+OUT_DATASET_VERSION = ASSETS_DIR / "databases" / "dataset-version.txt"
 OUT_GEOJSON = ASSETS_DIR / "arbres-paris.geojson"
 OUT_SPECIES_INDEX = ASSETS_DIR / "species-index.json"
 OUT_DATASET_STATS = ASSETS_DIR / "dataset-stats.json"
@@ -3936,6 +3938,12 @@ def build(csv_path: Path, db_path: Path, geojson_path: Path) -> None:
 
     cur.execute("VACUUM")
     con.close()
+
+    # Empreinte de la DB : l'app la compare à celle de la base installée pour
+    # savoir s'il faut resynchroniser la table `arbre` (cf. DatasetSync.kt).
+    OUT_DATASET_VERSION.write_text(
+        hashlib.sha256(db_path.read_bytes()).hexdigest() + "\n", encoding="utf-8",
+    )
 
     # dataset-stats.json : `totalEspecesIdentifiees` exclut les zombies (count
     # = 0 post-fixup) et les `u: true`. ROADMAP « X / ~800 » du compteur

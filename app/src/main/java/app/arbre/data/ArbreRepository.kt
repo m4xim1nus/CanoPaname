@@ -1,11 +1,17 @@
 package app.arbre.data
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 /**
  * Source de vérité des arbres. Backed par Room sur l'asset
  * `databases/arbres-paris.db` (généré hors-app par `tools/build_dataset.py`).
+ *
+ * `withContext(IO)` sur chaque lecture ponctuelle, même si Room a son propre
+ * dispatcher : avant d'y passer, il interroge la base sur le thread appelant,
+ * qui gèle si elle est en train de s'ouvrir (synchro du dataset).
  */
 class ArbreRepository(private val dao: ArbreDao) {
 
@@ -30,26 +36,28 @@ class ArbreRepository(private val dao: ArbreDao) {
         minLon: Double,
         maxLon: Double,
         limit: Int = NEW_SPECIES_BBOX_LIMIT,
-    ): List<Arbre> = dao
-        .arbresOrdinairesDansBbox(minLat, maxLat, minLon, maxLon, limit)
-        .map(ArbreEntity::toArbre)
+    ): List<Arbre> = withContext(Dispatchers.IO) {
+        dao.arbresOrdinairesDansBbox(minLat, maxLat, minLon, maxLon, limit).map(ArbreEntity::toArbre)
+    }
 
-    suspend fun arbreParId(id: Long): Arbre? = dao.arbreParId(id)?.toArbre()
+    suspend fun arbreParId(id: Long): Arbre? =
+        withContext(Dispatchers.IO) { dao.arbreParId(id)?.toArbre() }
 
     /** Batch lookup pour les badges qui dépendent des caractéristiques des
      *  arbres capturés (hauteur, circ, arrondissement).
      */
     suspend fun arbresParIds(ids: Collection<Long>): Map<Long, Arbre> {
         if (ids.isEmpty()) return emptyMap()
-        return dao.arbresParIds(ids.toList())
-            .associate { it.id to it.toArbre() }
+        return withContext(Dispatchers.IO) {
+            dao.arbresParIds(ids.toList()).associate { it.id to it.toArbre() }
+        }
     }
 
     suspend fun arbresRemarquables(): List<Arbre> =
-        dao.arbresRemarquables().map(ArbreEntity::toArbre)
+        withContext(Dispatchers.IO) { dao.arbresRemarquables().map(ArbreEntity::toArbre) }
 
     suspend fun compterParEspece(genre: String, espece: String): Int =
-        dao.compterParEspece(genre, espece)
+        withContext(Dispatchers.IO) { dao.compterParEspece(genre, espece) }
 
     /**
      * Cohérent avec la coloration carte : un arbre non-remarquable « se déverrouille »
@@ -60,18 +68,17 @@ class ArbreRepository(private val dao: ArbreDao) {
         capturedSk: Set<Int>,
         capturedRemarquableIds: Set<Long>,
         speciesIndex: SpeciesIndex,
-    ): Int {
-        if (capturedSk.isEmpty() && capturedRemarquableIds.isEmpty()) return 0
+    ): Int = withContext(Dispatchers.IO) {
         var count = capturedRemarquableIds.size
         for (sk in capturedSk) {
             val entry = speciesIndex.get(sk) ?: continue
             count += dao.compterArbresOrdinairesParEspece(entry.genre, entry.espece)
         }
-        return count
+        count
     }
 
     suspend fun unArbreParEspece(genre: String, espece: String): Arbre? =
-        dao.unArbreParEspece(genre, espece)?.toArbre()
+        withContext(Dispatchers.IO) { dao.unArbreParEspece(genre, espece)?.toArbre() }
 
     companion object {
         // Plafond bbox — z14+ sur Paris contient typiquement < 2000 arbres.

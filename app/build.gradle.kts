@@ -60,6 +60,9 @@ android {
         vectorDrawables { useSupportLibrary = true }
     }
 
+    // `MigrationTestHelper` lit les schémas exportés par Room.
+    sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
+
     signingConfigs {
         if (hasReleaseSigning) {
             create("release") {
