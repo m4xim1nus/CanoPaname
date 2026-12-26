@@ -1,21 +1,19 @@
 package app.arbre.ui.map
 
 import android.graphics.RectF
+import android.os.SystemClock
+import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.LifecycleStartEffect
 import app.arbre.ArbresApp
-import app.arbre.R
-import app.arbre.data.CaptureRepository
-import app.arbre.data.SpeciesIndex
-import app.arbre.data.rememberCaptureRepository
-import app.arbre.data.rememberSpeciesIndex
 import app.arbre.util.LocationProvider
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -23,6 +21,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
@@ -30,9 +29,19 @@ import org.maplibre.android.maps.Style
 
 // Durée minimale d'affichage du ColdStartSplash sur un cold-start fresh, pour
 // qu'il ne flashe pas sur un device rapide (le temps de lire un tip). Mesurée
-// depuis le mount de `MapScreen`. NON appliquée quand on pose un GeoJSON enrichi
-// déjà en cache (remount retour Profil → Map) ni en mode filtré.
+// depuis le mount de `MapScreen`. NON appliquée au remount (carte déjà rendue)
+// ni en mode filtré.
 private const val COLD_SPLASH_MIN_MS = 2_500L
+
+// La base met quelques secondes à s'ouvrir après une mise à jour du dataset. Au-delà,
+// les arbres s'affichent sans les découvertes, que `observeCorpus` rattrape.
+private const val CAPTURES_TIMEOUT_MS = 8_000L
+
+private const val SWAP_TIMEOUT_MS = 600L
+
+private const val TAG = "MapContent"
+
+internal val NOTHING_CAPTURED = Captured(emptySet(), emptySet())
 
 // Plancher de durée du splash : on garde le voile vert affiché au moins le
 // temps de lire un tip avant de flipper `arbresPrets`. Mesuré depuis le départ
@@ -54,13 +63,18 @@ internal suspend fun awaitSplashFloor(sinceMs: Long, minMs: Long) {
 // qui continue pendant l'onboarding ou une nav), elle ne rend RIEN — un
 // timeout qui courrait là flipperait `pinsRendered` sur une carte jamais
 // rendue, et le remount lèverait le voile sur une carte vide.
-internal suspend fun awaitArbresRendered(mapView: MapView, map: MapLibreMap, timeoutMs: Long) {
+internal suspend fun awaitArbresRendered(
+    mapView: MapView,
+    map: MapLibreMap,
+    timeoutMs: Long,
+    pins: PinLayers = PinLayers.CORPUS,
+) {
     var visibleElapsedMs = 0L
     while (visibleElapsedMs < timeoutMs) {
         if (mapView.isAttachedToWindow && mapView.width > 0) {
             val screen = RectF(0f, 0f, mapView.width.toFloat(), mapView.height.toFloat())
             val rendered = map.queryRenderedFeatures(
-                screen, POINTS_LAYER_ID, CLUSTERS_LAYER_ID,
+                screen, pins.pointsId, pins.clustersId,
             )
             if (rendered.isNotEmpty()) return
             visibleElapsedMs += 120
@@ -83,12 +97,8 @@ internal fun PersistentMapEffect(
 ) {
     val ctx = LocalContext.current
     val app = ctx.applicationContext as ArbresApp
-    val styleUrl = stringResource(R.string.map_style_url)
-    val captureRepo = rememberCaptureRepository()
-    val speciesIndex = rememberSpeciesIndex()
 
-    // GPS actif uniquement quand la carte est à l'écran ; le rendu de la
-    // view persistante est gelé pendant l'absence (cf. MapHost.screenAttached).
+    // Rendu de la view persistante gelé pendant l'absence (cf. MapHost.screenAttached).
     DisposableEffect(Unit) {
         android.util.Log.i(
             "MapScreen",
@@ -96,15 +106,20 @@ internal fun PersistentMapEffect(
                 "pinsRendered=${host.pinsRendered})",
         )
         host.screenAttached()
-        LocationProvider.acquire(ctx, LOCATION_OWNER_MAP)
         onDispose {
             android.util.Log.i("MapScreen", "dispose normal")
-            LocationProvider.release(LOCATION_OWNER_MAP)
             host.screenDetached()
         }
     }
 
-    LaunchedEffect(Unit) { startMapContent(host, app, styleUrl, captureRepo, speciesIndex) }
+    // GPS actif seulement quand la carte est à l'écran ET l'app au premier plan :
+    // en arrière-plan, seule la chasse audio garde sa part.
+    LifecycleStartEffect(Unit) {
+        LocationProvider.acquire(ctx, LOCATION_OWNER_MAP)
+        onStopOrDispose { LocationProvider.release(LOCATION_OWNER_MAP) }
+    }
+
+    LaunchedEffect(Unit) { startMapContent(host, app) }
 
     // Listeners d'interaction per-mount — add au mount, remove au dispose
     // (leurs closures capturent le ViewModel et l'état du mount courant).
@@ -131,312 +146,195 @@ internal fun PersistentMapEffect(
         }
     }
 
-    // Pin user + bridge GPS MapLibre re-attachés à chaque mount, détachés
-    // au dispose — pas de fix MapLibre consommé en arrière-plan sur les
-    // autres écrans. Le LocationComponent est aussi désactivé au dispose :
+    // Pin user + bridge GPS MapLibre re-attachés à chaque mount ou retour
+    // au premier plan, détachés sinon — pas de fix MapLibre consommé en arrière-plan sur les
+    // autres écrans. Le LocationComponent est aussi désactivé :
     // son pulse (`pulseEnabled`) est un ValueAnimator infini main-thread
     // qui continuerait d'invalider la carte gelée. `LocationPin.enable` le
-    // réactive au mount suivant. Au 1er run le style n'est pas prêt au
+    // réactive au retour. Au 1er run le style n'est pas prêt au
     // mount : l'effet re-tire quand `host.style` se peuple, et quand la
     // permission arrive.
-    DisposableEffect(host.map, host.style, hasPreciseLocation) {
+    LifecycleStartEffect(host.map, host.style, hasPreciseLocation) {
         val map = host.map
         val style = host.style
         if (map != null && style != null && LocationProvider.hasFineLocationPermission(ctx)) {
             pin.enable(map, style)
         }
-        onDispose {
-            pin.detachBridge()
-            map?.locationComponent
-                ?.takeIf { it.isLocationComponentActivated }
-                ?.isLocationComponentEnabled = false
+        onStopOrDispose {
+            pin.disable(map)
         }
     }
 }
 
 /**
- * Init contenu one-shot (caméra initiale, style, layers, push GeoJSON), dans le
+ * Init contenu one-shot (caméra initiale, style, arbres, observers), dans le
  * scope du holder : survit à une nav pendant le chargement — le pipeline
  * continue d'avancer pendant l'absence et les remounts se raccordent à
  * `host.map` / `host.style` / `host.pinsRendered` au lieu de relancer. Aucune
  * référence au ViewModel ni à l'état per-mount ici (le mount qui a lancé l'init
  * peut être mort quand le style aboutit).
+ *
+ * Une seule vague : le corpus est préparé, découvertes comprises, pendant que
+ * le style charge, puis poussé une fois. Le voile reste opaque jusqu'à ce que
+ * les pins soient réellement rendus — `setGeoJson` rend la main 1-3 s avant.
  */
-internal fun startMapContent(
-    host: MapHost,
-    app: ArbresApp,
-    styleUrl: String,
-    captureRepo: CaptureRepository,
-    speciesIndex: SpeciesIndex,
-) {
+internal fun startMapContent(host: MapHost, app: ArbresApp) {
     if (host.contentInitStarted) return
-        host.contentInitStarted = true
-        val tStart = android.os.SystemClock.elapsedRealtime()
-        val tProcess = app.processStartElapsedMs
-        android.util.Log.i(
-            "MapScreen",
-            "MapView init (process+${tStart - tProcess}ms)",
-        )
-        host.mapView.getMapAsync { map ->
-            host.map = map
-            // Rotation bloquée : la boussole en edge-to-edge se retrouve sous
-            // l'inset status bar et devient intappable. Sans rotation libre,
-            // la boussole n'a plus de raison d'être — d'où `isCompassEnabled`.
-            map.uiSettings.isRotateGesturesEnabled = false
-            map.uiSettings.isCompassEnabled = false
-            // One-shot par vie du holder : entre deux mounts, la caméra
-            // persiste dans la view elle-même — rien à restaurer ici.
-            map.cameraPosition = computeInitialCamera(app)
+    host.contentInitStarted = true
+    val startedAtMs = SystemClock.elapsedRealtime()
+    logStep(app, "MapView init")
+    host.mapView.getMapAsync { map ->
+        host.map = map
+        // Rotation bloquée : la boussole en edge-to-edge se retrouve sous
+        // l'inset status bar et devient intappable. Sans rotation libre,
+        // la boussole n'a plus de raison d'être — d'où `isCompassEnabled`.
+        map.uiSettings.isRotateGesturesEnabled = false
+        map.uiSettings.isCompassEnabled = false
+        capIdleRendering(host.mapView, map)
+        // One-shot par vie du holder : entre deux mounts, la caméra
+        // persiste dans la view elle-même — rien à restaurer ici.
+        map.cameraPosition = computeInitialCamera(app)
 
-            host.scope.launch {
+        host.scope.launch {
+            runWithStyle(app, host, map, PinLayers.entries) { style ->
+                logStep(app, "Style prêt")
+                host.appliedQuickFilter = null // sources neuves : corpus visible, pas de subset
+                launch { observeDiscoveryColor(app, style) }
+                var pushed: Captured? = null
                 try {
-                    val loaded = loadStyleOrFallback(map, styleUrl) { host.isRendering }
-                    val style = loaded.style
-                    host.baseMapMissing = loaded.isFallback
-                    android.util.Log.i(
-                        "MapScreen",
-                        "Style prêt (process+${android.os.SystemClock.elapsedRealtime() - tProcess}ms)",
-                    )
-                    // Cold-start global, 2-passes : on pose les layers
-                    // sur une source VIDE (instantané), puis on injecte
-                    // les 217 k features via `setArbresGeoJson` — qui
-                    // parse + cluster en background et ne bloque pas le
-                    // UI thread. Le voile reste PLEINEMENT OPAQUE jusqu'à
-                    // ce que les pins/clusters soient réellement rendus
-                    // (`awaitArbresRendered` plus bas). Si on flippait
-                    // `pinsRendered` avant que `setGeoJson` n'ait fini
-                    // de parser, le voile s'effacerait sur une carte
-                    // vide pendant 1-3 s, le temps du parse async.
-                    addArbresLayers(style, EMPTY_GEOJSON, withLabels = !loaded.isFallback)
-                    host.style = style
-                    launchDiscoveryObservers(host, app, captureRepo, speciesIndex, style)
-                    val tEmpty = android.os.SystemClock.elapsedRealtime()
-                    android.util.Log.i(
-                        "MapScreen",
-                        "Layers vides posées (process+${tEmpty - tProcess}ms)",
-                    )
-                    // Si on a déjà un GeoJSON enrichi cached (process
-                    // survivant à la mort du holder, ex. rotation), on
-                    // le pose direct — pins ET clusters bons d'un coup,
-                    // 1 seul freeze UI. Sinon (cold-start fresh), on
-                    // pose le rawJson nu pour que les pins apparaissent
-                    // ASAP (~700 ms) ; le LaunchedEffect mid-session
-                    // déboucera l'enrichment ~1 s plus tard et
-                    // re-poussera l'enrichi en 2e wave. Enrich des
-                    // 217 k features = ~5-15 s sur device, trop
-                    // coûteux pour bloquer le 1er paint.
-                    val cached = app.enrichedGeoJson.value
-                    val initialJson = cached ?: app.arbresGeoJsonAsync.await()
-                    val tJson = android.os.SystemClock.elapsedRealtime()
-                    android.util.Log.i(
-                        "MapScreen",
-                        "GeoJSON ${if (cached != null) "(cache enrichi)" else "(raw)"} disponible " +
-                            "(process+${tJson - tProcess}ms, ${initialJson.length / 1_000_000}Mo)",
-                    )
-                    setArbresGeoJson(style, initialJson)
-                    val tLayers = android.os.SystemClock.elapsedRealtime()
-                    android.util.Log.i(
-                        "MapScreen",
-                        "GeoJSON poussé dans la source (process+${tLayers - tProcess}ms, parse async en cours)",
-                    )
-                    // Le setGeoJson ci-dessus parse + cluster en
-                    // background : on attend que les pins/clusters
-                    // soient effectivement rendus avant de baisser
-                    // le voile (sinon « carte vide » 1-3 s).
-                    awaitArbresRendered(host.mapView, map, 10_000)
-                    val tRendered = android.os.SystemClock.elapsedRealtime()
-                    android.util.Log.i(
-                        "MapScreen",
-                        "Arbres rendus à l'écran (process+${tRendered - tProcess}ms, total cold start)",
-                    )
-                    // Plancher : pleine durée uniquement en cold-start
-                    // fresh ; init sur cache enrichi → flip direct.
-                    if (cached == null) awaitSplashFloor(tStart, COLD_SPLASH_MIN_MS)
-                    host.pinsRendered = true
+                    val corpus = app.preloadedCorpus.getAndSet(null)?.await() ?: buildCorpus(app)
+                    PinLayers.CORPUS.setGeoJson(style, corpus.json)
+                    pushed = corpus.captured
+                    logStep(app, "GeoJSON poussé (${corpus.json.length / 1_000_000} Mo)")
+                    if (!host.pinsRendered) {
+                        awaitArbresRendered(host.mapView, map, 10_000)
+                        logStep(app, "Arbres rendus à l'écran")
+                        awaitSplashFloor(startedAtMs, COLD_SPLASH_MIN_MS)
+                    }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Throwable) {
-                    android.util.Log.e("MapScreen", "Échec chargement arbres", e)
-                } finally {
-                    // Ne jamais rester coincé sous le splash si une étape a
-                    // échoué (OOM possible au parse du GeoJSON). Idempotent
-                    // si le chemin nominal a déjà flippé.
-                    host.pinsRendered = true
+                    // OOM possible au parse. L'observer du corpus retentera.
+                    Log.e(TAG, "Échec chargement arbres", e)
                 }
+                // Même après un échec : ne jamais rester coincé sous le splash.
+                host.pinsRendered = true
+                launch { observeCorpus(app, style, pushed) }
+                launch { observeQuickFilter(host, app, map, style) }
             }
         }
+    }
+}
+
+private fun logStep(app: ArbresApp, step: String) {
+    Log.i(TAG, "$step (process+${SystemClock.elapsedRealtime() - app.processStartElapsedMs} ms)")
+}
+
+/** Corpus prêt à pousser. [captured] est `null` si les captures n'ont pas pu être lues à temps. */
+internal class Corpus(val json: String, val captured: Captured?)
+
+internal suspend fun buildCorpus(app: ArbresApp): Corpus {
+    val captured = withTimeoutOrNull(CAPTURES_TIMEOUT_MS) { app.captureRepository.captured().first() }
+    return Corpus(buildPins(app, captured ?: NOTHING_CAPTURED), captured)
+}
+
+/** GeoJSON des arbres (tous, ou seulement [onlySks]) avec l'état de découverte de [captured]. */
+internal suspend fun buildPins(app: ArbresApp, captured: Captured, onlySks: Set<Int>? = null): String {
+    val raw = app.arbresGeoJson()
+    return withContext(Dispatchers.Default) {
+        buildArbresGeoJson(
+            raw = raw,
+            // Capturer une espèce identifiée d'un genre déverrouille les pins
+            // (G, sp.) du même genre — cohérent avec l'Arboretum.
+            unlockedSks = app.speciesIndex.effectivelyCapturedSpecies(captured.species),
+            capturedRemarquables = captured.remarquables,
+            onlySks = onlySks,
+        )
+    }
+}
+
+// ——— Observers, lancés par le pipeline ci-dessus pour la durée d'un style. Ils
+// survivent au démontage de `MapScreen` et tiennent la carte à jour pendant
+// l'absence : aucune référence à l'état per-mount ici.
+
+/**
+ * Recolore les pins à chaque capture ou suppression : swap d'expression paint
+ * (coût ∝ nb d'espèces capturées, pas au nb d'arbres) — sub-frame.
+ */
+internal suspend fun observeDiscoveryColor(app: ArbresApp, style: Style) {
+    app.captureRepository.captured().collect { (species, remarquables) ->
+        surviving("Coloration des pins") {
+            applyDiscoveryColor(style, app.speciesIndex.effectivelyCapturedSpecies(species), remarquables)
+        }
+    }
 }
 
 /**
- * Observers de découverte du mode normal, lancés UNE FOIS par le pipeline
- * d'init dans `host.scope` : ils survivent au démontage de `MapScreen` et
- * tiennent la carte à jour pendant l'absence. Aucune référence à du state
- * per-mount ici — le mount qui a lancé l'init peut être mort quand ils tirent.
- *
- * 1) **Coloration pins** : swap d'expression paint à chaque changement des
- *    captures (coût ∝ nb d'espèces capturées, pas au nb d'arbres) — sub-frame.
- * 2) **Pousseur de source** : décide ce que la source persistante doit
- *    contenir — subset du filtre rapide (`host.quickFilter`, boutons de la
- *    sheet) ou corpus complet enrichi — et le re-pousse quand les captures
- *    (debounce 1 s) ou le filtre (snapshotFlow, immédiat) changent.
- *    - Filtre actif : `filterGeoJsonBySpecies` sur le **rawJson** (contrat
- *      « sk dernière clé » — l'enrichi ne matche plus, il se termine par
- *      `discovered_remarquable`) puis enrich du subset (< 1 Mo, négligeable).
- *      Ne touche pas au cache full `app.enrichedGeoJson`.
- *    - Filtre null : pattern 2-vagues — au défiltrage, re-push immédiat du
- *      meilleur corpus dispo (enrichi même stale, sinon raw : les pins
- *      reviennent sans attendre, les clusters rattrapent), puis enrich full
- *      si la key a changé. C'est aussi lui qui fait le 1er enrichment du
- *      cold-start fresh (217 k features = trop lourd pour bloquer le 1er
- *      paint des pins). `app.enrichedGeoJson` / `app.lastEnrichmentKey`
- *      mémoïsent cross-holder (survivent à une recréation d'Activity).
- *    `lastPushed` (sks du filtre + sets captures) absorbe les ré-émissions
- *    Room à valeur identique ; `collectLatest` permet à un tap filtre
- *    d'annuler un enrich full en cours (5-15 s) — le défiltrage suivant
- *    ré-émettra et relancera l'enrich.
- *
- * Le mode filtré (MAP_FILTERED) garde ses effets inline côté composable (sa
- * MapView et son style meurent avec l'écran).
+ * Re-pousse le corpus quand les captures changent : c'est le regroupement qui
+ * additionne les découvertes, donc la couleur des clusters. [initial] = captures
+ * déjà dans la source. Indépendant du filtre rapide, qui a sa propre source.
  */
-@OptIn(kotlinx.coroutines.FlowPreview::class)
-private fun launchDiscoveryObservers(
-    host: MapHost,
-    app: ArbresApp,
-    captureRepo: CaptureRepository,
-    speciesIndex: SpeciesIndex,
-    style: Style,
-) {
-    observeDiscoveryColor(host, captureRepo, speciesIndex, style)
-    host.scope.launch {
-        // Dernier contenu effectivement poussé : (sks du filtre ou null,
-        // captures espèces, captures remarquables). Absorbe les ré-émissions
-        // Room à valeur identique.
-        var lastPushed: Triple<Set<Int>?, Set<Int>, Set<Long>>? = null
-        combine(
-            combine(
-                captureRepo.capturedSpeciesIndices(),
-                captureRepo.capturedRemarquableIds(),
-            ) { species, remarquables -> species to remarquables }
-                .debounce(1000),
-            snapshotFlow { host.quickFilter },
-        ) { (species, remarquables), filter -> Triple(species, remarquables, filter) }
-            .collectLatest { (species, remarquables, filter) ->
-                try {
-                    val pushKey = Triple(filter?.sks, species, remarquables)
-                    if (pushKey == lastPushed) return@collectLatest
-                    val tStart = android.os.SystemClock.elapsedRealtime()
-                    val rawJson = app.arbresGeoJsonAsync.await()
-                    // Ajoute les sp. genre-débloqués au set passé à l'enrichment,
-                    // pour que les clusters propagent l'état de découverte sur
-                    // les (G, sp.) — symétrique de `applyDiscoveryColor`.
-                    val effectiveSpecies = speciesIndex.effectivelyCapturedSpecies(species)
-                    if (filter != null) {
-                        val subset = withContext(Dispatchers.Default) {
-                            enrichGeoJsonWithDiscovery(
-                                filterGeoJsonBySpecies(rawJson, filter.sks, remarquables),
-                                effectiveSpecies,
-                                remarquables,
-                            )
-                        }
-                        pushArbresGeoJsonAndAwait(host.mapView, style, subset)
-                        lastPushed = pushKey
-                        host.appliedQuickFilter = filter
-                        android.util.Log.i(
-                            "MapScreen",
-                            "Filtre rapide poussé sks=${filter.sks} " +
-                                "(${android.os.SystemClock.elapsedRealtime() - tStart}ms, ${subset.length / 1024}ko)",
-                        )
-                        return@collectLatest
-                    }
-                    val key = species to remarquables
-                    val cached = app.enrichedGeoJson.value
-                        ?.takeIf { key == app.lastEnrichmentKey }
-                    when {
-                        // 1er passage avec cache à jour (recréation d'Activity) :
-                        // le pipeline d'init a déjà poussé ce cache — ne pas
-                        // re-payer le parse 33 Mo.
-                        cached != null && lastPushed == null -> lastPushed = pushKey
-                        // Défiltrage sans nouvelle capture depuis le dernier
-                        // enrich : retour direct au corpus complet.
-                        cached != null -> {
-                            pushArbresGeoJsonAndAwait(host.mapView, style, cached)
-                            lastPushed = pushKey
-                            host.appliedQuickFilter = null
-                            android.util.Log.i("MapScreen", "Défiltrage : corpus enrichi (cache) re-poussé")
-                        }
-                        else -> {
-                            // Vague 1, défiltrage seulement : re-push immédiat du
-                            // meilleur corpus dispo (enrichi stale sinon raw) pour
-                            // que les pins reviennent sans attendre l'enrich full.
-                            if (lastPushed?.first != null) {
-                                pushArbresGeoJsonAndAwait(
-                                    host.mapView, style, app.enrichedGeoJson.value ?: rawJson,
-                                )
-                                host.appliedQuickFilter = null
-                                android.util.Log.i("MapScreen", "Défiltrage : corpus provisoire re-poussé (vague 1)")
-                            }
-                            val enriched = withContext(Dispatchers.Default) {
-                                enrichGeoJsonWithDiscovery(rawJson, effectiveSpecies, remarquables)
-                            }
-                            val tEnrich = android.os.SystemClock.elapsedRealtime()
-                            android.util.Log.i(
-                                "MapScreen",
-                                "GeoJSON enrichi mid-session (${tEnrich - tStart}ms bg, ${enriched.length / 1_000_000}Mo)",
-                            )
-                            app.enrichedGeoJson.value = enriched
-                            app.lastEnrichmentKey = key
-                            setArbresGeoJson(style, enriched)
-                            lastPushed = pushKey
-                            host.appliedQuickFilter = null
-                            android.util.Log.i(
-                                "MapScreen",
-                                "Enrichi poussé mid-session (+${android.os.SystemClock.elapsedRealtime() - tEnrich}ms UI)",
-                            )
-                        }
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Throwable) {
-                    // OOM possible à l'enrichissement des 33 Mo. L'observer doit
-                    // survivre (il porte aussi le filtre rapide) : la prochaine
-                    // capture ou le prochain filtre retentera. On réaligne le
-                    // filtre désiré sur ce que la source contient vraiment,
-                    // sinon le banner resterait bloqué sur son spinner.
-                    android.util.Log.e("MapScreen", "Mise à jour des arbres en échec", e)
-                    val applied = host.appliedQuickFilter
-                    lastPushed = lastPushed?.copy(first = applied?.sks)
-                    if (host.quickFilter == filter) host.quickFilter = applied
-                }
-            }
+@OptIn(FlowPreview::class)
+private suspend fun observeCorpus(app: ArbresApp, style: Style, initial: Captured?) {
+    var pushed = initial
+    app.captureRepository.captured().debounce(1_000).collectLatest { captured ->
+        if (captured == pushed) return@collectLatest
+        surviving("Mise à jour des arbres") {
+            PinLayers.CORPUS.setGeoJson(style, buildPins(app, captured))
+            pushed = captured
+            Log.i(TAG, "Corpus re-poussé après capture")
+        }
     }
 }
 
-/** Recolore les pins à chaque capture ou suppression (1er des deux observers). */
-private fun observeDiscoveryColor(
-    host: MapHost,
-    captureRepo: CaptureRepository,
-    speciesIndex: SpeciesIndex,
-    style: Style,
-) {
-    host.scope.launch {
-        combine(
-            captureRepo.capturedSpeciesIndices(),
-            captureRepo.capturedRemarquableIds(),
-        ) { species, remarquables -> species to remarquables }
-            .collect { (species, remarquables) ->
-                // Capturer une espèce identifiée d'un genre déverrouille les
-                // pins (G, sp.) du même genre (verts). Cohérent avec
-                // l'auto-débloquage genre-based appliqué côté Arboretum.
-                try {
-                    applyDiscoveryColor(
-                        style,
-                        speciesIndex.effectivelyCapturedSpecies(species),
-                        remarquables,
-                    )
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Throwable) {
-                    // L'observer doit survivre : la prochaine capture recolore.
-                    android.util.Log.e("MapScreen", "Coloration des pins en échec", e)
-                }
+/**
+ * Applique `host.quickFilter` : remplit la source [PinLayers.FILTER], attend
+ * qu'elle soit dessinée, puis cache le corpus. Retirer le filtre ré-affiche le
+ * corpus, resté en mémoire. Une capture pendant le filtre met le subset à jour.
+ */
+@OptIn(FlowPreview::class)
+private suspend fun observeQuickFilter(host: MapHost, app: ArbresApp, map: MapLibreMap, style: Style) {
+    var subsetShown = false
+    combine(
+        app.captureRepository.captured().debounce(1_000),
+        snapshotFlow { host.quickFilter },
+        ::Pair,
+    ).collectLatest { (captured, filter) ->
+        val startedAtMs = SystemClock.elapsedRealtime()
+        val ok = surviving("Filtre rapide") {
+            if (filter != null) {
+                val json = buildPins(app, captured, filter.sks)
+                subsetShown = true
+                PinLayers.FILTER.setVisible(style, true)
+                PinLayers.FILTER.setGeoJsonAndAwait(host.mapView, style, json)
+                // Borne courte : le subset peut n'avoir aucun arbre à l'écran.
+                awaitArbresRendered(host.mapView, map, SWAP_TIMEOUT_MS, PinLayers.FILTER)
+                PinLayers.CORPUS.setVisible(style, false)
+                host.appliedQuickFilter = filter
+                Log.i(TAG, "Filtre rapide ${filter.sks} (${SystemClock.elapsedRealtime() - startedAtMs} ms)")
+            } else if (subsetShown) {
+                PinLayers.CORPUS.setVisible(style, true)
+                host.appliedQuickFilter = null
+                awaitArbresRendered(host.mapView, map, SWAP_TIMEOUT_MS, PinLayers.CORPUS)
+                Log.i(TAG, "Filtre rapide retiré (${SystemClock.elapsedRealtime() - startedAtMs} ms)")
+                PinLayers.FILTER.setVisible(style, false)
+                PinLayers.FILTER.setGeoJson(style, EMPTY_GEOJSON)
+                subsetShown = false
             }
+        }
+        // On réaligne le filtre désiré sur ce que la carte montre vraiment,
+        // sinon le bandeau resterait bloqué sur son spinner.
+        if (!ok && host.quickFilter == filter) host.quickFilter = host.appliedQuickFilter
     }
+}
+
+/** Un observer doit survivre à un échec (OOM possible) : la prochaine capture retentera. */
+private inline fun surviving(what: String, block: () -> Unit): Boolean = try {
+    block()
+    true
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Throwable) {
+    Log.e(TAG, "$what en échec", e)
+    false
 }

@@ -10,7 +10,6 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import app.arbre.data.huntSession
-import app.arbre.hunt.HuntSession
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -18,6 +17,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import org.maplibre.android.maps.MapLibreMap
@@ -28,10 +30,9 @@ private const val HUNT_PENDING_TIMEOUT_MS = 5_000L
 
 /**
  * Filtre rapide posé depuis la sheet d'un arbre (« Toute l'espèce » / « Tout
- * le genre ») : la source persistante ne contient plus que le subset `sks`.
- * `label` est figé au moment du tap (nv espèce ou nom du genre) — il alimente
- * le `QuickFilterBanner`. Appliqué/retiré par le runner filter-aware de
- * `launchDiscoveryObservers` (cf. MapScreen.kt).
+ * le genre ») : seules les espèces `sks` sont affichées. `label` est figé au
+ * moment du tap (nv espèce ou nom du genre) — il alimente le
+ * `QuickFilterBanner`. Appliqué/retiré par `observeQuickFilter` (MapContent.kt).
  */
 data class QuickFilter(val sks: Set<Int>, val label: String)
 
@@ -49,16 +50,16 @@ data class QuickFilter(val sks: Set<Int>, val label: String)
  * - Créé par `remember {}` dans `ArbresNavHost` (contexte Activity), passé en
  *   paramètre aux entrées `Routes.MAP`. **Pas dans `ArbresApp`** : un View
  *   construit sur un contexte Activity et tenu par l'Application leakerait
- *   l'Activity. À la recréation d'Activity (rotation), le holder meurt
- *   proprement avec elle (= comportement pré-holder).
+ *   l'Activity. Il meurt avec l'Activity, que la rotation et le
+ *   mode sombre ne recréent pas (`configChanges` du manifest).
  * - Le cycle GL (`onStart`/`onResume`/…/`onDestroy`) est relayé depuis le
  *   lifecycle de l'**Activity** via [attachLifecycle], plus depuis le mount du
  *   composable. La view est créée lazy : si elle naît après `ON_START`/
  *   `ON_RESUME` (cas nominal), le getter rattrape les événements manqués.
  * - `MAP_FILTERED` n'utilise pas le holder : sa MapView jetable locale est
- *   volontairement conservée (partager l'instance forcerait un re-push des
- *   33 Mo au retour sur la carte principale).
- * - Le pipeline d'init contenu (style + GeoJSON) reste écrit dans `MapScreen`
+ *   volontairement conservée (sa caméra et son cadrage ne doivent pas toucher
+ *   ceux de la carte principale).
+ * - Le pipeline d'init contenu (style + GeoJSON) est écrit dans `MapContent.kt`
  *   mais tourne dans [scope] et pose ses résultats ici ([map], [style],
  *   [pinsRendered]) : il survit à une nav pendant le chargement, et les
  *   remounts s'y raccordent au lieu de relancer.
@@ -70,8 +71,8 @@ class MapHost(private val context: Context) : MapSlot {
     }
 
     /**
-     * Scope des travaux liés au contenu de la carte (init one-shot ; observers
-     * de découverte à l'étape B). Annulé à la destruction du holder. Le handler
+     * Scope des travaux liés au contenu de la carte (init one-shot,
+     * observers). Annulé à la destruction du holder. Le handler
      * est le dernier filet : une coloration en échec laisse une carte pas à
      * jour, elle ne doit pas fermer l'app.
      */
@@ -83,7 +84,7 @@ class MapHost(private val context: Context) : MapSlot {
     /** Posée par le callback `getMapAsync` du pipeline d'init de `MapScreen`. */
     override var map: MapLibreMap? by mutableStateOf(null)
 
-    /** Posé une fois `addArbresLayers` passé — déclenche les observers per-mount. */
+    /** Style chargé, layers d'arbres comprises — déclenche les effets per-mount. */
     override var style: Style? by mutableStateOf(null)
 
     /**
@@ -93,11 +94,11 @@ class MapHost(private val context: Context) : MapSlot {
      */
     override var pinsRendered: Boolean by mutableStateOf(false)
 
-    /** Carte sur fond uni (cf. [loadStyleOrFallback]) et utilisateur pas encore prévenu. */
+    /** Carte sur fond uni (cf. [runWithStyle]) et utilisateur pas encore prévenu. */
     override var baseMapMissing: Boolean by mutableStateOf(false)
 
-    /** Faux tant que la view est en pause : ses callbacks natifs sont gelés. */
-    val isRendering: Boolean get() = viewResumed
+    private val _rendering = MutableStateFlow(false)
+    override val rendering: StateFlow<Boolean> = _rendering.asStateFlow()
 
     /**
      * Garde du pipeline d'init contenu : un seul run par vie du holder. Flag
@@ -133,18 +134,15 @@ class MapHost(private val context: Context) : MapSlot {
 
     /**
      * Filtre rapide actif (boutons sheet « Toute l'espèce » / « Tout le
-     * genre »), `null` = carte entière. Survit aux navigations — cohérent
-     * avec la source qui garde de toute façon le subset poussé — et meurt
-     * avec l'Activity. Observé en `snapshotFlow` par le runner de
-     * `launchDiscoveryObservers`.
+     * genre »), `null` = carte entière. Survit aux navigations et
+     * meurt avec l'Activity. Observé par `observeQuickFilter`.
      */
     var quickFilter: QuickFilter? by mutableStateOf(null)
 
     /**
-     * Filtre **réellement contenu** dans la source (`null` = corpus complet).
-     * Posé par le runner après la bascule effective de la source — via
-     * `pushArbresGeoJsonAndAwait`, car `setGeoJson` rend la main 1-3 s avant
-     * que le contenu soit visible. Le couple désiré/appliqué pilote le spinner
+     * Filtre **réellement affiché** (`null` = corpus complet).
+     * Posé par `observeQuickFilter` après la bascule effective des layers, car
+     * `setGeoJson` rend la main avant que le contenu soit visible. Le couple désiré/appliqué pilote le spinner
      * du `QuickFilterBanner` : filtrage ou défiltrage en cours tant que
      * [quickFilter]`.sks` ≠ `appliedQuickFilter.sks` — et au défiltrage, c'est
      * lui qui garde le banner (et son label) affiché jusqu'au retour du corpus.
@@ -224,7 +222,7 @@ class MapHost(private val context: Context) : MapSlot {
     private var mapViewLazy: MapView? = null
     private var lifecycle: Lifecycle? = null
     private var viewStarted = false
-    private var viewResumed = false
+    private var viewResumed by _rendering::value
     private var destroyed = false
     private var activityStarted = false
     private var activityResumed = false

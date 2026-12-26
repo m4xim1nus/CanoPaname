@@ -61,10 +61,10 @@ import org.maplibre.android.style.expressions.Expression.get
 //
 // - Mode NORMAL (`filterSpecies` vide) : la MapView est PERSISTANTE, portée par
 //   le `MapHost` Activity-scopé (cf. doc de tête de MapHost.kt). Le pipeline
-//   d'init contenu (caméra → style → layers → push 217 k features →
-//   `awaitArbresRendered`) ne tourne qu'UNE FOIS par vie d'Activity, dans
-//   `host.scope`, et survit aux navigations ; les observers de découverte
-//   (coloration pins + enrichment clusters, cf. `launchDiscoveryObservers`)
+//   de contenu (caméra → style et layers → push des 220 000 arbres →
+//   `awaitArbresRendered`, cf. `startMapContent` dans MapContent.kt) ne tourne
+//   qu'UNE FOIS par vie d'Activity, dans `host.scope`, et survit aux
+//   navigations ; les observers (couleur des pins, corpus, filtre rapide)
 //   y tournent aussi en continu. `MapScreen` ne gère per-mount que : l'attache
 //   de la view (`AndroidView` + vol de parent), le gel/dégel du rendu
 //   (`screenAttached`/`screenDetached`), GPS + bridge MapLibre + pin user,
@@ -73,13 +73,12 @@ import org.maplibre.android.style.expressions.Expression.get
 //   Splash : `host.pinsRendered` — remount avec carte rendue = zéro voile.
 //
 // - Mode FILTRÉ (fiche espèce/genre → « voir sur la carte ») : MapView JETABLE
-//   locale, pipeline single-pass enrichi d'emblée (< 1 Mo), cycle GL relayé
-//   par le mount, tout meurt au dispose. Partager l'instance persistante
-//   forcerait un re-push des 33 Mo au retour sur la carte principale.
+//   locale (FilteredMap.kt), qui ne contient que le subset ; cycle GL relayé
+//   par le mount, tout meurt au dispose.
 //
 // Géoloc (LocationManager natif, bridge LocationEngine MapLibre, caméra de
-// bootstrap non-bloquante) : voir `computeInitialCamera` et
-// `enableLocationPin` ci-dessous.
+// bootstrap non-bloquante) : voir `LocationPin` (MapLocation.kt) et
+// `computeInitialCamera` (MapCamera.kt).
 
 @Composable
 fun MapScreen(
@@ -172,7 +171,7 @@ fun MapScreen(
     LaunchedEffect(announceBaseMapMissing) {
         if (announceBaseMapMissing) {
             snackbar.showSnackbar(
-                "Fond de carte indisponible. Une fois en ligne, ferme l'app et relance-la.",
+                "Fond de carte indisponible. Il reviendra avec le réseau.",
                 duration = SnackbarDuration.Long,
             )
             slot.baseMapMissing = false

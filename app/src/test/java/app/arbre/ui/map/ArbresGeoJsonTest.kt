@@ -8,7 +8,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Les deux réécritures du GeoJSON. On compare le sens (propriétés relues comme
+ * Réécriture du GeoJSON (filtre et découverte). On compare le sens (propriétés relues comme
  * MapLibre les lit : absente = 0 ou `false`), pas le texte produit.
  */
 class ArbresGeoJsonTest {
@@ -44,6 +44,12 @@ class ArbresGeoJsonTest {
             )
         }
     }
+
+    private fun filterGeoJsonBySpecies(json: String, sks: Set<Int>, capturedRemarquables: Set<Long>) =
+        buildArbresGeoJson(json.toByteArray(), emptySet(), capturedRemarquables, onlySks = sks)
+
+    private fun enrichGeoJsonWithDiscovery(json: String, species: Set<Int>, capturedRemarquables: Set<Long>) =
+        buildArbresGeoJson(json.toByteArray(), species, capturedRemarquables)
 
     private val corpus = collection(
         feature(1, sk = 7, lon = 2.1),
@@ -100,10 +106,15 @@ class ArbresGeoJsonTest {
 
     @Test
     fun filtre_puis_enrichi() {
-        val subset = filterGeoJsonBySpecies(corpus, setOf(7), setOf(4L))
-        val out = pins(enrichGeoJsonWithDiscovery(subset, setOf(7), setOf(4L)))
+        val out = pins(buildArbresGeoJson(corpus.toByteArray(), setOf(7), setOf(4L), onlySks = setOf(7)))
+        assertEquals(listOf(1L, 4L), out.map { it.id })
         assertEquals(listOf(1, 1), out.map { it.discovered })
         assertEquals(listOf(0, 1), out.map { it.discoveredRemarquable })
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun un_format_inattendu_leve_une_exception() {
+        enrichGeoJsonWithDiscovery(corpus.replace("\"remarquable\"", "\"rem\""), emptySet(), emptySet())
     }
 
     /** Le format réel de l'asset, pas seulement celui des exemples ci-dessus. */

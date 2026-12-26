@@ -84,7 +84,7 @@ internal fun handleMapClick(
     val pixel = map.projection.toScreenLocation(latLng)
     val touch = RectF(pixel.x - 20f, pixel.y - 20f, pixel.x + 20f, pixel.y + 20f)
 
-    val clusters = map.queryRenderedFeatures(touch, CLUSTERS_LAYER_ID)
+    val clusters = map.queryRenderedFeatures(touch, *PinLayers.entries.map { it.clustersId }.toTypedArray())
     if (clusters.isNotEmpty()) {
         camera.userMoved = true
         val zoom = zoomAfterClusterTap(map.cameraPosition.zoom, map.maxZoomLevel)
@@ -92,7 +92,7 @@ internal fun handleMapClick(
         return true
     }
 
-    val points = map.queryRenderedFeatures(touch, POINTS_LAYER_ID)
+    val points = map.queryRenderedFeatures(touch, *PinLayers.entries.map { it.pointsId }.toTypedArray())
     val id = points.firstOrNull()?.getNumberProperty("id")?.toLong()
     return if (id != null) {
         viewModel.openDetail(id)
@@ -168,6 +168,7 @@ internal fun PulseJumpEffect(host: MapHost, repo: ArbreRepository) {
             object : MapLibreMap.CancelableCallback {
                 override fun onCancel() = Unit
                 override fun onFinish() {
+                    if (!style.isFullyLoaded) return // remplacé pendant le vol
                     addOrUpdatePulseSource(style, target.latitude, target.longitude)
                     animatePulse(style)
                 }

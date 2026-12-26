@@ -2,7 +2,6 @@ package app.arbre
 
 import android.app.Application
 import android.os.SystemClock
-import android.util.Log
 import app.arbre.backup.BackupExporter
 import app.arbre.backup.BackupImporter
 import app.arbre.backup.BackupSession
@@ -23,14 +22,18 @@ import app.arbre.data.SpeciesInfoRepository
 import app.arbre.data.SpeciesPhotoRepository
 import app.arbre.data.SplashTipsRepository
 import app.arbre.hunt.HuntSession
+import app.arbre.ui.map.Corpus
+import app.arbre.ui.map.buildCorpus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.maplibre.android.MapLibre
+import java.io.DataInputStream
+import java.util.concurrent.atomic.AtomicReference
 
 private const val ARBRES_GEOJSON_ASSET = "arbres-paris.geojson"
 
@@ -97,48 +100,32 @@ class ArbresApp : Application() {
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /**
-     * Pré-chargement parallèle du GeoJSON 32 Mo, lancé dans `onCreate` en
-     * vol pendant init MapLibre + Compose + setStyle. Sort la lecture du
-     * chemin critique.
+     * Arbres de la carte préparés dès `onCreate`, en parallèle de l'init MapLibre
+     * et Compose. Consommé par la première carte principale (cf. `startMapContent`).
      */
-    val arbresGeoJsonAsync: Deferred<String> by lazy {
-        appScope.async {
-            val t0 = SystemClock.elapsedRealtime()
-            val json = assets.open(ARBRES_GEOJSON_ASSET)
-                .bufferedReader()
-                .use { it.readText() }
-            Log.i(
-                "ArbresApp",
-                "GeoJSON préchargé: ${json.length / 1_000_000} Mo en ${SystemClock.elapsedRealtime() - t0} ms"
-            )
-            json
-        }
-    }
+    internal val preloadedCorpus = AtomicReference<Deferred<Corpus>?>()
 
     /**
-     * Cache process-singleton du GeoJSON enrichi par
-     * `enrichGeoJsonWithDiscovery`. Au remount de `MapScreen` (retour Profil
-     * → Map), évite de re-payer l'enrichment (~5-15 s) et un 2e
-     * `setGeoJson` UI. Reste `null` au cold-start fresh — le rawJson nu est
-     * posé d'abord (pins visibles ASAP), le mid-session ticke ~1 s après
-     * pour le 1er enrichment.
-     *
-     * `lastEnrichmentKey` mémorise les sets captures qui ont produit
-     * `enrichedGeoJson` — sert au mid-session à skipper un re-enrich
-     * inutile au mount (les flows émettent leur état initial).
+     * L'asset brut des arbres (30 Mo). Relu à chaque appel au lieu d'être gardé en
+     * mémoire : il ne sert qu'au démarrage, à une nouvelle espèce et aux filtres.
      */
-    val enrichedGeoJson: MutableStateFlow<String?> = MutableStateFlow(null)
+    suspend fun arbresGeoJson(): ByteArray = withContext(Dispatchers.IO) { readArbresGeoJson() }
 
-    @Volatile
-    var lastEnrichmentKey: Pair<Set<Int>, Set<Long>>? = null
+    private fun readArbresGeoJson(): ByteArray = assets.open(ARBRES_GEOJSON_ASSET).use { asset ->
+        // `available()` d'un asset = sa taille restante : pas de tampon à agrandir.
+        ByteArray(asset.available()).also { DataInputStream(asset).readFully(it) }
+    }
 
     override fun onCreate() {
         super.onCreate()
         MapLibre.getInstance(this)
-        // Touche le lazy pour démarrer la lecture asset en parallèle.
-        arbresGeoJsonAsync
+        preloadedCorpus.set(appScope.async { buildCorpus(this@ArbresApp) })
         // Ouvre la base au plus tôt et hors main : après une mise à jour du
         // dataset, l'ouverture dure quelques secondes (cf. `DatasetSync`).
-        appScope.launch { database.openHelper.writableDatabase }
+        appScope.launch {
+            database.openHelper.writableDatabase
+            // Lu par l'Arboretum, le Profil et les fiches : hors main, une fois.
+            speciesInfoRepository
+        }
     }
 }

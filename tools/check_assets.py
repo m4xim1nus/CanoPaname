@@ -81,10 +81,10 @@ def check_species(features: list[dict], index: list[dict]) -> list[str]:
     unknown = {f["properties"]["sk"] for f in features} - sks.keys()
     if unknown:
         errors.append(f"sk du GeoJSON absents de species-index.json : {_some(unknown)}")
-    # `filterGeoJsonBySpecies` (Kotlin) cherche `"sk":N}}` en fin de feature.
-    misplaced = sum(1 for f in features if list(f["properties"])[-1] != "sk")
+    # `buildArbresGeoJson` (Kotlin) lit ces propriétés dans cet ordre, sans parseur JSON.
+    misplaced = sum(1 for f in features if list(f["properties"]) != ["id", "remarquable", "sk"])
     if misplaced:
-        errors.append(f"`sk` n'est pas la dernière propriété de {misplaced} arbre(s) du GeoJSON")
+        errors.append(f"{misplaced} arbre(s) du GeoJSON sans les propriétés id, remarquable, sk dans cet ordre")
     return errors
 
 

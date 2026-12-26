@@ -1,171 +1,132 @@
 package app.arbre.ui.map
 
+import kotlin.text.Charsets.US_ASCII
+
 internal const val EMPTY_GEOJSON = "{\"type\":\"FeatureCollection\",\"features\":[]}"
 
-/**
- * Pré-filtre le GeoJSON pour ne garder que les features dont `properties.sk`
- * vaut `sk`. But : éviter le `std::bad_alloc` qu'on déclenchait côté natif
- * MapLibre quand on tentait de servir 217k features non clusterisées au z11
- * (crash reproduit 2026-04-29). Filtrer en amont ramène le corpus à ~max 38k
- * (Platanus) ou bien moins pour la plupart des espèces, et permet de garder
- * le clustering sur la source filtrée — donc une carte lisible avec
- * clusters d'espèce au dezoom et pins individuels au z14+.
- *
- * Filtre additionnel : sur cette carte filtrée, on retire aussi les arbres
- * remarquables que le joueur n'a pas encore capturés. Sans cela, leur seule
- * présence (même rendue en gris) trahit leur position et rend la chasse
- * triviale. La carte principale (mode non filtré) n'utilise pas cette
- * fonction et garde donc tous les remarquables visibles (gris ou orange).
- *
- * Implémentation : la sortie de `tools/build_dataset.py` est très régulière
- * (`json.dumps(separators=(",", ":"))`, ordre des clés stable), donc on peut
- * tokeniser sur `,{"type":"Feature"` et tester le suffixe `"sk":N}}` au lieu
- * de parser/reconstruire 32 Mo de JSON via `JSONObject` (qui exploserait la
- * heap). Coût : un seul scan linéaire de la string + StringBuilder.
- */
-internal fun filterGeoJsonBySpecies(
-    json: String,
-    sks: Set<Int>,
-    capturedRemarquables: Set<Long>,
-): String {
-    if (sks.isEmpty()) return EMPTY_GEOJSON
-    val featureSeparator = ",{\"type\":\"Feature\""
-    // Pré-calcule les suffixes `"sk":N}}` pour chaque sk du set. La fiche
-    // genre passe un set polymorphe `{sk_sp.} ∪ {sks_du_genre_capturés}` ;
-    // les fiches-espèces normales passent toujours un singleton.
-    val skSuffixes = sks.map { "\"sk\":$it}}" }
-    val featuresMarker = "\"features\":["
-    val idMarker = "\"id\":"
-    val remarquableMarker = "\"remarquable\":"
-    val openIdx = json.indexOf(featuresMarker).let {
-        if (it == -1) return EMPTY_GEOJSON else it + featuresMarker.length
-    }
-    val closeIdx = json.lastIndexOf("]}")
-    if (openIdx >= closeIdx) return EMPTY_GEOJSON
-
-    val sb = StringBuilder(64 * 1024)
-    sb.append("{\"type\":\"FeatureCollection\",\"features\":[")
-    var first = true
-    var pos = openIdx
-    while (pos < closeIdx) {
-        val nextSep = json.indexOf(featureSeparator, pos + 1)
-        val end = if (nextSep == -1 || nextSep >= closeIdx) closeIdx else nextSep
-        // `endsWith` est sûr : `sk` est la DERNIÈRE clé de `properties` dans
-        // le build script (Python 3.7+ préserve l'ordre d'insertion, et le
-        // dump JSON l'utilise). Si on change l'ordre côté Python, casser ce
-        // contrat ici se traduit par une carte filtrée vide — ne pas rater.
-        val matches = skSuffixes.any { suffix ->
-            json.regionMatches(end - suffix.length, suffix, 0, suffix.length)
-        }
-        if (matches) {
-            // Skip les remarquables non encore capturés. Mêmes markers que
-            // `enrichGeoJsonWithDiscovery` ci-dessous : `id` puis `remarquable`
-            // dans l'ordre d'insertion stable.
-            val idStart = json.indexOf(idMarker, pos) + idMarker.length
-            val idEnd = json.indexOf(',', idStart)
-            val id = json.substring(idStart, idEnd).toLong()
-            val remStart = json.indexOf(remarquableMarker, idEnd) + remarquableMarker.length
-            val remarquable = json[remStart] == 't'
-            val keep = !remarquable || id in capturedRemarquables
-            if (keep) {
-                if (!first) sb.append(",")
-                sb.append(json, pos, end)
-                first = false
-            }
-        }
-        if (nextSep == -1 || nextSep >= closeIdx) break
-        pos = nextSep + 1
-    }
-    sb.append("]}")
-    return sb.toString()
-}
+private val HEADER = "{\"type\":\"FeatureCollection\",\"features\":[".toByteArray(US_ASCII)
+private val AFTER_GEOMETRY = ",\"properties\":{\"id\":".toByteArray(US_ASCII)
+private val REMARQUABLE = ",\"remarquable\":".toByteArray(US_ASCII)
+private val SK = ",\"sk\":".toByteArray(US_ASCII)
+private val REMARQUABLE_TRUE = ",\"remarquable\":true".toByteArray(US_ASCII)
+private val DISCOVERED = ",\"discovered\":1".toByteArray(US_ASCII)
+private val DISCOVERED_REMARQUABLE = ",\"discovered_remarquable\":1".toByteArray(US_ASCII)
 
 /**
- * Réécrit le GeoJSON brut en injectant deux propriétés par feature, calculées
- * d'après les sets de captures du joueur :
- *   - `discovered: 0|1` :
- *       feature `remarquable: true` → 1 ssi `id ∈ capturedRemarquables`
- *       feature `remarquable: false` → 1 ssi `sk ∈ capturedSpecies`
- *   - `discovered_remarquable: 0|1` : 1 ssi `remarquable && id ∈ capturedRemarquables`.
+ * Réécrit l'asset [raw] pour une source d'arbres, en un seul passage :
  *
- * Les deux flags sont ensuite accumulés par Supercluster via les
- * `clusterProperty` `discovered_count` et `discovered_remarquable_count`
- * (cf. `addArbresLayers`), pour colorer le cluster en 3 buckets selon la
- * progression locale + un ring orange si ≥1 remarquable y a été capturé.
+ * - **Filtre** — avec [onlySks], ne garde que ces espèces, et retire les
+ *   remarquables pas encore capturés : isolés sur une carte filtrée, même gris,
+ *   ils trahiraient leur position. `null` = corpus complet, où tous restent.
+ * - **Découverte** — pose `discovered: 1` sur les arbres débloqués (espèce
+ *   capturée, ou remarquable lui-même capturé) et `discovered_remarquable: 1`
+ *   sur les remarquables capturés. Supercluster les additionne pour colorer les
+ *   clusters (cf. `PinLayers`).
+ * - **Compacité** — `remarquable: false` et les 0 ne sont pas écrits : une
+ *   propriété absente vaut `false` ou 0. `setGeoJson` copie la chaîne sur le main
+ *   thread et MapLibre garde chaque propriété en mémoire, donc chaque octet
+ *   compte 220 000 fois.
  *
- * Pourquoi un scan linéaire string et pas un parse JSON : la sortie de
- * `tools/build_dataset.py` est très régulière (`json.dumps(separators=(",", ":"))`,
- * ordre des clés stable `id`/`remarquable`/`sk`), donc on peut tokeniser sur
- * `,{"type":"Feature"` et extraire les 3 valeurs par `indexOf` ciblé. Coût ~150–
- * 300 ms en background sur 32 Mo / 217k features ; un parse JSON complet
- * exploserait la heap. Mêmes contrats que `filterGeoJsonBySpecies`.
+ * [unlockedSks] doit inclure les `(G, sp.)` débloqués par leur genre (cf.
+ * `SpeciesIndex.effectivelyCapturedSpecies`).
  *
- * **Contrat** : la feature en entrée a la forme
- *   `{"type":"Feature","geometry":{...},"properties":{"id":X,"remarquable":bool,"sk":N}}`
- * — `sk` est la dernière clé. Si tu changes l'ordre côté Python, casser ce
- * contrat ici se traduit par des clusters tous gris (le flag `discovered`
- * mal injecté serait silencieusement ignoré par MapLibre) — ne pas rater.
+ * Travail sur les octets et pas de parseur JSON : l'arbre d'objets de 30 Mo
+ * ferait exploser la heap. **Contrat** avec `tools/build_dataset.py`
+ * (`separators=(",", ":")`, ordre des clés stable), chaque arbre s'écrit
+ *   `{"type":"Feature","geometry":{…},"properties":{"id":N,"remarquable":bool,"sk":N}}`
+ * Un écart lève une exception ; `ArbresGeoJsonTest` lit le vrai asset.
  */
-internal fun enrichGeoJsonWithDiscovery(
-    json: String,
-    capturedSpecies: Set<Int>,
+internal fun buildArbresGeoJson(
+    raw: ByteArray,
+    unlockedSks: Set<Int>,
     capturedRemarquables: Set<Long>,
+    onlySks: Set<Int>? = null,
 ): String {
-    val featureSeparator = ",{\"type\":\"Feature\""
-    val featuresMarker = "\"features\":["
-    val openIdx = json.indexOf(featuresMarker).let {
-        if (it == -1) return EMPTY_GEOJSON else it + featuresMarker.length
-    }
-    val closeIdx = json.lastIndexOf("]}")
-    if (openIdx >= closeIdx) return EMPTY_GEOJSON
-
-    // Sortie ≈ entrée + ~17 octets par feature découverte. Pré-allocation
-    // conservatrice à json.length + 1 Mo.
-    val sb = StringBuilder(json.length + 1_000_000)
-    sb.append("{\"type\":\"FeatureCollection\",\"features\":[")
+    val out = AsciiBuffer(if (onlySks == null) raw.size else 64 * 1024)
+    out.append(HEADER)
     var first = true
-    var pos = openIdx
-    val idMarker = "\"id\":"
-    val remarquableMarker = "\"remarquable\":"
-    val skMarker = "\"sk\":"
-    while (pos < closeIdx) {
-        val nextSep = json.indexOf(featureSeparator, pos + 1)
-        val end = if (nextSep == -1 || nextSep >= closeIdx) closeIdx else nextSep
-
-        val idStart = json.indexOf(idMarker, pos) + idMarker.length
-        val idEnd = json.indexOf(',', idStart)
-        val id = json.substring(idStart, idEnd).toLong()
-
-        val remStart = json.indexOf(remarquableMarker, idEnd) + remarquableMarker.length
-        val remarquable = json[remStart] == 't' // "true" vs "false"
-
-        // `sk` se termine juste avant le `}}` final de la feature. `end`
-        // pointe sur la virgule du séparateur (ou sur le `]` du `]}` final
-        // pour la dernière feature) ; dans les deux cas les 2 derniers
-        // chars de la feature sont `}}`.
-        val skStart = json.indexOf(skMarker, remStart) + skMarker.length
-        val sk = json.substring(skStart, end - 2).toInt()
+    val cursor = AsciiCursor(raw, HEADER.size)
+    while (cursor.pos < raw.size && raw[cursor.pos] == '{'.code.toByte()) {
+        val start = cursor.pos
+        cursor.skipPast('}') // fin de `geometry`, qui ne contient pas d'autre accolade
+        cursor.expect(AFTER_GEOMETRY)
+        val id = cursor.readLong()
+        val idEnd = cursor.pos
+        cursor.expect(REMARQUABLE)
+        val remarquable = cursor.readBoolean()
+        val skStart = cursor.pos
+        cursor.expect(SK)
+        val sk = cursor.readLong().toInt()
+        val skEnd = cursor.pos
+        cursor.pos += 3 // « }}, » entre deux arbres, « }}] » après le dernier
 
         val remarquableCaptured = remarquable && id in capturedRemarquables
-        val discovered = if (remarquable) {
-            if (remarquableCaptured) 1 else 0
-        } else {
-            if (sk in capturedSpecies) 1 else 0
-        }
-        val discoveredRemarquable = if (remarquableCaptured) 1 else 0
+        if (onlySks != null && (sk !in onlySks || (remarquable && !remarquableCaptured))) continue
 
-        if (!first) sb.append(",")
-        sb.append(json, pos, end - 2)
-        sb.append(",\"discovered\":")
-        sb.append(discovered)
-        sb.append(",\"discovered_remarquable\":")
-        sb.append(discoveredRemarquable)
-        sb.append("}}")
+        if (!first) out.append(',')
         first = false
-
-        if (nextSep == -1 || nextSep >= closeIdx) break
-        pos = nextSep + 1
+        out.append(raw, start, idEnd)
+        if (remarquable) out.append(REMARQUABLE_TRUE)
+        out.append(raw, skStart, skEnd)
+        if (remarquableCaptured || (!remarquable && sk in unlockedSks)) out.append(DISCOVERED)
+        if (remarquableCaptured) out.append(DISCOVERED_REMARQUABLE)
+        out.append('}')
+        out.append('}')
     }
-    sb.append("]}")
-    return sb.toString()
+    out.append(']')
+    out.append('}')
+    return out.toString()
+}
+
+private class AsciiCursor(private val bytes: ByteArray, var pos: Int) {
+
+    fun skipPast(c: Char) {
+        while (bytes[pos] != c.code.toByte()) pos++
+        pos++
+    }
+
+    fun expect(token: ByteArray) {
+        for (b in token) require(bytes[pos++] == b) { "GeoJSON inattendu à l'octet $pos" }
+    }
+
+    fun readLong(): Long {
+        val start = pos
+        var n = 0L
+        while (bytes[pos] in ZERO..NINE) n = n * 10 + (bytes[pos++] - ZERO)
+        require(pos > start) { "nombre attendu à l'octet $pos" }
+        return n
+    }
+
+    fun readBoolean(): Boolean {
+        val value = bytes[pos] == 't'.code.toByte()
+        pos += if (value) 4 else 5
+        return value
+    }
+
+    private companion object {
+        const val ZERO = '0'.code.toByte()
+        const val NINE = '9'.code.toByte()
+    }
+}
+
+private class AsciiBuffer(capacity: Int) {
+    private var bytes = ByteArray(capacity.coerceAtLeast(64))
+    private var size = 0
+
+    fun append(c: Char) {
+        ensure(1)
+        bytes[size++] = c.code.toByte()
+    }
+
+    fun append(src: ByteArray, from: Int = 0, to: Int = src.size) {
+        ensure(to - from)
+        src.copyInto(bytes, size, from, to)
+        size += to - from
+    }
+
+    private fun ensure(extra: Int) {
+        if (size + extra > bytes.size) bytes = bytes.copyOf(maxOf(bytes.size * 2, size + extra))
+    }
+
+    override fun toString() = String(bytes, 0, size, US_ASCII)
 }

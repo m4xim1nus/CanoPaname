@@ -23,8 +23,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -196,15 +196,19 @@ internal fun BoxScope.LocateFab(awaitingFix: Boolean, onClick: () -> Unit) {
     // (cf. `ui/common/FrameClock.kt`) — vivant même à échelle d'animation système 0,
     // là où `rememberInfiniteTransition` se fige. `Modifier.scale` affecte le draw,
     // pas le layout, donc la hitbox du FAB reste stable.
-    val pulseP by rememberFramePingPong(periodMs = 1_600)
-    val pulseScale = if (awaitingFix) 1f + pulseP * 0.12f else 1f
+    // Horloge composée seulement pendant l'attente : elle produit des frames sans fin.
+    val pulse = if (awaitingFix) rememberFramePingPong(periodMs = 1_600) else null
     UtilityFab(
         onClick = onClick,
         modifier = Modifier
             .align(Alignment.TopEnd)
             .windowInsetsPadding(WindowInsets.statusBars)
             .padding(16.dp)
-            .scale(pulseScale),
+            .graphicsLayer {
+                val scale = 1f + (pulse?.value ?: 0f) * 0.12f
+                scaleX = scale
+                scaleY = scale
+            },
     ) {
         Icon(Icons.Outlined.MyLocation, contentDescription = "Me localiser")
     }

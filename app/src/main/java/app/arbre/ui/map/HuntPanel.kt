@@ -317,8 +317,8 @@ fun HuntPanel(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         RadarGlyph(
-                            sweep = radar.sweep,
-                            pulse = radar.pulse,
+                            sweep = { radar.sweep },
+                            pulse = { radar.pulse },
                             blip = blip,
                             nearMode = radar.nearMode,
                             modifier = Modifier.size(76.dp),
@@ -536,12 +536,13 @@ private fun HuntDistanceLabel(distanceM: Float) {
  *
  * Rendu « bête » : `sweep` et `pulse` viennent de la boucle `withFrameNanos` de
  * [HuntPanel] (insensible à l'échelle d'animation système, contrairement aux API
- * d'animation Compose qui se figent quand elle vaut 0).
+ * d'animation Compose qui se figent quand elle vaut 0). Passés en lambdas, lus au
+ * dessin seulement : lus plus haut, ils recomposeraient le panneau à chaque frame.
  */
 @Composable
 private fun RadarGlyph(
-    sweep: Float,
-    pulse: Float,
+    sweep: () -> Float,
+    pulse: () -> Float,
     blip: RadarBlip?,
     nearMode: Boolean,
     modifier: Modifier = Modifier,
@@ -571,12 +572,12 @@ private fun RadarGlyph(
     ) {
         // Couche statique (référentiel north-up) : anneaux, centre, ping, blip.
         Canvas(modifier = Modifier.fillMaxSize()) {
-            drawRadarBase(accent, pulse, nearMode)
-            blip?.let { drawBlip(accent, it, sweep) }
+            drawRadarBase(accent, pulse(), nearMode)
+            blip?.let { drawBlip(accent, it, sweep()) }
         }
         // Couche rotative : ligne + comète + flash, au-dessus du blip.
-        Canvas(modifier = Modifier.fillMaxSize().graphicsLayer { rotationZ = sweep }) {
-            drawSweepLine(accent, pulse)
+        Canvas(modifier = Modifier.fillMaxSize().graphicsLayer { rotationZ = sweep() }) {
+            drawSweepLine(accent, pulse())
         }
     }
 }

@@ -37,8 +37,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.CanoPaname">
 
+        <!-- configChanges : Compose s'adapte seul. Recréer l'Activity jetterait la
+             carte et ses 220 000 arbres à chaque rotation ou passage au mode sombre. -->
         <activity
             android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|keyboard|keyboardHidden|navigation"
             android:exported="true"
             android:theme="@style/Theme.CanoPaname.Splash">
             <intent-filter>

@@ -1,5 +1,6 @@
 package app.arbre
 
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -22,5 +23,12 @@ class MainActivity : ComponentActivity() {
                 ArbresNavHost()
             }
         }
+    }
+
+    // L'Activity n'est pas recréée au passage en mode sombre (cf. manifest) : les
+    // icônes des barres système sont à recolorer à la main.
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        enableEdgeToEdge()
     }
 }

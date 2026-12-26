@@ -75,7 +75,7 @@ class CheckAssetsTest(unittest.TestCase):
     def test_sk_must_stay_last(self):
         self.features[0]["properties"] = {"sk": 0, "id": 1, "remarquable": False}
         self._json("arbres-paris.geojson", {"features": self.features})
-        self._assert_single_error("dernière propriété")
+        self._assert_single_error("dans cet ordre")
 
     def test_photos_both_ways(self):
         photos = self.assets / "species-photos"

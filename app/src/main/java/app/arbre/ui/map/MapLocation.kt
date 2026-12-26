@@ -22,6 +22,7 @@ import org.maplibre.android.location.engine.LocationEngineResult
 import org.maplibre.android.location.modes.CameraMode
 import org.maplibre.android.location.modes.RenderMode
 import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 
 // Owners du pipeline GPS partagé (cf. KDoc LocationProvider) : les deux modes
@@ -30,6 +31,21 @@ import org.maplibre.android.maps.Style
 internal const val LOCATION_OWNER_MAP = "map"
 internal const val LOCATION_OWNER_MAP_FILTERED = "map-filtered"
 
+/** Cadence de la carte tant qu'on ne la déplace pas. */
+private const val IDLE_MAP_FPS = 20
+
+/**
+ * Carte à pleine cadence pendant un déplacement, à [IDLE_MAP_FPS] sinon. Le halo du
+ * point GPS, le cône et chaque position reçue redessinent la carte sans fin, à la
+ * fréquence de l'écran (60 à 120 images/s). Plafonner leurs animateurs ne suffit
+ * pas : chaque mise à jour relance 300 ms de transitions MapLibre à pleine cadence.
+ */
+internal fun capIdleRendering(mapView: MapView, map: MapLibreMap) {
+    mapView.setMaximumFps(IDLE_MAP_FPS)
+    map.addOnCameraMoveStartedListener { mapView.setMaximumFps(Int.MAX_VALUE) }
+    map.addOnCameraIdleListener { mapView.setMaximumFps(IDLE_MAP_FPS) }
+}
+
 /** Point GPS de la carte et bridge des fix MapLibre vers [LocationProvider], pour un mount. */
 internal class LocationPin(private val context: Context) {
 
@@ -37,6 +53,7 @@ internal class LocationPin(private val context: Context) {
     // `attachMapLibreLocationBridge`).
     private var bridgeCleanup: (() -> Unit)? = null
 
+    @SuppressLint("MissingPermission") // vérifiée en 1re ligne
     fun enable(map: MapLibreMap, style: Style) {
         if (!LocationProvider.hasFineLocationPermission(context)) return
         val component = map.locationComponent
@@ -52,20 +69,20 @@ internal class LocationPin(private val context: Context) {
                             // juste au-dessus de la layer arbres la plus haute,
                             // quel que soit le timing d'activation (défaut =
                             // top-of-stack à l'activation, timing-dépendant).
-                            // PRÉCONDITION DURE : `CLUSTER_COUNT_LAYER_ID` doit
-                            // exister à l'appel, sinon MapLibre abort natif
+                            // PRÉCONDITION DURE : cette layer doit exister à
+                            // l'appel, sinon MapLibre abort natif
                             // (PendingJavaException → SIGABRT, pas d'exception
-                            // Kotlin catchable). Chaque appelant DOIT donc passer
-                            // un style post-`addArbresLayers` — vérifié sur les
-                            // deux modes (principal : DisposableEffect(styleRef) ;
-                            // filtré : après le addArbresLayers du scope.launch).
-                            .layerAbove(CLUSTER_COUNT_LAYER_ID)
+                            // Kotlin catchable). Garanti par `withPins`, qui la
+                            // pose avec le style lui-même.
+                            .layerAbove(PinLayers.CORPUS.countId)
                             .build()
                     )
                     .useDefaultLocationEngine(true)
                     .build()
             )
         }
+        // Avant l'activation : l'animateur du halo lit le plafond à sa création.
+        component.setMaxAnimationFps(IDLE_MAP_FPS)
         component.isLocationComponentEnabled = true
         component.cameraMode = CameraMode.NONE
         // COMPASS : MapLibre instancie son CompassEngine interne (capteurs
@@ -83,6 +100,14 @@ internal class LocationPin(private val context: Context) {
         }
     }
 
+    @SuppressLint("MissingPermission") // activé = permission déjà accordée
+    fun disable(map: MapLibreMap?) {
+        detachBridge()
+        map?.locationComponent
+            ?.takeIf { it.isLocationComponentActivated }
+            ?.isLocationComponentEnabled = false
+    }
+
     fun detachBridge() {
         bridgeCleanup?.invoke()
         bridgeCleanup = null
@@ -92,7 +117,7 @@ internal class LocationPin(private val context: Context) {
 /**
  * Attache notre `LocationProvider` au `LocationEngine` qu'a déjà instancié
  * MapLibre via `useDefaultLocationEngine(true)`. Renvoie une closure de
- * cleanup à invoquer au `onDispose` du `MapView`. Cf. `enableLocationPin`
+ * cleanup à invoquer au `onDispose` du `MapView`. Cf. [LocationPin.enable]
  * pour la cause racine que ce bridge corrige.
  */
 @android.annotation.SuppressLint("MissingPermission")
