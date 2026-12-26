@@ -101,16 +101,16 @@ data class SeriesContext(
 /**
  * Calcule la série hebdo de la métrique demandée.
  *
- * La branche [ProgressionMetric.ARBRES] exige une lambda suspendue
- * (`ArbreRepository.nombreArbresDecouverts`) — la métrique est un *snapshot
+ * La branche [ProgressionMetric.ARBRES] exige une lambda
+ * ([ArbresDecouverts.compter]) — la métrique est un *snapshot
  * cumulatif*, pas un compteur de premières captures, donc impossible à
  * dériver des seuls timestamps sans rejouer le calcul à chaque borne de
- * semaine. Les 6 autres branches sont purement en mémoire, O(captures).
+ * semaine. Tout est en mémoire.
  */
-suspend fun computeSeries(
+fun computeSeries(
     metric: ProgressionMetric,
     ctx: SeriesContext,
-    arbresDecouvertsAt: suspend (capturedSk: Set<Int>, capturedRemarquableIds: Set<Long>) -> Int =
+    arbresDecouvertsAt: (capturedSk: Set<Int>, capturedRemarquableIds: Set<Long>) -> Int =
         { _, _ -> 0 },
 ): WeeklySeries {
     val window = rollingWindow(ctx.firstMs, ctx.nowMs)
@@ -186,17 +186,13 @@ private fun bucketize(
  * Pour « Arbres déverrouillés » : on rejoue les captures dans l'ordre
  * chronologique, en construisant l'ensemble cumulatif `(capturedSk,
  * capturedRem)` à la fin de chaque semaine de la fenêtre. À chaque borne, on
- * délègue le compte à [arbresDecouvertsAt] (qui agrège côté DB le nombre
- * d'arbres ordinaires couverts par espèce + les remarquables capturés).
- * Coût : (window.size + 1) appels à la lambda — pour 16 semaines, négligeable
- * tant que `nombreArbresDecouverts` reste O(|capturedSk|) avec queries DB
- * indexées.
+ * délègue le compte à [arbresDecouvertsAt] (cf. [ArbresDecouverts]).
  */
-private suspend fun computeArbresSeries(
+private fun computeArbresSeries(
     window: List<IsoWeek>,
     currentWeek: IsoWeek,
     ctx: SeriesContext,
-    arbresDecouvertsAt: suspend (Set<Int>, Set<Long>) -> Int,
+    arbresDecouvertsAt: (Set<Int>, Set<Long>) -> Int,
 ): WeeklySeries {
     val sorted = ctx.captures.sortedBy { it.timestamp }
     val capturedSk = HashSet<Int>()

@@ -49,11 +49,11 @@ import app.arbre.data.GenreInfoRepository
 import app.arbre.data.SpeciesEntry
 import app.arbre.data.SpeciesIndex
 import app.arbre.data.SpeciesPhotoRepository
-import app.arbre.data.rememberArbreRepository
 import app.arbre.data.rememberCaptureRepository
 import app.arbre.data.rememberDatasetStats
 import app.arbre.data.rememberGenreInfoRepository
 import app.arbre.data.rememberSpeciesIndex
+import app.arbre.data.rememberSpeciesInfoRepository
 import app.arbre.data.rememberSpeciesPhotoRepository
 import app.arbre.data.resolvedFile
 import app.arbre.R
@@ -78,7 +78,7 @@ fun ArboretumScreen(
     val captureRepo = rememberCaptureRepository()
     val speciesIndex = rememberSpeciesIndex()
     val stats = rememberDatasetStats()
-    val arbreRepo = rememberArbreRepository()
+    val speciesInfoRepo = rememberSpeciesInfoRepository()
     val genreInfoRepo = rememberGenreInfoRepository()
 
     val captures by captureRepo.toutesLesCaptures().collectAsState(initial = emptyList())
@@ -162,7 +162,7 @@ fun ArboretumScreen(
                 ArboretumTab.HISTORIQUE -> DecouverteView(
                     speciesGroups = speciesGroupsIdentifiees,
                     totalEspecesIdentifiees = stats.totalEspecesIdentifiees,
-                    arbreRepo = arbreRepo,
+                    speciesInfoRepo = speciesInfoRepo,
                     onSpeciesClick = onSpeciesClick,
                 )
                 ArboretumTab.CATALOGUE -> when (catalogueSort) {
@@ -240,7 +240,7 @@ private fun CatalogueSortSelector(
 private fun DecouverteView(
     speciesGroups: List<SpeciesGroup>,
     totalEspecesIdentifiees: Int,
-    arbreRepo: app.arbre.data.ArbreRepository,
+    speciesInfoRepo: app.arbre.data.SpeciesInfoRepository,
     onSpeciesClick: (Int) -> Unit,
 ) {
     LazyColumn(
@@ -260,7 +260,7 @@ private fun DecouverteView(
             items(speciesGroups, key = { it.entry.index }) { group ->
                 SpeciesCard(
                     group = group,
-                    countParEspece = arbreRepo::compterParEspece,
+                    countInDataset = speciesInfoRepo.get(group.entry.index)?.stats?.count ?: 0,
                     onClick = { onSpeciesClick(group.entry.index) },
                 )
             }
@@ -533,16 +533,12 @@ private fun SectionHeader(label: String) {
 @Composable
 private fun SpeciesCard(
     group: SpeciesGroup,
-    countParEspece: suspend (String, String) -> Int,
+    countInDataset: Int,
     onClick: () -> Unit,
 ) {
     val ctx = LocalContext.current
     val first = group.captures.first()
     val firstChrono = group.captures.last()
-    var countInDataset by remember(group.entry) { mutableStateOf(-1) }
-    LaunchedEffect(group.entry) {
-        countInDataset = countParEspece(group.entry.genre, group.entry.espece)
-    }
 
     Card(
         modifier = Modifier

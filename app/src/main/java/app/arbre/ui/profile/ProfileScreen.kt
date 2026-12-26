@@ -41,6 +41,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -55,6 +56,7 @@ import app.arbre.backup.BackupTask
 import app.arbre.backup.defaultExportFilename
 import app.arbre.backup.message
 import app.arbre.data.Arbre
+import app.arbre.data.ArbresDecouverts
 import app.arbre.data.ArrKey
 import app.arbre.data.BadgeCatalog
 import app.arbre.data.BadgeDef
@@ -73,6 +75,7 @@ import app.arbre.data.rememberBadgeRepository
 import app.arbre.data.rememberCaptureRepository
 import app.arbre.data.rememberDatasetStats
 import app.arbre.data.rememberSpeciesIndex
+import app.arbre.data.rememberSpeciesInfoRepository
 import app.arbre.R
 import app.arbre.ui.badges.BadgeIconCircle
 import app.arbre.ui.common.EmptyState
@@ -96,6 +99,7 @@ fun ProfileScreen(
 ) {
     val captureRepo = rememberCaptureRepository()
     val arbreRepo = rememberArbreRepository()
+    val speciesInfoRepo = rememberSpeciesInfoRepository()
     val badgeRepo = rememberBadgeRepository()
     val datasetStats = rememberDatasetStats()
     val speciesIndex = rememberSpeciesIndex()
@@ -142,14 +146,10 @@ fun ProfileScreen(
     val nbIdentifiees = capturedSpecies.size - nbIndeterminees
     val nbRemarquables = capturedRemarquables.size
 
-    var arbresDecouverts by remember { mutableStateOf<Int?>(null) }
-    LaunchedEffect(capturedSpecies, capturedRemarquables) {
-        arbresDecouverts = arbreRepo.nombreArbresDecouverts(
-            capturedSpecies,
-            capturedRemarquables,
-            speciesIndex,
-        )
+    val comptesArbres by produceState<ArbresDecouverts?>(null) {
+        value = ArbresDecouverts.load(arbreRepo, speciesIndex, speciesInfoRepo)
     }
+    val arbresDecouverts = comptesArbres?.compter(capturedSpecies, capturedRemarquables)
 
     // Genres « croisés » : un genre compte dès qu'une espèce capturée en relève
     // (y compris une capture `(G, sp.)`). Dénominateur = univers `allGenres()`
@@ -260,7 +260,8 @@ fun ProfileScreen(
                             arrVisites = ProgressionState(arrVisites, totalArrVisites),
                             arrComplets = ProgressionState(arrComplets, totalArrComplets),
                         ),
-                        onMetricLongPress = { metric ->
+                        onMetricLongPress = onMetricLongPress@{ metric ->
+                            val comptes = comptesArbres ?: return@onMetricLongPress
                             // Précharge AVANT d'ouvrir le sheet — la 2e ouverture
                             // tronquerait la hauteur si le contenu était async
                             // (cf. memo `feedback_compose_sheet`).
@@ -274,7 +275,7 @@ fun ProfileScreen(
                                     speciesIndex = speciesIndex,
                                     badges = allBadges,
                                     firstCaptureTs = firstCaptureTs,
-                                    arbreRepo = arbreRepo,
+                                    comptesArbres = comptes,
                                 ),
                                 scope = coScope,
                                 onSeriesReady = { openedSeries = it },
@@ -681,7 +682,7 @@ internal data class HistoryFetchDeps(
     val speciesIndex: app.arbre.data.SpeciesIndex,
     val badges: List<BadgeState>,
     val firstCaptureTs: Long?,
-    val arbreRepo: app.arbre.data.ArbreRepository,
+    val comptesArbres: ArbresDecouverts,
 )
 
 /**
@@ -709,7 +710,7 @@ private fun launchHistoryFetch(
             metric = metric,
             ctx = ctx,
             arbresDecouvertsAt = { sk, rem ->
-                deps.arbreRepo.nombreArbresDecouverts(sk, rem, deps.speciesIndex)
+                deps.comptesArbres.compter(sk, rem)
             },
         )
         onSeriesReady(series)

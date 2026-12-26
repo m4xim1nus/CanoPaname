@@ -56,27 +56,6 @@ class ArbreRepository(private val dao: ArbreDao) {
     suspend fun arbresRemarquables(): List<Arbre> =
         withContext(Dispatchers.IO) { dao.arbresRemarquables().map(ArbreEntity::toArbre) }
 
-    suspend fun compterParEspece(genre: String, espece: String): Int =
-        withContext(Dispatchers.IO) { dao.compterParEspece(genre, espece) }
-
-    /**
-     * Cohérent avec la coloration carte : un arbre non-remarquable « se déverrouille »
-     * dès que son espèce est capturée ; un remarquable se déverrouille uniquement
-     * via sa propre capture. Pas de double-comptage.
-     */
-    suspend fun nombreArbresDecouverts(
-        capturedSk: Set<Int>,
-        capturedRemarquableIds: Set<Long>,
-        speciesIndex: SpeciesIndex,
-    ): Int = withContext(Dispatchers.IO) {
-        var count = capturedRemarquableIds.size
-        for (sk in capturedSk) {
-            val entry = speciesIndex.get(sk) ?: continue
-            count += dao.compterArbresOrdinairesParEspece(entry.genre, entry.espece)
-        }
-        count
-    }
-
     suspend fun unArbreParEspece(genre: String, espece: String): Arbre? =
         withContext(Dispatchers.IO) { dao.unArbreParEspece(genre, espece)?.toArbre() }
 
