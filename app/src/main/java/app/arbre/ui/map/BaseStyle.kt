@@ -5,23 +5,26 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.os.SystemClock
 import android.util.Log
+import androidx.compose.runtime.snapshotFlow
 import app.arbre.R
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.Style
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlin.coroutines.cancellation.CancellationException
 
 private const val TAG = "BaseStyle"
 private const val STYLE_TIMEOUT_MS = 10_000L
@@ -78,9 +81,9 @@ private suspend fun loadStyleOrFallback(
 
 /**
  * Tient un style chargé dans [slot] et y fait vivre [content] (arbres, observers).
- * Ne rend jamais la main. Sur le fond de repli, revient seul au style en ligne
- * dès qu'il redevient joignable : [content] est annulé puis relancé sur le
- * nouveau style, l'ancien n'étant plus utilisable.
+ * Ne rend jamais la main sur le fond de repli : revient seul au style en ligne dès
+ * qu'il redevient joignable. [content] est alors annulé puis relancé sur le nouveau
+ * style, l'ancien n'étant plus utilisable. Un observer en échec n'emporte pas les autres.
  */
 internal suspend fun runWithStyle(
     context: Context,
@@ -90,16 +93,21 @@ internal suspend fun runWithStyle(
     content: suspend CoroutineScope.(Style) -> Unit,
 ) {
     val url = context.getString(R.string.map_style_url)
-    var announced = false
+    val logFailure = CoroutineExceptionHandler { _, e -> Log.e(TAG, "Contenu de la carte en échec", e) }
+    var failedReturns = -1
     while (true) {
         slot.style = null
         val loaded = loadStyleOrFallback(map, url, pins) { slot.rendering.value }
         slot.style = loaded.style
-        slot.baseMapMissing = loaded.isFallback && !announced
-        announced = true
-        coroutineScope {
-            val job = launch { content(loaded.style) }
+        if (loaded.isFallback) failedReturns++
+        slot.baseMapMissing = loaded.isFallback && failedReturns == 0
+        supervisorScope {
+            val job = launch(logFailure) { supervisorScope { content(loaded.style) } }
             if (loaded.isFallback) {
+                // Jamais avant le premier rendu : l'annuler laisserait le splash levé.
+                snapshotFlow { slot.pinsRendered }.first { it }
+                // Chaque retour raté vide la carte ~10 s : on les espace.
+                if (failedReturns > 0) delay(returnDelayMs(failedReturns))
                 awaitStyleReachable(context, slot, url)
                 Log.i(TAG, "Style de nouveau joignable")
                 job.cancelAndJoin()
@@ -108,6 +116,10 @@ internal suspend fun runWithStyle(
         if (!loaded.isFallback) return
     }
 }
+
+/** 1 min après un premier retour raté, puis le double à chaque fois, 16 min au plus. */
+internal fun returnDelayMs(failedReturns: Int): Long =
+    60_000L shl (failedReturns - 1).coerceIn(0, 4)
 
 /**
  * Suspend jusqu'à ce que le style réponde vraiment. Vérifié par une requête avant
@@ -128,23 +140,35 @@ private suspend fun awaitStyleReachable(context: Context, slot: MapSlot, url: St
 
 private suspend fun awaitNetwork(context: Context) {
     val manager = context.getSystemService(ConnectivityManager::class.java) ?: return
-    callbackFlow {
-        val callback = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) {
-                trySend(Unit)
+    try {
+        callbackFlow {
+            val callback = object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    trySend(Unit)
+                }
             }
-        }
-        manager.registerDefaultNetworkCallback(callback)
-        awaitClose { manager.unregisterNetworkCallback(callback) }
-    }.first()
+            manager.registerDefaultNetworkCallback(callback)
+            awaitClose { manager.unregisterNetworkCallback(callback) }
+        }.first()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: RuntimeException) {
+        // Refus du système (trop de callbacks, bug connu d'Android 11) : on s'en
+        // passe, `isReachable` sera retenté à intervalle fixe.
+        Log.w(TAG, "Surveillance du réseau impossible", e)
+    }
 }
 
+/** Le style entier, lu assez vite pour que MapLibre tienne ensuite ses 10 s. */
 private fun isReachable(url: String): Boolean = runCatching {
+    val startedAtMs = SystemClock.elapsedRealtime()
     val connection = URL(url).openConnection() as HttpURLConnection
     connection.connectTimeout = REACHABLE_TIMEOUT_MS
     connection.readTimeout = REACHABLE_TIMEOUT_MS
     try {
-        connection.responseCode == HttpURLConnection.HTTP_OK
+        connection.responseCode == HttpURLConnection.HTTP_OK &&
+            connection.inputStream.use { it.readBytes() }.isNotEmpty() &&
+            SystemClock.elapsedRealtime() - startedAtMs < REACHABLE_TIMEOUT_MS
     } finally {
         connection.disconnect()
     }

@@ -9,6 +9,8 @@ private val AFTER_GEOMETRY = ",\"properties\":{\"id\":".toByteArray(US_ASCII)
 private val REMARQUABLE = ",\"remarquable\":".toByteArray(US_ASCII)
 private val SK = ",\"sk\":".toByteArray(US_ASCII)
 private val REMARQUABLE_TRUE = ",\"remarquable\":true".toByteArray(US_ASCII)
+private val FEATURE_END = "}}".toByteArray(US_ASCII)
+private val COLLECTION_END = "]".toByteArray(US_ASCII)
 private val DISCOVERED = ",\"discovered\":1".toByteArray(US_ASCII)
 private val DISCOVERED_REMARQUABLE = ",\"discovered_remarquable\":1".toByteArray(US_ASCII)
 
@@ -45,8 +47,10 @@ internal fun buildArbresGeoJson(
     val out = AsciiBuffer(if (onlySks == null) raw.size else 64 * 1024)
     out.append(HEADER)
     var first = true
-    val cursor = AsciiCursor(raw, HEADER.size)
-    while (cursor.pos < raw.size && raw[cursor.pos] == '{'.code.toByte()) {
+    val cursor = AsciiCursor(raw)
+    cursor.expect(HEADER)
+    var more = !cursor.accept(']')
+    while (more) {
         val start = cursor.pos
         cursor.skipPast('}') // fin de `geometry`, qui ne contient pas d'autre accolade
         cursor.expect(AFTER_GEOMETRY)
@@ -58,7 +62,9 @@ internal fun buildArbresGeoJson(
         cursor.expect(SK)
         val sk = cursor.readLong().toInt()
         val skEnd = cursor.pos
-        cursor.pos += 3 // « }}, » entre deux arbres, « }}] » après le dernier
+        cursor.expect(FEATURE_END)
+        more = cursor.accept(',')
+        if (!more) cursor.expect(COLLECTION_END)
 
         val remarquableCaptured = remarquable && id in capturedRemarquables
         if (onlySks != null && (sk !in onlySks || (remarquable && !remarquableCaptured))) continue
@@ -78,7 +84,15 @@ internal fun buildArbresGeoJson(
     return out.toString()
 }
 
-private class AsciiCursor(private val bytes: ByteArray, var pos: Int) {
+private class AsciiCursor(private val bytes: ByteArray) {
+    var pos = 0
+        private set
+
+    fun accept(c: Char): Boolean {
+        val found = bytes[pos] == c.code.toByte()
+        if (found) pos++
+        return found
+    }
 
     fun skipPast(c: Char) {
         while (bytes[pos] != c.code.toByte()) pos++

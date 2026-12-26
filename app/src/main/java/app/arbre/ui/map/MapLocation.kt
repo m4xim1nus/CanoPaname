@@ -39,6 +39,9 @@ private const val IDLE_MAP_FPS = 20
  * point GPS, le cône et chaque position reçue redessinent la carte sans fin, à la
  * fréquence de l'écran (60 à 120 images/s). Plafonner leurs animateurs ne suffit
  * pas : chaque mise à jour relance 300 ms de transitions MapLibre à pleine cadence.
+ *
+ * À appeler une fois les arbres rendus : le plafond endort le render thread, donc
+ * chaque `queryRenderedFeatures` du splash ferait attendre le main thread.
  */
 internal fun capIdleRendering(mapView: MapView, map: MapLibreMap) {
     mapView.setMaximumFps(IDLE_MAP_FPS)
@@ -53,9 +56,16 @@ internal class LocationPin(private val context: Context) {
     // `attachMapLibreLocationBridge`).
     private var bridgeCleanup: (() -> Unit)? = null
 
+    /**
+     * Carte à l'écran et app au premier plan. Faux, [enable] est sans effet : un
+     * recentrage au premier fix peut l'appeler téléphone en poche, et rallumerait un
+     * GPS que plus rien ne couperait.
+     */
+    var visible = false
+
     @SuppressLint("MissingPermission") // vérifiée en 1re ligne
     fun enable(map: MapLibreMap, style: Style) {
-        if (!LocationProvider.hasFineLocationPermission(context)) return
+        if (!visible || !LocationProvider.hasFineLocationPermission(context)) return
         val component = map.locationComponent
         if (!component.isLocationComponentActivated) {
             component.activateLocationComponent(
@@ -102,15 +112,12 @@ internal class LocationPin(private val context: Context) {
 
     @SuppressLint("MissingPermission") // activé = permission déjà accordée
     fun disable(map: MapLibreMap?) {
-        detachBridge()
+        visible = false
+        bridgeCleanup?.invoke()
+        bridgeCleanup = null
         map?.locationComponent
             ?.takeIf { it.isLocationComponentActivated }
             ?.isLocationComponentEnabled = false
-    }
-
-    fun detachBridge() {
-        bridgeCleanup?.invoke()
-        bridgeCleanup = null
     }
 }
 

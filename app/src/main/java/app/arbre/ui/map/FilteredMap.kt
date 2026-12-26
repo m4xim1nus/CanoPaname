@@ -66,7 +66,7 @@ internal fun FilteredMapEffect(
         val startedAtMs = SystemClock.elapsedRealtime()
         mapView.onCreate(null)
         fun enablePin(map: MapLibreMap?, style: Style?) {
-            if (map != null && style != null && slot.rendering.value) pin.enable(map, style)
+            if (map != null && style != null) pin.enable(map, style)
         }
         fun start() {
             if (slot.rendering.value) return
@@ -74,12 +74,13 @@ internal fun FilteredMapEffect(
             mapView.onStart()
             mapView.onResume()
             LocationProvider.acquire(ctx, LOCATION_OWNER_MAP_FILTERED)
+            pin.visible = true
             enablePin(slot.map, slot.style)
         }
         fun stop() {
             if (!slot.rendering.value) return
             slot.rendering.value = false
-            pin.detachBridge()
+            pin.disable(slot.map)
             LocationProvider.release(LOCATION_OWNER_MAP_FILTERED)
             mapView.onPause()
             mapView.onStop()
@@ -93,7 +94,6 @@ internal fun FilteredMapEffect(
             // Mêmes réglages UI que le mode normal (cf. commentaire là-bas).
             map.uiSettings.isRotateGesturesEnabled = false
             map.uiSettings.isCompassEnabled = false
-            capIdleRendering(mapView, map)
             map.cameraPosition = parisCamera(PARIS_OVERVIEW_ZOOM)
 
             scope.launch {
@@ -141,7 +141,7 @@ private suspend fun CoroutineScope.showFilteredPins(
             "sks=$filterSpecies poussés (${SystemClock.elapsedRealtime() - startedAtMs} ms, ${json.length / 1024} ko)",
         )
         // Petit plancher : tout ça prend souvent < 1 s, le voile flasherait sinon.
-        awaitArbresRendered(slot.mapView, map, 6_000)
+        awaitArbresRendered(slot, map, 6_000)
         awaitSplashFloor(startedAtMs, FILTER_SPLASH_MIN_MS)
     } catch (e: CancellationException) {
         throw e
@@ -149,5 +149,6 @@ private suspend fun CoroutineScope.showFilteredPins(
         Log.e("FilteredMap", "Échec chargement arbres", e)
     }
     // Même après un échec : ne jamais rester coincé sous le splash.
+    if (!slot.pinsRendered) capIdleRendering(slot.mapView, map)
     slot.pinsRendered = true
 }

@@ -84,7 +84,10 @@ internal fun handleMapClick(
     val pixel = map.projection.toScreenLocation(latLng)
     val touch = RectF(pixel.x - 20f, pixel.y - 20f, pixel.x + 20f, pixel.y + 20f)
 
-    val clusters = map.queryRenderedFeatures(touch, *PinLayers.entries.map { it.clustersId }.toTypedArray())
+    // Une seule requête : chacune attend le render thread.
+    val layers = PinLayers.entries.flatMap { listOf(it.clustersId, it.pointsId) }
+    val (clusters, points) = map.queryRenderedFeatures(touch, *layers.toTypedArray())
+        .partition { it.hasProperty("point_count") }
     if (clusters.isNotEmpty()) {
         camera.userMoved = true
         val zoom = zoomAfterClusterTap(map.cameraPosition.zoom, map.maxZoomLevel)
@@ -92,7 +95,6 @@ internal fun handleMapClick(
         return true
     }
 
-    val points = map.queryRenderedFeatures(touch, *PinLayers.entries.map { it.pointsId }.toTypedArray())
     val id = points.firstOrNull()?.getNumberProperty("id")?.toLong()
     return if (id != null) {
         viewModel.openDetail(id)

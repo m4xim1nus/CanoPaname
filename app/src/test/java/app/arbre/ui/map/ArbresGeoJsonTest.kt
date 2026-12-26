@@ -3,6 +3,7 @@ package app.arbre.ui.map
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -115,6 +116,20 @@ class ArbresGeoJsonTest {
     @Test(expected = IllegalArgumentException::class)
     fun un_format_inattendu_leve_une_exception() {
         enrichGeoJsonWithDiscovery(corpus.replace("\"remarquable\"", "\"rem\""), emptySet(), emptySet())
+    }
+
+    @Test
+    fun une_enveloppe_inattendue_leve_une_exception_au_lieu_de_vider_la_carte() {
+        val ecarts = listOf(
+            corpus.replaceFirst("{\"type\"", "{ \"type\""),
+            corpus.replaceFirst("}},{", "}} ,{"),
+            corpus.dropLast(2) + "}",
+        )
+        for (json in ecarts) {
+            assertThrows(IllegalArgumentException::class.java) {
+                enrichGeoJsonWithDiscovery(json, emptySet(), emptySet())
+            }
+        }
     }
 
     /** Le format réel de l'asset, pas seulement celui des exemples ci-dessus. */

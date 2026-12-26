@@ -122,10 +122,8 @@ class ArbresApp : Application() {
         preloadedCorpus.set(appScope.async { buildCorpus(this@ArbresApp) })
         // Ouvre la base au plus tôt et hors main : après une mise à jour du
         // dataset, l'ouverture dure quelques secondes (cf. `DatasetSync`).
-        appScope.launch {
-            database.openHelper.writableDatabase
-            // Lu par l'Arboretum, le Profil et les fiches : hors main, une fois.
-            speciesInfoRepository
-        }
+        appScope.launch { database.openHelper.writableDatabase }
+        // Lu dès la première composition de la carte : autant parser hors main.
+        appScope.launch { speciesInfoRepository }
     }
 }

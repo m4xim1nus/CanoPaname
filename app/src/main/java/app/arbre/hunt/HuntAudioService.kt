@@ -233,6 +233,8 @@ class HuntAudioService : Service() {
      * (ForegroundServiceDidNotStopInTimeException).
      */
     private fun ensureForeground(locationType: Boolean) {
+        // Même texte que le premier `notifyCurrent` : le système poste celle-ci de son
+        // côté, parfois après la nôtre, et un texte différent resterait affiché.
         val type = if (locationType || Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
         } else {
@@ -241,7 +243,7 @@ class HuntAudioService : Service() {
         ServiceCompat.startForeground(
             this,
             HuntNotification.NOTIFICATION_ID,
-            HuntNotification.build(this, "Démarrage…"),
+            HuntNotification.build(this, notificationText),
             type,
         )
         foregrounded = true
@@ -551,13 +553,14 @@ class HuntAudioService : Service() {
         val manager = NotificationManagerCompat.from(this)
         val shown = manager.activeNotifications.any { it.id == HuntNotification.NOTIFICATION_ID }
         if (shown && text == postedText) return
+        manager.notify(HuntNotification.NOTIFICATION_ID, HuntNotification.build(this, text))
         postedText = text
-        manager
-            .notify(HuntNotification.NOTIFICATION_ID, HuntNotification.build(this, text))
     }
 
     override fun onDestroy() {
         serviceScope.cancel()
+        // Un tick passé entre l'arrêt du service et ici l'aurait reposée, orpheline.
+        NotificationManagerCompat.from(this).cancel(HuntNotification.NOTIFICATION_ID)
         // Conditionné à l'existence de l'instance (pas à `started`) : un seul
         // point de teardown TTS, quel que soit le chemin d'arrêt.
         voice?.shutdown()

@@ -74,6 +74,7 @@ import app.arbre.data.rememberBackupSession
 import app.arbre.data.rememberBadgeRepository
 import app.arbre.data.rememberCaptureRepository
 import app.arbre.data.rememberDatasetStats
+import app.arbre.data.rememberRemarquableInfoRepository
 import app.arbre.data.rememberSpeciesIndex
 import app.arbre.data.rememberSpeciesInfoRepository
 import app.arbre.R
@@ -100,6 +101,7 @@ fun ProfileScreen(
     val captureRepo = rememberCaptureRepository()
     val arbreRepo = rememberArbreRepository()
     val speciesInfoRepo = rememberSpeciesInfoRepository()
+    val remarquableInfoRepo = rememberRemarquableInfoRepository()
     val badgeRepo = rememberBadgeRepository()
     val datasetStats = rememberDatasetStats()
     val speciesIndex = rememberSpeciesIndex()
@@ -147,7 +149,7 @@ fun ProfileScreen(
     val nbRemarquables = capturedRemarquables.size
 
     val comptesArbres by produceState<ArbresDecouverts?>(null) {
-        value = ArbresDecouverts.load(arbreRepo, speciesIndex, speciesInfoRepo)
+        value = ArbresDecouverts.load(arbreRepo, speciesIndex, speciesInfoRepo, remarquableInfoRepo)
     }
     val arbresDecouverts = comptesArbres?.compter(capturedSpecies, capturedRemarquables)
 

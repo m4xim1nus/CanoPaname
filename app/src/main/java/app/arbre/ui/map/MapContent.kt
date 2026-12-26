@@ -24,7 +24,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
-import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 
 // Durée minimale d'affichage du ColdStartSplash sur un cold-start fresh, pour
@@ -64,13 +63,15 @@ internal suspend fun awaitSplashFloor(sinceMs: Long, minMs: Long) {
 // timeout qui courrait là flipperait `pinsRendered` sur une carte jamais
 // rendue, et le remount lèverait le voile sur une carte vide.
 internal suspend fun awaitArbresRendered(
-    mapView: MapView,
+    slot: MapSlot,
     map: MapLibreMap,
     timeoutMs: Long,
     pins: PinLayers = PinLayers.CORPUS,
 ) {
+    val mapView = slot.mapView
     var visibleElapsedMs = 0L
     while (visibleElapsedMs < timeoutMs) {
+        slot.rendering.first { it }
         if (mapView.isAttachedToWindow && mapView.width > 0) {
             val screen = RectF(0f, 0f, mapView.width.toFloat(), mapView.height.toFloat())
             val rendered = map.queryRenderedFeatures(
@@ -157,9 +158,8 @@ internal fun PersistentMapEffect(
     LifecycleStartEffect(host.map, host.style, hasPreciseLocation) {
         val map = host.map
         val style = host.style
-        if (map != null && style != null && LocationProvider.hasFineLocationPermission(ctx)) {
-            pin.enable(map, style)
-        }
+        pin.visible = true
+        if (map != null && style != null) pin.enable(map, style)
         onStopOrDispose {
             pin.disable(map)
         }
@@ -190,7 +190,6 @@ internal fun startMapContent(host: MapHost, app: ArbresApp) {
         // la boussole n'a plus de raison d'être — d'où `isCompassEnabled`.
         map.uiSettings.isRotateGesturesEnabled = false
         map.uiSettings.isCompassEnabled = false
-        capIdleRendering(host.mapView, map)
         // One-shot par vie du holder : entre deux mounts, la caméra
         // persiste dans la view elle-même — rien à restaurer ici.
         map.cameraPosition = computeInitialCamera(app)
@@ -207,7 +206,7 @@ internal fun startMapContent(host: MapHost, app: ArbresApp) {
                     pushed = corpus.captured
                     logStep(app, "GeoJSON poussé (${corpus.json.length / 1_000_000} Mo)")
                     if (!host.pinsRendered) {
-                        awaitArbresRendered(host.mapView, map, 10_000)
+                        awaitArbresRendered(host, map, 10_000)
                         logStep(app, "Arbres rendus à l'écran")
                         awaitSplashFloor(startedAtMs, COLD_SPLASH_MIN_MS)
                     }
@@ -218,6 +217,7 @@ internal fun startMapContent(host: MapHost, app: ArbresApp) {
                     Log.e(TAG, "Échec chargement arbres", e)
                 }
                 // Même après un échec : ne jamais rester coincé sous le splash.
+                if (!host.pinsRendered) capIdleRendering(host.mapView, map)
                 host.pinsRendered = true
                 launch { observeCorpus(app, style, pushed) }
                 launch { observeQuickFilter(host, app, map, style) }
@@ -308,14 +308,14 @@ private suspend fun observeQuickFilter(host: MapHost, app: ArbresApp, map: MapLi
                 PinLayers.FILTER.setVisible(style, true)
                 PinLayers.FILTER.setGeoJsonAndAwait(host.mapView, style, json)
                 // Borne courte : le subset peut n'avoir aucun arbre à l'écran.
-                awaitArbresRendered(host.mapView, map, SWAP_TIMEOUT_MS, PinLayers.FILTER)
+                awaitArbresRendered(host, map, SWAP_TIMEOUT_MS, PinLayers.FILTER)
                 PinLayers.CORPUS.setVisible(style, false)
                 host.appliedQuickFilter = filter
                 Log.i(TAG, "Filtre rapide ${filter.sks} (${SystemClock.elapsedRealtime() - startedAtMs} ms)")
             } else if (subsetShown) {
                 PinLayers.CORPUS.setVisible(style, true)
                 host.appliedQuickFilter = null
-                awaitArbresRendered(host.mapView, map, SWAP_TIMEOUT_MS, PinLayers.CORPUS)
+                awaitArbresRendered(host, map, SWAP_TIMEOUT_MS, PinLayers.CORPUS)
                 Log.i(TAG, "Filtre rapide retiré (${SystemClock.elapsedRealtime() - startedAtMs} ms)")
                 PinLayers.FILTER.setVisible(style, false)
                 PinLayers.FILTER.setGeoJson(style, EMPTY_GEOJSON)
