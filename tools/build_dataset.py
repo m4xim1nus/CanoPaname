@@ -3572,6 +3572,65 @@ def load_pre_build_state(
     return sk_set, wp_present_by_sk
 
 
+def load_pre_build_counts(species_info_path: Path) -> dict[int, int]:
+    """`{sk: nombre d'arbres}` du build précédent, depuis `species-info.json`.
+
+    À lire AVANT que `write_species_info` ne réécrase le fichier. Absent ou
+    illisible → vide (premier build : rien à comparer).
+    """
+    try:
+        info = json.loads(species_info_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return {e["i"]: e.get("stats", {}).get("count", 0) for e in info}
+
+
+def warn_emptied_species(
+    species_index: dict[tuple[str, str], int],
+    pre_count_by_sk: dict[int, int],
+    count_by_sk: dict[int, int],
+) -> list[int]:
+    """Signale les espèces qui avaient des arbres au build précédent et n'en ont
+    plus aucun. Retourne leurs `sk`, de la plus fournie à la moins fournie.
+
+    Un abattage explique la perte d'un arbre isolé ; au-delà, c'est en général
+    la Ville qui a renommé le taxon (`x Cupressocyparis` → `x Hesperotropsis`),
+    et les captures existantes pointent alors sur une espèce vide. Les espèces
+    apparues dans ce build qui partagent le genre ou l'épithète sont proposées
+    comme candidates à l'alias. Une espèce déjà redirigée par `SPECIES_FIXUPS`
+    est vide à dessein : elle n'est pas signalée.
+    """
+    pair_by_sk = {sk: pair for pair, sk in species_index.items()}
+    emptied = sorted(
+        (sk for sk, c in pre_count_by_sk.items()
+         if c > 0 and count_by_sk.get(sk, 0) == 0
+         and sk in pair_by_sk and pair_by_sk[sk] not in SPECIES_FIXUPS),
+        key=lambda sk: (-pre_count_by_sk[sk], sk),
+    )
+    if not emptied:
+        return []
+    appeared = [
+        sk for sk, c in count_by_sk.items()
+        if c > 0 and pre_count_by_sk.get(sk, 0) == 0
+    ]
+    print(
+        f"[warn] {len(emptied)} espèce(s) tombée(s) à 0 arbre depuis le build "
+        f"précédent. Taxon renommé par la Ville → alias dans `SPECIES_FIXUPS` :"
+    )
+    for sk in emptied:
+        genre, espece = pair_by_sk[sk]
+        candidates = [
+            f"{g} {e} ({count_by_sk[other]})"
+            for other in appeared
+            for g, e in [pair_by_sk[other]]
+            if g == genre or (e == espece and not is_unknown_species(g, e))
+        ]
+        hint = f" → peut-être {', '.join(candidates)}" if candidates else ""
+        print(f"         - {genre} {espece} (sk {sk}, "
+              f"{pre_count_by_sk[sk]} avant){hint}")
+    return emptied
+
+
 def verify_species_invariants(
     pre_sk_set: frozenset[int],
     pre_wp_present_by_sk: dict[int, bool],
@@ -3844,6 +3903,7 @@ def build(csv_path: Path, db_path: Path, geojson_path: Path) -> None:
     version_sortante = f"avant le build du {time.strftime('%Y-%m-%d %H:%M')}"
     archiver_classement(
         lire_classement(ASSETS_DIR), version_sortante, OUT_CLASSEMENTS_PASSES)
+    pre_count_by_sk = load_pre_build_counts(OUT_SPECIES_INFO)
 
     if db_path.exists():
         db_path.unlink()
@@ -4159,6 +4219,8 @@ def build(csv_path: Path, db_path: Path, geojson_path: Path) -> None:
         construit_high_count=construit_high_count,
         genre_info=genre_info,
     )
+
+    warn_emptied_species(species_index, pre_count_by_sk, count_by_sk)
 
     remarquables_records = fetch_remarquables()
     write_remarquables_info(remarquables_records, ids_in_csv=seen_ids)

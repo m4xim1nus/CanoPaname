@@ -2465,6 +2465,39 @@ class OverRepresentedArrsTest(unittest.TestCase):
         self.assertEqual(build_dataset._over_represented_arrs({"1er": 9}, {"1er": 9}, 0, 0), [])
 
 
+class EmptiedSpeciesTest(unittest.TestCase):
+    INDEX = {
+        ("x Cupressocyparis", "leylandii"): 0, ("x Hesperotropsis", "leylandii"): 1,
+        ("Acer", "rubrum"): 2, ("Robinia", "ornus"): 3,
+    }
+
+    def _warn(self, pre, now):
+        with mock.patch.object(build_dataset, "SPECIES_FIXUPS",
+                               {("Robinia", "ornus"): ("Fraxinus", "ornus")}), \
+                mock.patch("builtins.print") as printed:
+            emptied = build_dataset.warn_emptied_species(self.INDEX, pre, now)
+        return emptied, "\n".join(str(c.args[0]) for c in printed.call_args_list)
+
+    def test_rename_is_reported_with_a_candidate(self):
+        emptied, out = self._warn({0: 40, 2: 5}, {1: 41, 2: 5})
+        self.assertEqual(emptied, [0])
+        self.assertIn("x Cupressocyparis leylandii (sk 0, 40 avant)", out)
+        self.assertIn("peut-être x Hesperotropsis leylandii (41)", out)
+
+    def test_silent_when_nothing_was_lost(self):
+        # Déjà vide avant (0), ou vidée exprès par un fixup (3).
+        emptied, out = self._warn({0: 0, 2: 5, 3: 2}, {2: 4})
+        self.assertEqual(emptied, [])
+        self.assertEqual(out, "")
+
+    def test_counts_come_from_the_previous_species_info(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "species-info.json"
+            self.assertEqual(build_dataset.load_pre_build_counts(path), {})
+            path.write_text('[{"i": 7, "stats": {"count": 12}}]', encoding="utf-8")
+            self.assertEqual(build_dataset.load_pre_build_counts(path), {7: 12})
+
+
 
 
 class RefreshDecembre2026Test(unittest.TestCase):
