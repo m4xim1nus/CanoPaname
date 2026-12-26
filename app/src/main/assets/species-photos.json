@@ -16,6 +16,34 @@
       },
       "cc-by": {
         "name": "CC BY",
+        "url": "https://creativecommons.org/share-your-work/cclicenses/"
+      },
+      "cc-by-1.0": {
+        "name": "CC BY 1.0",
+        "url": "https://creativecommons.org/licenses/by/1.0/"
+      },
+      "cc-by-2.0": {
+        "name": "CC BY 2.0",
+        "url": "https://creativecommons.org/licenses/by/2.0/"
+      },
+      "cc-by-2.5": {
+        "name": "CC BY 2.5",
+        "url": "https://creativecommons.org/licenses/by/2.5/"
+      },
+      "cc-by-3.0": {
+        "name": "CC BY 3.0",
+        "url": "https://creativecommons.org/licenses/by/3.0/"
+      },
+      "cc-by-3.0-au": {
+        "name": "CC BY 3.0 AU",
+        "url": "https://creativecommons.org/licenses/by/3.0/au/"
+      },
+      "cc-by-3.0-us": {
+        "name": "CC BY 3.0 US",
+        "url": "https://creativecommons.org/licenses/by/3.0/us/"
+      },
+      "cc-by-4.0": {
+        "name": "CC BY 4.0",
         "url": "https://creativecommons.org/licenses/by/4.0/"
       }
     },
@@ -294,7 +322,7 @@
         "f": "14-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-3.0",
         "by": "Udo Schröter",
         "u": "https://commons.wikimedia.org/wiki/File:Busch_Jakobsberg.jpg"
       }
@@ -1852,7 +1880,7 @@
         "f": "109-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.5",
         "by": "No machine-readable author provided. MPF assumed (based on copyright claims).",
         "u": "https://commons.wikimedia.org/wiki/File:Buxus_sempervirens.jpg"
       }
@@ -2108,7 +2136,7 @@
         "f": "127-0.webp",
         "r": "p",
         "src": "inaturalist",
-        "lic": "cc-by",
+        "lic": "cc-by-4.0",
         "by": "(c) Larry D. Moore, some rights reserved (CC BY)",
         "u": "https://www.inaturalist.org/photos/407909479"
       }
@@ -2416,7 +2444,7 @@
         "f": "148-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.5",
         "by": "No machine-readable author provided. MPF assumed (based on copyright claims).",
         "u": "https://commons.wikimedia.org/wiki/File:Ligustrum_ovalifolium.jpg"
       }
@@ -2436,7 +2464,7 @@
         "f": "151-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.5",
         "by": "No machine-readable author provided. TeunSpaans assumed (based on copyright claims).",
         "u": "https://commons.wikimedia.org/wiki/File:Betula_maximowicziana_01-10-2005_12.43.20.JPG"
       }
@@ -3096,7 +3124,7 @@
         "f": "208-0.webp",
         "r": "p",
         "src": "inaturalist",
-        "lic": "cc-by",
+        "lic": "cc-by-2.0",
         "by": "(c) Robin Abraham, some rights reserved (CC BY)",
         "u": "https://www.inaturalist.org/photos/8553356"
       }
@@ -3106,7 +3134,7 @@
         "f": "209-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.0",
         "by": "Original: Raita Futo from Tokyo, Japan; this edit: User:MPF",
         "u": "https://commons.wikimedia.org/wiki/File:Chamaecyparis_pisifera_near_Mount_Buk%C5%8D,_Saitama,_Japan_(49576718803).jpg"
       }
@@ -3116,7 +3144,7 @@
         "f": "213-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.0",
         "by": "Jay Sturner from USA",
         "u": "https://commons.wikimedia.org/wiki/File:Rim_Rock_Trail_-_Scarlet_Oak_(Quercus_coccinea)_-_Flickr_-_Jay_Sturner_(2).jpg"
       }
@@ -3126,7 +3154,7 @@
         "f": "214-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.0",
         "by": "Robert Linsdell from St. Andrews, Canada",
         "u": "https://commons.wikimedia.org/wiki/File:Grand_Beach_Provincial_Park,_Manitoba_(481751)_(9448100060).jpg"
       }
@@ -3242,7 +3270,7 @@
         "f": "225-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.0",
         "by": "abdallahh from Montréal, Canada",
         "u": "https://commons.wikimedia.org/wiki/File:Thuja_plicata_Vancouver.jpg"
       }
@@ -3308,7 +3336,7 @@
         "f": "231-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.0",
         "by": "yeowatzup at Flickr",
         "u": "https://commons.wikimedia.org/wiki/File:Platycladus_orientalis_Simatai.jpg"
       }
@@ -3376,7 +3404,7 @@
         "f": "241-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.0",
         "by": "Donald Hobern from Copenhagen, Denmark",
         "u": "https://commons.wikimedia.org/wiki/File:Acacia_dealbata_(37540484220).jpg"
       }
@@ -3644,7 +3672,7 @@
         "f": "258-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-1.0",
         "by": "The original uploader was Geographer at English Wikipedia .",
         "u": "https://commons.wikimedia.org/wiki/File:Incensecedar_sanjacintomts.JPG"
       }
@@ -3730,7 +3758,7 @@
         "f": "272-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-3.0",
         "by": "Jean-Pol GRANDMONT",
         "u": "https://commons.wikimedia.org/wiki/File:Malus_toringoides_JPG1fr.jpg"
       }
@@ -3806,7 +3834,7 @@
         "f": "281-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.0",
         "by": "Nicholas A. Tonelli from Northeast Pennsylvania, USA",
         "u": "https://commons.wikimedia.org/wiki/File:Louise_W._Moore_County_Park_(Revisited)_(5)_(8666437563).jpg"
       }
@@ -4046,7 +4074,7 @@
         "f": "314-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.5",
         "by": "Mark Wagner",
         "u": "https://commons.wikimedia.org/wiki/File:Catalpa_speciosa_20060624.jpg"
       }
@@ -4066,7 +4094,7 @@
         "f": "317-0.webp",
         "r": "p",
         "src": "inaturalist",
-        "lic": "cc-by",
+        "lic": "cc-by-2.0",
         "by": "(c) S. Rae, some rights reserved (CC BY)",
         "u": "https://www.inaturalist.org/photos/10838354"
       }
@@ -4076,7 +4104,7 @@
         "f": "319-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.0",
         "by": "Allagash Brewing",
         "u": "https://commons.wikimedia.org/wiki/File:Peaches_at_Applecrest_Farm_Orchards_-_20108462909.jpg"
       }
@@ -4150,7 +4178,7 @@
         "f": "326-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-3.0",
         "by": "Σ64",
         "u": "https://commons.wikimedia.org/wiki/File:Chamaecyparis_obtusa_01.jpg"
       }
@@ -4160,7 +4188,7 @@
         "f": "327-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.0",
         "by": "Picea_breweriana_Canyon_Creek_Lakes_1.jpg : Tom Hilton derivative work: MPF",
         "u": "https://commons.wikimedia.org/wiki/File:Picea_breweriana_Canyon_Creek_Lakes_2.jpg"
       }
@@ -4180,7 +4208,7 @@
         "f": "332-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.5",
         "by": "Ulf Eliasson",
         "u": "https://commons.wikimedia.org/wiki/File:Cladrastis_kentukea_1b_UME.jpg"
       }
@@ -4190,7 +4218,7 @@
         "f": "333-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.5",
         "by": "Taken by Fanghong",
         "u": "https://commons.wikimedia.org/wiki/File:LoniceraMaackiiFlowers3.jpg"
       }
@@ -4286,7 +4314,7 @@
         "f": "348-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.0",
         "by": "David Short",
         "u": "https://commons.wikimedia.org/wiki/File:Sorbus_meliosmifolia.jpg"
       }
@@ -4296,7 +4324,7 @@
         "f": "349-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.0",
         "by": "Silversyrpher (very busy at the moment) from Scotland, UK",
         "u": "https://commons.wikimedia.org/wiki/File:Abies_bracteata_03_Bottcher%27s_Gap.jpg"
       }
@@ -4306,7 +4334,7 @@
         "f": "350-0.webp",
         "r": "p",
         "src": "inaturalist",
-        "lic": "cc-by",
+        "lic": "cc-by-3.0",
         "by": "(c) James H. Miller, USDA Forest Service, Bugwood.org, some rights reserved (CC BY)",
         "u": "https://www.inaturalist.org/photos/79702703"
       }
@@ -4326,7 +4354,7 @@
         "f": "354-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.0",
         "by": "Jason Hollinger",
         "u": "https://commons.wikimedia.org/wiki/File:Stiped_Maple_(4750636617).jpg"
       }
@@ -4346,7 +4374,7 @@
         "f": "357-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-3.0",
         "by": "Bruce Marlin",
         "u": "https://commons.wikimedia.org/wiki/File:Carpinus_japonica.jpg"
       }
@@ -4408,7 +4436,7 @@
         "f": "365-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.5",
         "by": "No machine-readable author provided. Koba-chan assumed (based on copyright claims).",
         "u": "https://commons.wikimedia.org/wiki/File:Benthamidia_florida_berry.jpg"
       }
@@ -4444,7 +4472,7 @@
         "f": "371-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.5",
         "by": "No machine-readable author provided. Koba-chan assumed (based on copyright claims).",
         "u": "https://commons.wikimedia.org/wiki/File:Lithocarpus_edulis_Nakai_leaf_acorn.jpg"
       }
@@ -4454,7 +4482,7 @@
         "f": "373-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-3.0",
         "by": "A. Barra",
         "u": "https://commons.wikimedia.org/wiki/File:Buxus_balearica.jpg"
       }
@@ -4484,7 +4512,7 @@
         "f": "379-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-3.0",
         "by": "Geographer ( talk )",
         "u": "https://commons.wikimedia.org/wiki/File:Celtis_sinensis%3DChinese_Hackberry.jpg"
       }
@@ -4544,7 +4572,7 @@
         "f": "396-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-3.0",
         "by": "Jean-Pol GRANDMONT",
         "u": "https://commons.wikimedia.org/wiki/File:Aesculus_x_mutabilis_%27Induta%27_JPG1FeFr.jpg"
       }
@@ -4604,7 +4632,7 @@
         "f": "409-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-3.0-us",
         "by": "Dave Powell, USDA Forest Service",
         "u": "https://commons.wikimedia.org/wiki/File:Pseudotsuga_glauca_treeUSDA.jpg"
       }
@@ -4660,7 +4688,7 @@
         "f": "416-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.0",
         "by": "Pato Novoa",
         "u": "https://commons.wikimedia.org/wiki/File:Luma_chequen.jpg"
       }
@@ -4746,7 +4774,7 @@
         "f": "426-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-3.0",
         "by": "Bruce Marlin",
         "u": "https://commons.wikimedia.org/wiki/File:Phellodendron_amurense_Morton.jpg"
       }
@@ -4776,7 +4804,7 @@
         "f": "429-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-3.0",
         "by": "Σ64",
         "u": "https://commons.wikimedia.org/wiki/File:Carpinus_cordata_02.jpg"
       }
@@ -4842,7 +4870,7 @@
         "f": "442-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.0",
         "by": "Lukas on Flickr",
         "u": "https://commons.wikimedia.org/wiki/File:Picea_schrenkiana_forest.jpg"
       }
@@ -4878,7 +4906,7 @@
         "f": "444-0.webp",
         "r": "p",
         "src": "inaturalist",
-        "lic": "cc-by",
+        "lic": "cc-by-4.0",
         "by": "(c) Σ64, some rights reserved (CC BY)",
         "u": "https://www.inaturalist.org/photos/69066485"
       }
@@ -5014,7 +5042,7 @@
         "f": "468-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-3.0",
         "by": "Dcrjsr",
         "u": "https://commons.wikimedia.org/wiki/File:Painted_buckeye_Aesculus_sylvatica_flowers_leaves.jpg"
       }
@@ -5044,7 +5072,7 @@
         "f": "477-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-3.0",
         "by": "Farm",
         "u": "https://commons.wikimedia.org/wiki/File:Torreya_grandis.jpg"
       }
@@ -5074,7 +5102,7 @@
         "f": "481-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-4.0",
         "by": "dylanshaw",
         "u": "https://commons.wikimedia.org/wiki/File:Aesculus_parviflora,_Coosa_WMA,_Alabama_1.jpg"
       }
@@ -5084,7 +5112,7 @@
         "f": "490-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-3.0",
         "by": "Elie plus",
         "u": "https://commons.wikimedia.org/wiki/File:Abies_cilicica.JPG"
       }
@@ -5144,7 +5172,7 @@
         "f": "500-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.0",
         "by": "j. lindsay",
         "u": "https://commons.wikimedia.org/wiki/File:Korean_Beech_Bonsai_Tree.jpg"
       }
@@ -5200,7 +5228,7 @@
         "f": "508-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-3.0",
         "by": "Bruce Marlin",
         "u": "https://commons.wikimedia.org/wiki/File:Magnolia_acuminata.jpg"
       }
@@ -5240,7 +5268,7 @@
         "f": "517-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.5",
         "by": "Jean-Pol GRANDMONT",
         "u": "https://commons.wikimedia.org/wiki/File:Juglans_mandshurica_Walnut_JPG.jpg"
       }
@@ -5366,7 +5394,7 @@
         "f": "543-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-3.0",
         "by": "Jean-Pol GRANDMONT",
         "u": "https://commons.wikimedia.org/wiki/File:Pterocarya_%C3%97rehderiana_JPG1.jpg"
       }
@@ -5442,7 +5470,7 @@
         "f": "553-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-3.0",
         "by": "A. Barra",
         "u": "https://commons.wikimedia.org/wiki/File:Cotoneaster_franchetii_2.jpg"
       }
@@ -5512,7 +5540,7 @@
         "f": "563-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-3.0",
         "by": "Zigalga.jpg : Pesotsky derivative work: MPF",
         "u": "https://commons.wikimedia.org/wiki/File:Picea_obovata_Zigalga.jpg"
       }
@@ -5542,7 +5570,7 @@
         "f": "571-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-4.0",
         "by": "mikepirie",
         "u": "https://commons.wikimedia.org/wiki/File:Picea_omorika,_Zaovine,_Serbia_1.jpg"
       }
@@ -5562,7 +5590,7 @@
         "f": "577-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.0",
         "by": "Scott Zona",
         "u": "https://commons.wikimedia.org/wiki/File:Crataegus_viridis_%27Winter_King%27.jpg"
       }
@@ -5572,7 +5600,7 @@
         "f": "578-0.webp",
         "r": "p",
         "src": "inaturalist",
-        "lic": "cc-by",
+        "lic": "cc-by-4.0",
         "by": "(c) Robert Flogaus-Faust, some rights reserved (CC BY)",
         "u": "https://www.inaturalist.org/photos/341888418"
       }
@@ -5602,7 +5630,7 @@
         "f": "584-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.5",
         "by": "No machine-readable author provided. MPF assumed (based on copyright claims).",
         "u": "https://commons.wikimedia.org/wiki/File:Acer_saccharum_foliage.jpg"
       }
@@ -5642,7 +5670,7 @@
         "f": "594-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.5",
         "by": "The original uploader was Geographer at English Wikipedia .",
         "u": "https://commons.wikimedia.org/wiki/File:Culter_pine_cone.jpg"
       }
@@ -5680,7 +5708,7 @@
         "f": "607-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-3.0",
         "by": "Jean-Pol GRANDMONT",
         "u": "https://commons.wikimedia.org/wiki/File:Corylus_chinensis_JPG1c.jpg"
       }
@@ -5730,7 +5758,7 @@
         "f": "615-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-3.0-us",
         "by": "Paul Bolstad, University of Minnesota",
         "u": "https://commons.wikimedia.org/wiki/File:Nyssa_aquatica_tree.jpg"
       }
@@ -5790,7 +5818,7 @@
         "f": "624-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-3.0-au",
         "by": "Ian McMaster",
         "u": "https://commons.wikimedia.org/wiki/File:Subsp._niphophila.jpg"
       }
@@ -5830,7 +5858,7 @@
         "f": "629-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-3.0",
         "by": "Bruce Marlin",
         "u": "https://commons.wikimedia.org/wiki/File:Malus_prunifolia.JPG"
       }
@@ -5900,7 +5928,7 @@
         "f": "646-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.5",
         "by": "Melburnian",
         "u": "https://commons.wikimedia.org/wiki/File:Cupressus_funebris_02.jpg"
       }
@@ -5966,7 +5994,7 @@
         "f": "662-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.5",
         "by": "No machine-readable author provided. TeunSpaans assumed (based on copyright claims).",
         "u": "https://commons.wikimedia.org/wiki/File:Betula_lenta_subsps_lenta_01-10-2005_14.53.56.JPG"
       }
@@ -5986,7 +6014,7 @@
         "f": "669-0.webp",
         "r": "p",
         "src": "inaturalist",
-        "lic": "cc-by",
+        "lic": "cc-by-2.0",
         "by": "(c) Superior National Forest, some rights reserved (CC BY)",
         "u": "https://www.inaturalist.org/photos/188262344"
       }
@@ -5996,7 +6024,7 @@
         "f": "670-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-3.0",
         "by": "Jean-Pol GRANDMONT",
         "u": "https://commons.wikimedia.org/wiki/File:Tilia_oliveri_JPG1Fe.jpg"
       }
@@ -6036,7 +6064,7 @@
         "f": "679-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-4.0",
         "by": "belvedere04",
         "u": "https://commons.wikimedia.org/wiki/File:Japanese_White_Pine_(Pinus_parviflora),_Shigeno,_Tomi,_Nagano_Prefecture,_Japan_1.jpg"
       }
@@ -6106,7 +6134,7 @@
         "f": "699-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-3.0",
         "by": "A. Barra",
         "u": "https://commons.wikimedia.org/wiki/File:Caragana_arborescens.jpg"
       }
@@ -6116,7 +6144,7 @@
         "f": "700-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.5",
         "by": "Wikimedia Commons",
         "u": "https://commons.wikimedia.org/wiki/File:Populus_trichocarpa_05897.JPG"
       }
@@ -6174,7 +6202,7 @@
         "f": "707-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.5",
         "by": "אבישי טייכר",
         "u": "https://commons.wikimedia.org/wiki/File:PikiWiki_Israel_5534_koelreuteria_bippnata.jpg"
       }
@@ -6214,7 +6242,7 @@
         "f": "715-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.5",
         "by": "Walter Siegmund",
         "u": "https://commons.wikimedia.org/wiki/File:Abies_lasiocarpa_26008.JPG"
       }
@@ -6224,7 +6252,7 @@
         "f": "721-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-3.0",
         "by": "Degueulasse",
         "u": "https://commons.wikimedia.org/wiki/File:Weeping_cherry_tree_in_Daianji_elementary_school_02.jpg"
       }
@@ -6264,7 +6292,7 @@
         "f": "726-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.5",
         "by": "663highland",
         "u": "https://commons.wikimedia.org/wiki/File:Dojoji_Gobo_Wakayama05n4272.jpg"
       }
@@ -6284,7 +6312,7 @@
         "f": "728-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-3.0",
         "by": "Jean-Pol GRANDMONT",
         "u": "https://commons.wikimedia.org/wiki/File:Sorbus_vilmorinii_JPG1a.jpg"
       }
@@ -6324,7 +6352,7 @@
         "f": "735-0.webp",
         "r": "p",
         "src": "inaturalist",
-        "lic": "cc-by",
+        "lic": "cc-by-3.0",
         "by": "(c) Σ64, some rights reserved (CC BY)",
         "u": "https://www.inaturalist.org/photos/11757322"
       }
@@ -6384,7 +6412,7 @@
         "f": "746-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-4.0",
         "by": "karimhaddad",
         "u": "https://commons.wikimedia.org/wiki/File:Abies_numidica,_Jebel_Babor,_S%C3%A9tif,_Algeria_1.jpg"
       }
@@ -6454,7 +6482,7 @@
         "f": "755-0.webp",
         "r": "p",
         "src": "inaturalist",
-        "lic": "cc-by",
+        "lic": "cc-by-2.0",
         "by": "(c) rduta on Flickr, some rights reserved (CC BY)",
         "u": "https://www.inaturalist.org/photos/8733185"
       }
@@ -6540,7 +6568,7 @@
         "f": "770-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-3.0",
         "by": "A. Barra",
         "u": "https://commons.wikimedia.org/wiki/File:Celtis_bungeana.JPG"
       }
@@ -6580,7 +6608,7 @@
         "f": "777-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-3.0",
         "by": "Themodoccypress",
         "u": "https://commons.wikimedia.org/wiki/File:Cupressus_bakeri_foliage_and_cones1.JPG"
       }
@@ -6610,7 +6638,7 @@
         "f": "788-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-3.0",
         "by": "pakku",
         "u": "https://commons.wikimedia.org/wiki/File:%E8%94%B5%E7%8E%8B%E3%81%AE%E5%BD%A9_Acer_sieboldianum,_Kamihozawa,_Yamagata,_Japan.jpg"
       }
@@ -6640,7 +6668,7 @@
         "f": "792-0.webp",
         "r": "p",
         "src": "inaturalist",
-        "lic": "cc-by",
+        "lic": "cc-by-2.0",
         "by": "(c) Col Ford and Natasha de Vere, some rights reserved (CC BY)",
         "u": "https://www.inaturalist.org/photos/38026423"
       }
@@ -6670,7 +6698,7 @@
         "f": "798-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-3.0",
         "by": "Marcus334",
         "u": "https://commons.wikimedia.org/wiki/File:Rhododendron_arboreum_subsp._nilagiricum_(1).jpg"
       }
@@ -6720,7 +6748,7 @@
         "f": "807-0.webp",
         "r": "p",
         "src": "inaturalist",
-        "lic": "cc-by",
+        "lic": "cc-by-2.0",
         "by": "(c) Bruce Kirchoff, some rights reserved (CC BY)",
         "u": "https://www.inaturalist.org/photos/13988560"
       }
@@ -6730,7 +6758,7 @@
         "f": "808-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.0",
         "by": "Dick Culbert from Gibsons, B.C., Canada",
         "u": "https://commons.wikimedia.org/wiki/File:Nothofagus_obliqua_(8645995778).jpg"
       }
@@ -6740,7 +6768,7 @@
         "f": "809-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-3.0",
         "by": "A. Barra",
         "u": "https://commons.wikimedia.org/wiki/File:Pittosporum_heterophyllum.jpg"
       }
@@ -6750,7 +6778,7 @@
         "f": "810-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.5",
         "by": "Walter Siegmund",
         "u": "https://commons.wikimedia.org/wiki/File:Alnus_rubra_0020.JPG"
       }
@@ -6810,7 +6838,7 @@
         "f": "825-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-4.0",
         "by": "Alexander Dubynin",
         "u": "https://commons.wikimedia.org/wiki/File:Betula_tianschanica_246519625.jpg"
       }
@@ -6820,7 +6848,7 @@
         "f": "831-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-1.0",
         "by": "Wikimedia Commons",
         "u": "https://commons.wikimedia.org/wiki/File:Pinus_syluestriformis_(Takenouchi)T.Wang_ex_Cheng.JPG"
       }
@@ -6840,7 +6868,7 @@
         "f": "837-0.webp",
         "r": "p",
         "src": "inaturalist",
-        "lic": "cc-by",
+        "lic": "cc-by-2.0",
         "by": "(c) Shang Ning, some rights reserved (CC BY)",
         "u": "https://www.inaturalist.org/photos/8464390"
       }
@@ -6880,7 +6908,7 @@
         "f": "847-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.0",
         "by": "bobistraveling on Flickr",
         "u": "https://commons.wikimedia.org/wiki/File:Pinus_rigida_cone_Linville.jpg"
       }
@@ -6900,7 +6928,7 @@
         "f": "849-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.5",
         "by": "Photographed and uploaded by :en:Geographer ( talk | contribs )",
         "u": "https://commons.wikimedia.org/wiki/File:Leaves_of_California_Scrub_Oak.JPG"
       }
@@ -6910,7 +6938,7 @@
         "f": "851-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-3.0",
         "by": "Bruce Marlin",
         "u": "https://commons.wikimedia.org/wiki/File:Juglans_major_Morton.jpg"
       }
@@ -6946,7 +6974,7 @@
         "f": "854-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.0",
         "by": "Jason Hollinger",
         "u": "https://commons.wikimedia.org/wiki/File:Taxus_brevifolia_Blue_Mts_WA.jpg"
       }
@@ -7044,7 +7072,7 @@
         "f": "873-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-2.5",
         "by": "No machine-readable author provided. TeunSpaans assumed (based on copyright claims).",
         "u": "https://commons.wikimedia.org/wiki/File:Betula_medwediewii_01-10-2005_14.59.02.JPG"
       }
@@ -7154,7 +7182,7 @@
         "f": "896-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-3.0",
         "by": "איתן פרמן",
         "u": "https://commons.wikimedia.org/wiki/File:Styrax_officinalis.jpg"
       }
@@ -7164,7 +7192,7 @@
         "f": "897-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-3.0",
         "by": "KENPEI",
         "u": "https://commons.wikimedia.org/wiki/File:Lindera_glauca1.jpg"
       }
@@ -7174,7 +7202,7 @@
         "f": "900-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-3.0",
         "by": "Jean-Pol GRANDMONT",
         "u": "https://commons.wikimedia.org/wiki/File:Fraxinus_latifolia_JPG1A.jpg"
       }
@@ -7214,7 +7242,7 @@
         "f": "931-0.webp",
         "r": "p",
         "src": "wikimedia-commons",
-        "lic": "cc-by",
+        "lic": "cc-by-3.0",
         "by": "Charles Gadbois",
         "u": "https://commons.wikimedia.org/wiki/File:Arequipa_-_Canyon_de_Colca_123_Schinus_molle_1.JPG"
       }

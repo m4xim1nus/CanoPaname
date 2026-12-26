@@ -252,6 +252,10 @@ VERNACULAR_OVERRIDES: dict[tuple[str, str], str] = {
     ("x Sorbopyrus", "auricularis"): "Poirier de Bollwiller",
     ("x Sycoparrotia", "semidecidua"): "Sycoparrotia",
     ("Pyrus", "pyraster"): "Poirier sauvage",
+    # Relecture du cycle Justesse : nom courant plutôt que la redirection
+    # (« Arbre aux quarante écus », « Saule tortueux » = le seul 'Tortuosa').
+    ("Ginkgo", "biloba"): "Ginkgo biloba",
+    ("Salix", "matsudana"): "Saule de Pékin",
     # --- Sourcés Wikipédia FR (agent Explore) ----------------------------------
     # « Koelreuteria paniculata, le savonnier, est un arbre… »
     ("Koelreuteria", "paniculata"): "Savonnier",
