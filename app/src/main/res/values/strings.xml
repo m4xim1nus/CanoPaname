@@ -11,6 +11,10 @@
     <string name="welcome_privacy">Tout reste sur ton téléphone : pas de cloud, pas de compte.</string>
     <string name="welcome_cta_start">Commencer</string>
     <string name="welcome_cta_close">Fermer</string>
+    <string name="approximate_location_title">Position approximative</string>
+    <string name="approximate_location_body">Elle n\'est juste qu\'à 2 km près. Pour capturer un arbre, il faut être à moins de 30 m : autorise la position précise.</string>
+    <string name="approximate_location_allow">Position précise</string>
+    <string name="approximate_location_skip">Continuer sans</string>
     <string name="welcome_how_to_play">Comment jouer</string>
 
     <!-- Arboretum / Remarquables : segmented control -->

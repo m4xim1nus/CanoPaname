@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -460,11 +461,16 @@ private fun HuntTargetText(
     modifier: Modifier = Modifier,
 ) {
     val obscured by rememberRadarObscureStore().obscured.collectAsState(initial = false)
+    val noFixLabel = if (LocationProvider.hasFineLocationPermission(LocalContext.current)) {
+        "Localisation en cours…"
+    } else {
+        "Position précise non autorisée"
+    }
     val (title, subtitle) = when (readout) {
         HuntReadout.Loading -> "Chasse aux remarquables" to "Chargement…"
         HuntReadout.AllDiscovered -> "Tous les remarquables découverts" to "Bravo 🎉"
         is HuntReadout.NoFix ->
-            (if (obscured) "???" else resolveName(readout.target)) to "Localisation en cours…"
+            (if (obscured) "???" else resolveName(readout.target)) to noFixLabel
         is HuntReadout.Locked ->
             if (obscured) "???" to "???"
             else resolveName(readout.target) to glossQualification(resolveQualification(readout.target))

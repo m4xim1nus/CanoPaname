@@ -51,11 +51,27 @@ object LocationProvider {
     private var appContext: Context? = null
     private var providersReceiver: BroadcastReceiver? = null
 
+    /** À demander ensemble : Android 12+ ignore une demande de FINE seule. */
+    val LOCATION_PERMISSIONS = arrayOf(
+        Manifest.permission.ACCESS_FINE_LOCATION,
+        Manifest.permission.ACCESS_COARSE_LOCATION,
+    )
+
+    /**
+     * Seule permission qui ouvre le pipeline GPS. La position approximative est
+     * floutée à ~2 km : inutilisable pour capturer à 30 m, guider ou centrer la
+     * carte, on la traite donc comme une absence de position, expliquée à
+     * l'utilisateur ([hasOnlyApproximateLocation]).
+     */
     fun hasFineLocationPermission(context: Context): Boolean =
-        ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.ACCESS_FINE_LOCATION,
-        ) == PackageManager.PERMISSION_GRANTED
+        context.isGranted(Manifest.permission.ACCESS_FINE_LOCATION)
+
+    /** Android 12+ : l'utilisateur a choisi « Approximative » dans le dialog système. */
+    fun hasOnlyApproximateLocation(context: Context): Boolean =
+        !hasFineLocationPermission(context) && context.isGranted(Manifest.permission.ACCESS_COARSE_LOCATION)
+
+    private fun Context.isGranted(permission: String): Boolean =
+        ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
     /**
      * Prend une part du pipeline GPS au nom d'[owner] et (re)démarre les

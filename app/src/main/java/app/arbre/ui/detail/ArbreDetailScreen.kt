@@ -357,12 +357,14 @@ private fun CaptureButton(
     val label = when (availability) {
         CaptureAvailability.Ready -> defaultLabel
         CaptureAvailability.NoGps -> "Active le GPS"
+        CaptureAvailability.NoPreciseLocation -> "Autoriser la position précise"
         is CaptureAvailability.TooFar -> "Trop loin (${availability.meters} m / max 30 m). Rapproche-toi."
         null -> defaultLabel
     }
     Button(
         onClick = { onCapturer?.invoke() },
-        enabled = onCapturer != null && availability is CaptureAvailability.Ready,
+        enabled = onCapturer != null &&
+            (availability is CaptureAvailability.Ready || availability is CaptureAvailability.NoPreciseLocation),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Text(label)

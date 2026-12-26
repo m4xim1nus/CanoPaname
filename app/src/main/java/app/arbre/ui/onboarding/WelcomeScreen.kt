@@ -1,7 +1,5 @@
 package app.arbre.ui.onboarding
 
-import android.Manifest
-import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -18,13 +16,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,7 +39,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import app.arbre.R
 import app.arbre.ui.common.rememberFramePingPong
 import app.arbre.ui.theme.arbresColors
@@ -46,9 +48,10 @@ import app.arbre.util.LocationProvider
  * Bienvenue + explication minimale du jeu, montré une fois au 1er lancement
  * (`OnboardingStore.onboardingDone`). Replay possible depuis le Profil.
  *
- * Tap « Commencer » : demande `ACCESS_FINE_LOCATION` puis appelle
- * `onContinue` quel que soit le résultat — un refus laisse l'utilisateur
- * sur la carte centrée Paris, retentable via le FAB GPS.
+ * Tap « Commencer » : demande la localisation puis appelle `onContinue` quel
+ * que soit le résultat — un refus laisse l'utilisateur sur la carte centrée
+ * Paris, retentable via le FAB GPS. Seule exception, la position approximative
+ * (Android 12+) : on explique d'abord pourquoi elle ne suffit pas.
  */
 @Composable
 fun WelcomeScreen(
@@ -57,9 +60,10 @@ fun WelcomeScreen(
     onClose: (() -> Unit)? = null,
 ) {
     val ctx = LocalContext.current
+    var showApproximateDialog by remember { mutableStateOf(false) }
     val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
         // Amorce `LocationProvider` immédiatement sur grant — sinon le 1er
         // sheet de capture (avant que `MapScreen.DisposableEffect` ait
         // re-amorcé) verrait `currentLocation == null` et afficherait
@@ -67,8 +71,20 @@ fun WelcomeScreen(
         // acquire/release : `start()` nu, sans owner — MapScreen prend sa part
         // au mount immédiatement après, un owner ici obligerait à le relâcher
         // en pleine transition de nav (fenêtre stop/start inutile).
-        if (granted) LocationProvider.start(ctx)
-        onContinue()
+        if (LocationProvider.hasFineLocationPermission(ctx)) LocationProvider.start(ctx)
+        if (LocationProvider.hasOnlyApproximateLocation(ctx)) showApproximateDialog = true else onContinue()
+    }
+    if (showApproximateDialog) {
+        ApproximateLocationDialog(
+            onAllowPrecise = {
+                showApproximateDialog = false
+                permissionLauncher.launch(LocationProvider.LOCATION_PERMISSIONS)
+            },
+            onSkip = {
+                showApproximateDialog = false
+                onContinue()
+            },
+        )
     }
 
     Scaffold { padding ->
@@ -122,13 +138,10 @@ fun WelcomeScreen(
                     if (readOnly) {
                         onClose?.invoke()
                     } else {
-                        val granted = ContextCompat.checkSelfPermission(
-                            ctx, Manifest.permission.ACCESS_FINE_LOCATION
-                        ) == PackageManager.PERMISSION_GRANTED
-                        if (granted) {
+                        if (LocationProvider.hasFineLocationPermission(ctx)) {
                             onContinue()
                         } else {
-                            permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                            permissionLauncher.launch(LocationProvider.LOCATION_PERMISSIONS)
                         }
                     }
                 },
@@ -144,6 +157,23 @@ fun WelcomeScreen(
             }
         }
     }
+}
+
+@Composable
+private fun ApproximateLocationDialog(onAllowPrecise: () -> Unit, onSkip: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onSkip,
+        title = { Text(stringResource(R.string.approximate_location_title)) },
+        text = { Text(stringResource(R.string.approximate_location_body)) },
+        confirmButton = {
+            TextButton(onClick = onAllowPrecise) {
+                Text(stringResource(R.string.approximate_location_allow))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onSkip) { Text(stringResource(R.string.approximate_location_skip)) }
+        },
+    )
 }
 
 @Composable

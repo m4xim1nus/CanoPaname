@@ -10,6 +10,7 @@ import android.location.Location
 import android.net.Uri
 import android.os.Build
 import android.os.Looper
+import android.provider.Settings
 import android.view.ViewGroup
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -69,6 +70,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -511,10 +514,19 @@ fun MapScreen(
     // une part jamais relâchée (le GPS ne couperait plus jamais).
     val locationOwner = if (isFiltered) LOCATION_OWNER_MAP_FILTERED else LOCATION_OWNER_MAP
 
+    // Permission lue à chaque retour au premier plan : dialog système fermé, ou
+    // position précise accordée depuis les Réglages (qui ne relance pas l'app).
+    var hasPreciseLocation by remember { mutableStateOf(LocationProvider.hasFineLocationPermission(ctx)) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        val granted = LocationProvider.hasFineLocationPermission(ctx)
+        if (granted && !hasPreciseLocation) LocationProvider.acquire(ctx, locationOwner)
+        hasPreciseLocation = granted
+    }
+
     val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        if (LocationProvider.hasFineLocationPermission(ctx)) {
             // No-op sur le set d'owners (déjà pris au mount), mais re-tente le
             // start() qui avait échoué faute de permission.
             LocationProvider.acquire(ctx, locationOwner)
@@ -522,7 +534,9 @@ fun MapScreen(
             // recentrera la carte (cf. LaunchedEffect ci-dessous).
             awaitingFirstFix = true
         } else {
-            scope.launch { snackbar.showSnackbar("Permission de localisation refusée") }
+            // Demande partie de la sheet d'un arbre : elle masquerait le message.
+            viewModel.closeDetail()
+            scope.launch { showLocationRefused(ctx, snackbar) }
         }
     }
 
@@ -556,18 +570,18 @@ fun MapScreen(
         }
     }
 
-    // Launcher FINE_LOCATION dédié au casque : sur grant, on reprend le
+    // Launcher de localisation dédié au casque : sur grant, on reprend le
     // démarrage audio là où il s'était arrêté (pattern « rejouer après
     // grant » de CaptureLauncher). Réutiliser `permissionLauncher` jouerait
     // recentrage caméra + snackbar localisation — hors sujet pour un tap audio.
     val huntLocPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        if (LocationProvider.hasFineLocationPermission(ctx)) {
             LocationProvider.acquire(ctx, locationOwner)
             startHuntAudio()
         } else {
-            scope.launch { snackbar.showSnackbar("Permission de localisation refusée") }
+            scope.launch { showLocationRefused(ctx, snackbar) }
         }
     }
 
@@ -576,7 +590,7 @@ fun MapScreen(
             host == null -> Unit // pas de panneau chasse en mode filtré
             huntAudioActive || host.huntAudioPending -> host.stopHuntAudio()
             !LocationProvider.hasFineLocationPermission(ctx) ->
-                huntLocPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                huntLocPermissionLauncher.launch(LocationProvider.LOCATION_PERMISSIONS)
             else -> startHuntAudio()
         }
     }
@@ -882,8 +896,9 @@ fun MapScreen(
         // son pulse (`pulseEnabled`) est un ValueAnimator infini main-thread
         // qui continuerait d'invalider la carte gelée. `enableLocationPin` le
         // réactive au mount suivant. Au 1er run le style n'est pas prêt au
-        // mount : l'effet re-tire quand `styleRef` se peuple.
-        DisposableEffect(mapRef, styleRef) {
+        // mount : l'effet re-tire quand `styleRef` se peuple, et quand la
+        // permission arrive.
+        DisposableEffect(mapRef, styleRef, hasPreciseLocation) {
             val map = mapRef
             val style = styleRef
             if (map != null && style != null && LocationProvider.hasFineLocationPermission(ctx)) {
@@ -1162,7 +1177,7 @@ fun MapScreen(
                 if (LocationProvider.hasFineLocationPermission(ctx)) {
                     centerOnUser()
                 } else {
-                    permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                    permissionLauncher.launch(LocationProvider.LOCATION_PERMISSIONS)
                 }
             },
             modifier = Modifier
@@ -1286,8 +1301,8 @@ fun MapScreen(
             // âge (non-bloquant) ; recompute live à chaque émission pour que
             // « Active le GPS » bascule vers « Capturer » dès le 1er fix.
             val currentLocation by LocationProvider.currentLocation.collectAsState()
-            val availability = remember(openedArbre.id, currentLocation) {
-                captureAvailability(openedArbre)
+            val availability = remember(openedArbre.id, currentLocation, hasPreciseLocation) {
+                captureAvailability(openedArbre, hasPreciseLocation)
             }
             val info = sk?.let { speciesInfoRepo.get(it) }
             val remarquableInfo = if (openedArbre.remarquable) {
@@ -1331,7 +1346,13 @@ fun MapScreen(
                     actions = ArbreDetailActions(
                         onPhotoClick = { idx -> lightboxIndex = idx },
                         onPhotoLongClick = { idx -> pendingDeleteIndex = idx },
-                        onCapturer = { capturer(openedArbre) },
+                        onCapturer = {
+                            if (hasPreciseLocation) {
+                                capturer(openedArbre)
+                            } else {
+                                permissionLauncher.launch(LocationProvider.LOCATION_PERMISSIONS)
+                            }
+                        },
                         onSpeciesClick = if (sk != null && speciesIndex.isDiscovered(sk, capturedSpecies)) {
                             {
                                 viewModel.closeDetail()
@@ -1597,6 +1618,22 @@ private fun attachMapLibreLocationBridge(component: LocationComponent): (() -> U
     // était déjà à l'écran avant que ce bridge ne s'attache.
     engine.getLastLocation(callback)
     return { engine.removeLocationUpdates(callback) }
+}
+
+// « Réglages » est la seule issue après deux refus : le système n'affiche alors
+// plus son dialog.
+private suspend fun showLocationRefused(ctx: Context, snackbar: SnackbarHostState) {
+    val message = if (LocationProvider.hasOnlyApproximateLocation(ctx)) {
+        "Position approximative : autorise la position précise"
+    } else {
+        "Permission de localisation refusée"
+    }
+    val result = snackbar.showSnackbar(message, actionLabel = "Réglages", duration = SnackbarDuration.Long)
+    if (result == SnackbarResult.ActionPerformed) {
+        ctx.startActivity(
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", ctx.packageName, null)),
+        )
+    }
 }
 
 // Hint d'installation d'un moteur vocal, réagissant au `voiceStatus` remonté

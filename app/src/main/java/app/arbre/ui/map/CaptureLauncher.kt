@@ -54,6 +54,8 @@ private const val JPEG_QUALITY = 85
 sealed class CaptureAvailability {
     object Ready : CaptureAvailability()
     object NoGps : CaptureAvailability()
+    /** Permission absente, ou position approximative seulement. */
+    object NoPreciseLocation : CaptureAvailability()
     data class TooFar(val meters: Int) : CaptureAvailability()
 }
 
@@ -66,7 +68,8 @@ sealed class CaptureAvailability {
  * « Active le GPS » à « Capturer » dans la seconde. Tout fallback synchrone
  * (`getCurrentLocation`) gèlerait le bouton jusqu'à 10 s post-permission.
  */
-fun captureAvailability(arbre: Arbre): CaptureAvailability {
+fun captureAvailability(arbre: Arbre, hasPreciseLocation: Boolean): CaptureAvailability {
+    if (!hasPreciseLocation) return CaptureAvailability.NoPreciseLocation
     val loc = LocationProvider.currentLocation.value
         ?.takeIf { it.ageMs() <= MAX_GPS_AGE_MS }
         ?: return CaptureAvailability.NoGps
