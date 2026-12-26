@@ -1,6 +1,6 @@
 # Roadmap
 
-App perso, pas de calendrier engageant. Single-player, stockage local strict — pas de cloud, pas de multi-device synchronisé. Ce doc est le **plan opérationnel** : pour la vérité release voir `CHANGELOG.md`, pour les idées non planifiées voir `BACKLOG.md`. Process décrit dans `CLAUDE.md` (section *Workflow & docs*).
+App perso, pas de calendrier engageant. Single-player, stockage local strict — pas de cloud, pas de multi-device synchronisé. Ce doc est le **plan opérationnel** (rythme : une session par cycle) : pour la vérité release voir `CHANGELOG.md`, pour les idées non planifiées voir `BACKLOG.md`. Process décrit dans `CLAUDE.md` (section *Workflow & docs*).
 
 **Où on en est (2026-12-26)** : v1.6.0 publiée. `main` contient en plus le cycle Écho et les correctifs de l'audit, pas encore publiés. Prochaine version = Écho + correctifs + Justesse, publiée quand Max a pu faire le test en rue à Paris.
 
@@ -8,7 +8,7 @@ App perso, pas de calendrier engageant. Single-player, stockage local strict —
 
 ### Justesse
 
-Ce que l'app dit et accorde doit être **juste**, et elle ne doit pas planter bêtement. Tout se fait et se vérifie loin de Paris (tests, émulateur). Une étape = une session = un commit (ou plusieurs), relecture adversariale comprise. Détail des items : `BACKLOG.md`, section *Cycle Justesse*.
+Ce que l'app dit et accorde doit être **juste**, et elle ne doit pas planter bêtement. Tout se fait et se vérifie loin de Paris (tests, émulateur). **Tout le cycle tient en une session** : un ou plusieurs commits par étape, sous-agents en parallèle quand les étapes sont indépendantes, une relecture adversariale du diff complet à la fin. Détail des items : `BACKLOG.md`, section *Cycle Justesse*.
 
 1. **Badges acquis pour toujours** — à faire avant toute publication. Un badge est accordé s'il est mérité avec le classement actuel **ou** avec celui d'une version passée. On embarque les anciens classements (rang Pokédex, effectif par espèce, espèces identifiées par genre), à commencer par celui de la v1.6.0 (`git show v1.6.0:app/src/main/assets/…`), et `build_dataset.py` archive le classement sortant à chaque refresh. `BadgeEvaluator` reste pur : on l'évalue une fois par classement et on garde la date la plus ancienne. Rien à stocker : ça survit à une réinstallation et à un import, sans changer le format de sauvegarde. Supprimer une capture peut toujours retirer un badge (inchangé).
 2. **Noms, textes et calendriers** — corriger les noms français faux, les textes de genre qui parlent d'autre chose, les calendriers impossibles, les tips périmés. Une seule régénération du dataset à la fin, avec comparaison avant/après.
