@@ -35,6 +35,7 @@ import sqlite3
 import statistics
 import sys
 import time
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -137,7 +138,8 @@ ARR_PARIS_PATTERN = re.compile(r"^PARIS\s+(\d+)(ER|E)\s+ARRDT$", re.IGNORECASE)
 # « Genre x espece » ou genre seul. Sert à filtrer les frTitle/redirects qui
 # ne sont en fait que des aliases taxonomiques sans valeur de nv FR.
 BINOMIAL_RE = re.compile(r"^[A-Z][a-z\-]+(?:\s+[×x])?\s+[a-z][a-z\-]+$")
-GENUS_ONLY_RE = re.compile(r"^[A-Z][a-z\-]+$")
+# Nom de famille ou d'ordre botanique (« Eucommiacées », « Eucommiales »).
+FAMILY_NAME_RE = re.compile(r"(?:aceae|acées?|oideae|ales)$", re.IGNORECASE)
 # Regex de redondance `{g} {e} ({g} {e})` (ex. « Aria edulis (Aria edulis) »).
 NV_REDUNDANT_RE = re.compile(r"^(\S+)\s+(\S+)\s+\(\1\s+\2\)$")
 
@@ -331,6 +333,117 @@ VERNACULAR_OVERRIDES: dict[tuple[str, str], str] = {
     # cascade retombait sur le binôme nu « Malus robusta ». Restaure « Pommier
     # à fleurs », qualifié « (M. robusta) » comme les autres pommiers d'ornement.
     ("Malus", "x robusta"): "Pommier à fleurs (M. robusta)",
+    # --- Relecture complète des nv (cycle Justesse, 2026-12-26) ----------------
+    # Nom cité dans l'article Wikipédia FR, mais hors de portée des règles.
+    ("Betula", "papyrifera"): "Bouleau à papier",
+    ("Calocedrus", "decurrens"): "Cèdre à encens",
+    ("Callistemon", "viminalis"): "Callistemon pleureur",
+    ("Cryptomeria", "japonica"): "Cryptomère du Japon",
+    ("Diospyros", "kaki"): "Plaqueminier du Japon",
+    ("Fagus", "engleriana"): "Hêtre d'Engler",
+    ("Luma", "chequen"): "Myrte du Chili",
+    ("Nothofagus", "antarctica"): "Hêtre austral",
+    ("Nyssa", "aquatica"): "Tupélo aquatique",
+    ("Nyssa", "sylvatica"): "Tupélo noir",
+    ("Parrotiopsis", "jacquemontiana"): "Parrotie de Jacquemont",
+    ("Pinus", "sabiniana"): "Pin gris de Californie",
+    ("Populus", "balsamifera"): "Peuplier baumier",
+    ("Prunus", "nigra"): "Prunier noir",
+    ("Quercus", "macranthera"): "Chêne du Caucase",
+    ("Quercus", "dentata"): "Chêne daimyo",
+    ("Staphylea", "colchica"): "Staphylier de Colchide",
+    # Plusieurs noms valables : le plus usuel ou le plus clair.
+    ("Acer", "tataricum subsp. ginnala"): "Érable du fleuve Amour",
+    ("Acer", "rufinerve"): "Érable jaspé de gris",  # « à feuilles de vigne » = A. cissifolium
+    ("Catalpa", "bignonioides"): "Catalpa commun",
+    ("Eucalyptus", "gunnii"): "Gommier de Gunn",
+    ("Ficus", "carica"): "Figuier commun",
+    ("Ilex", "aquifolium"): "Houx commun",
+    ("Laurus", "nobilis"): "Laurier-sauce",
+    ("Lagerstroemia", "indica"): "Lilas des Indes",
+    ("Maackia", "amurensis"): "Maackie de l'Amour",
+    ("Malus", "baccata"): "Pommier de Sibérie",
+    ("Malus", "spectabilis"): "Pommier de Chine",  # « remarquable » a un autre sens dans l'app
+    ("Malus", "sylvestris"): "Pommier des bois",
+    ("Metasequoia", "glyptostroboides"): "Métaséquoia",
+    ("Olea", "europaea"): "Olivier",
+    ("Phillyrea", "angustifolia"): "Filaire à feuilles étroites",
+    ("Phillyrea", "latifolia"): "Filaire à feuilles larges",
+    ("Platanus", "occidentalis"): "Platane d'Occident",
+    ("Podocarpus", "macrophyllus"): "Pin des bouddhistes",
+    ("Populus", "laurifolia"): "Peuplier à feuilles de laurier",
+    ("Populus", "tremula"): "Peuplier tremble",
+    ("Prunus", "cerasifera"): "Prunier myrobolan",
+    ("Prunus", "domestica"): "Prunier domestique",
+    ("Prunus", "glandulosa"): "Amandier du Japon",
+    ("Prunus", "pendula"): "Cerisier pleureur",
+    ("Prunus", "serotina"): "Cerisier tardif",
+    ("Pseudotsuga", "menziesii"): "Sapin de Douglas",
+    ("Quercus", "coccifera"): "Chêne kermès",
+    ("Quercus", "variabilis"): "Chêne-liège de Chine",
+    ("Sapindus", "mukorossi"): "Savonnier des Indes",
+    ("Zanthoxylum", "piperitum"): "Poivrier du Japon",
+    ("Aesculus", "parviflora"): "Pavier blanc",
+    # Fiches du guide des essences de la Ville de Paris (`nom_commun`).
+    ("Alnus", "x spaethii"): "Aulne de Späth",
+    ("Betula", "nigra"): "Bouleau noir",
+    ("Catalpa", "bungei"): "Catalpa de Bunge",
+    ("Celtis", "julianae"): "Micocoulier de Julian",
+    ("Paulownia", "tomentosa"): "Paulownia impérial",
+    ("Pistacia", "chinensis"): "Pistachier de Chine",
+    ("Quercus", "x hispanica"): "Chêne hispanique",
+    ("Quercus", "x kewensis"): "Chêne de Kew",
+    ("Quercus", "x turneri"): "Chêne de Turner",
+    ("Sorbus", "torminalis"): "Alisier torminal",
+    ("Sorbus", "x thuringiaca"): "Alisier de Thuringe",
+    # Libellés français de Wikidata (P1843, label, alias).
+    ("Acca", "sellowiana"): "Feijoa",
+    ("Acer", "triflorum"): "Érable à trois fleurs",
+    ("Betula", "occidentalis"): "Bouleau occidental",
+    ("Carpinus", "japonica"): "Charme du Japon",
+    ("Celtis", "sinensis"): "Micocoulier de Chine",
+    ("Corylus", "fargesii"): "Noisetier de Farges",
+    ("Poncirus", "trifoliata"): "Citronnier épineux",
+    ("Quercus", "alnifolia"): "Chêne doré de Chypre",
+    # Noms d'usage établis, sans page Wikipédia FR pour les citer.
+    ("Cedrus", "libani subsp. brevifolia"): "Cèdre de Chypre",
+    ("Chamaecyparis", "nootkatensis"): "Cyprès de Nootka",
+    ("Crataegus", "x lavalleei"): "Aubépine de Lavallée",
+    ("Cunninghamia", "lanceolata"): "Sapin de Chine",
+    ("Fagus", "sylvatica f. tortuosa (Faux de Verzy Group)"): "Hêtre tortillard",
+    ("Juniperus", "x pfitzeriana"): "Genévrier de Pfitzer",
+    ("Liquidambar", "formosana"): "Copalme de Formose",
+    ("Magnolia", "sieboldii"): "Magnolia de Siebold",
+    ("Magnolia", "x loebneri"): "Magnolia de Loebner",
+    ("Nyssa", "sinensis"): "Tupélo de Chine",
+    ("Photinia", "x fraseri"): "Photinia de Fraser",
+    ("Prunus", "incisa"): "Cerisier du Fuji",
+    ("Prunus", "persica var.nucipersica"): "Nectarinier",
+    ("Pyrus", "pyrifolia"): "Nashi",
+    ("Quercus", "robur (Fastigiata Group)"): "Chêne pédonculé fastigié",
+    ("Ulmus", "x hollandica"): "Orme de Hollande",
+    # Type d'arbre faux ou coquille dans le libellé du CSV.
+    ("Abelia", "triflora"): "Abélia (A. triflora)",
+    ("Fraxinus", "Ianuginosa"): "Frêne (F. lanuginosa)",  # i majuscule pour l
+    ("Fraxinus", "xanthoxyloides"): "Frêne (F. xanthoxyloides)",
+    ("Parrotia", "subaequalis"): "Parrotie (P. subaequalis)",
+    ("Prunus", "x blireana"): "Prunier à fleurs (P. blireana)",  # cerasifera × mume
+    ("Prunus", "x hillieri"): "Cerisier à fleurs (P. hillieri)",  # incisa × sargentii
+    ("Rhododendron", "arboreum"): "Rhododendron (R. arboreum)",
+    ("Zelkova", "sinica"): "Zelkova (Z. sinica)",
+    # Même espèce saisie sous deux noms latins : la forme abrégée est portée par
+    # la moins fréquente, pour laisser le nom nu à l'autre.
+    ("Hesperocyparis", "arizonica"): "Cyprès de l'Arizona (H. arizonica)",
+    ("Hesperocyparis", "macrocarpa"): "Cyprès de Lambert (H. macrocarpa)",
+    ("Sorbus", "aria"): "Alisier blanc (S. aria)",
+    ("Ulmus", "glabra Huds."): "Orme de montagne (U. glabra Huds.)",
+    # Fleurs ou fruits, espèce non précisée par la Ville.
+    ("Malus", "Fleur n. sp."): "Pommier à fleurs",
+    ("Malus", "Fruit n. sp."): "Pommier à fruits",
+    ("Prunus", "Fleur n. sp."): "Prunier ou cerisier à fleurs",
+    ("Prunus", "Fruit n. sp."): "Prunier ou cerisier à fruits",
+    ("Pyrus", "Fleur n. sp."): "Poirier à fleurs",
+    ("Pyrus", "Fruit n. sp."): "Poirier à fruits",
 }
 
 
@@ -365,7 +478,6 @@ GENRE_FR: dict[str, str] = {
     "Carpinus": "Charme",
     "Carya": "Caryer",
     "Castanea": "Châtaignier",
-    "Castanopsis": "Châtaignier doré",
     "Catalpa": "Catalpa",
     "Cedrus": "Cèdre",
     "Celtis": "Micocoulier",
@@ -438,7 +550,7 @@ GENRE_FR: dict[str, str] = {
     "Metasequoia": "Métaséquoia",
     "Morus": "Mûrier",
     "Nothofagus": "Faux-hêtre",
-    "Nyssa": "Nyssa",
+    "Nyssa": "Tupélo",
     "Olea": "Olivier",
     "Osmanthus": "Osmanthe",
     "Ostrya": "Charme-houblon",
@@ -503,7 +615,7 @@ GENRE_FR: dict[str, str] = {
     "Wisteria": "Glycine",
     "Wollemia": "Pin de Wollemi",
     "x Cupressocyparis": "Cyprès de Leyland",
-    "Zanthoxylum": "Poivrier du Sichuan",
+    "Zanthoxylum": "Clavalier",
     "Zelkova": "Zelkova",
     "Ziziphus": "Jujubier",
 }
@@ -533,6 +645,50 @@ def first_p1843(vernacular_names: list[str]) -> str | None:
     return sorted(cleaned)[0]
 
 
+def _strip_hybrid(espece: str) -> str:
+    """Retire le marqueur d'hybride (`x hispanica`, `×hispanica`), et lui seul :
+    `xanthoxyloides` garde son x."""
+    return re.sub(r"^(?:×\s*|[xX]\s+)", "", espece.strip()) or espece
+
+
+def _fold(s: str) -> str:
+    """Clé de comparaison : sans casse, accents, traits d'union ni ligatures."""
+    s = s.replace("œ", "oe").replace("Œ", "oe").replace("’", "'")
+    s = unicodedata.normalize("NFKD", s)
+    s = "".join(c for c in s if not unicodedata.combining(c))
+    return re.sub(r"[\s\-]+", " ", s.casefold()).strip()
+
+
+# Genres qui portent plusieurs noms français (prunier, cerisier, pêcher,
+# amandier…) : le libellé du CSV y est plus juste que l'entrée `GENRE_FR`.
+MULTI_NAME_GENRES = frozenset({"Prunus"})
+
+
+def construct_base_name(genre: str, nc: str | None) -> str | None:
+    """Nom français qui précède « (I. épithète) » dans un nv construit.
+
+    Le `libellefrancais` du CSV perd des accents (« Erable ») et se trompe
+    parfois de genre (Sapindus « Chêne », Zelkova « Orme de Sibérie ») :
+    - il contient des guillemets de cultivar (« l''Arizona'' ») → ignoré ;
+    - même nom que `GENRE_FR` aux accents près → graphie de `GENRE_FR` ;
+    - il le précise (« Pommier à fleurs ») → gardé ;
+    - il désigne autre chose → `GENRE_FR`, sauf genre à plusieurs noms ou
+      `GENRE_FR` réduit au latin (« Ehretia », où « Cabrillet » en dit plus).
+    """
+    if nc and ("''" in nc or '"' in nc):
+        nc = None
+    nc = (nc or "").strip() or None
+    gf = genre_fr(genre)
+    if nc is None or gf is None:
+        return nc or gf
+    if _fold(nc) == _fold(gf):
+        return gf
+    same_head = _fold(nc.split()[0]) == _fold(gf.split()[0])
+    if same_head or genre in MULTI_NAME_GENRES or _fold(gf) == _fold(genre):
+        return nc
+    return gf
+
+
 def construct_vernacular(
     genre: str,
     espece: str,
@@ -549,7 +705,7 @@ def construct_vernacular(
     - Identifiées avec nc → « {nc} ({I}. {epithète}) » (« Chêne (Q. robur) »).
     - Identifiées sans nc → binôme latin nu (« Pistacia palaestina »).
     """
-    espece_clean = espece.lstrip("×").lstrip("xX").strip() or espece
+    espece_clean = _strip_hybrid(espece)
     if is_unknown:
         g = genre.strip()
         if not g or g == "Non spécifié":
@@ -561,11 +717,18 @@ def construct_vernacular(
     return f"{genre.strip()} {espece_clean}".strip()
 
 
-def disambiguate_vernaculars(entries: list[dict]) -> int:
+def disambiguate_vernaculars(
+    entries: list[dict], empty_sks: frozenset[int] = frozenset(),
+) -> int:
     """Suffixe les `nv` collidents pour garantir l'unicité finale. Mute
     `entries` en place. Retourne le nb d'entrées modifiées.
 
-    Politique de désambiguation :
+    `empty_sks` : entrées à 0 arbre, gardées seulement pour les captures déjà
+    faites. Face à une espèce présente à Paris, c'est toujours l'entrée vide qui
+    prend le suffixe `(Genre espece)` ; l'espèce présente n'est suffixée que si
+    elle a un homonyme parmi les autres espèces présentes.
+
+    Politique de désambiguation (« zombie » = entrée `u: true`) :
     - **1 identifié + N zombies de genres distincts** : l'identifié garde son
       nv pur, chaque zombie est suffixé `(Genre)` (latin du genre, pas `sp.`).
       Optimal pour la lecture : « Prunier » garde la limelight, « Prunier
@@ -586,6 +749,15 @@ def disambiguate_vernaculars(entries: list[dict]) -> int:
     for nv, group in by_nv.items():
         if len(group) <= 1:
             continue
+        present = [e for e in group if e["i"] not in empty_sks]
+        if present:
+            for e in group:
+                if e["i"] in empty_sks:
+                    e["nv"] = f"{nv} ({e['g']} {e['e']})"
+                    changed += 1
+            group = present
+            if len(group) == 1:
+                continue
         non_zombies = [e for e in group if not e.get("u")]
         zombies = [e for e in group if e.get("u")]
         zombie_genres = [z["g"] for z in zombies]
@@ -1065,62 +1237,99 @@ def fetch_species_info(
 
 
 def _is_binomial_like(title: str, genre: str, espece: str) -> bool:
-    """True si `title` ressemble à un binôme latin (à exclure des candidats nv).
+    """True si `title` est un nom latin (à exclure des candidats nv).
 
-    Stratégie en couches :
-    1. Match exact (casefold) avec le binôme `(genre, espece)` courant — y
-       compris la variante sans préfixe hybride (`×|x`).
-    2. Genre seul capitalisé (`Quercus`).
-    3. Binôme latin générique `Genre espece` : ne le rejette QUE si le 1er mot
-       ressemble à un genre latin connu (== `genre` courant ou présent dans
-       `GENRE_FR`). Sans cette précaution on rejetterait à tort des noms FR à
-       deux mots non-accentués (« Bouleau blanc », « Sapin pectiné »…).
+    1. Le binôme `(genre, espece)` courant, avec ou sans marqueur d'hybride.
+    2. Un mot seul qui est le genre courant, un genre connu (`GENRE_FR`) ou un
+       nom de famille. Les autres mots seuls sont des titres français valides
+       (« Houx », « Cognassier », « Prunellier »).
+    3. Un « Mot mot » dont le 1er mot est un genre connu, ou dont le 2e est
+       l'épithète courante : synonyme (« Scandosorbus intermedia ») ou coquille
+       (« Gingko biloba »). Les noms français de deux mots sans accent passent
+       (« Bouleau blanc »).
     """
-    t = title.strip()
+    t = re.sub(r"\s*×\s*", " ", title).strip()
     if not t:
         return True
-    if t.casefold() == f"{genre} {espece}".casefold():
+    espece_nu = _strip_hybrid(espece)
+    if _fold(t) in (_fold(f"{genre} {espece}"), _fold(f"{genre} {espece_nu}")):
         return True
-    espece_no_x = espece.lstrip("×").lstrip("xX").strip()
-    if espece_no_x and t.casefold() == f"{genre} {espece_no_x}".casefold():
-        return True
-    if GENUS_ONLY_RE.match(t):
-        return True
-    if BINOMIAL_RE.match(t):
-        first_word = t.split()[0]
-        if first_word == genre or first_word in GENRE_FR:
+    if " " not in t:
+        return t == genre or t in GENRE_FR or bool(FAMILY_NAME_RE.search(t))
+    if BINOMIAL_RE.match(t[0] + t[1:].lower()):
+        head, epithete = t.split()[0], t.split()[-1]
+        if head == genre or head in GENRE_FR:
             return True
+        # « Pin mugo » est français, « Gingko biloba » ne l'est pas.
+        head_fr = _fold(genre_fr(genre) or "").split(" ")[0]
+        return epithete.casefold() == espece_nu.casefold() and _fold(head) != head_fr
     return False
+
+
+def _best_spelling(variants: list[str]) -> str:
+    """Meilleure graphie parmi des variantes identiques aux accents et à la
+    casse près (« Chene rouvre », « Chêne Rouvre », « Chêne rouvre »).
+
+    Le plus d'accents d'abord, puis le moins de majuscules mal placées, puis les
+    traits d'union (« faux-acacia »). Un mot ne prend la majuscule qu'après
+    « de », « du », « d'», « de l' » (toponyme ou patronyme : « Noisetier de
+    Byzance »).
+    """
+    def score(s: str) -> tuple:
+        accents = sum(1 for c in unicodedata.normalize("NFD", s) if unicodedata.combining(c))
+        errors = 0
+        words = re.split(r"[\s\-]+", s.replace("’", "'"))
+        for prev, word in zip(words, words[1:]):
+            head, _, tail = word.rpartition("'")
+            after_de = prev.casefold() in ("de", "du") or head.casefold() in ("d", "l")
+            is_link = word.casefold() in ("de", "du", "des", "la", "le", "les", "à", "a", "au", "aux")
+            wants_upper = after_de and not is_link
+            errors += tail[:1].isupper() != wants_upper
+        return (-accents, errors, -s.count("-"), "’" in s, s)
+
+    return min(variants, key=score)
 
 
 def pick_vernacular_from_redirects(
     redirects: list[str], genre: str, espece: str,
+    summary: str | None = None, nc: str | None = None,
 ) -> str | None:
-    """Sélectionne le meilleur nom français parmi les redirections Wikipedia.
+    """Sélectionne le meilleur nom français parmi les redirections Wikipédia.
 
-    Filtre les binômes latins, les pages d'homonymie, les fragments. Préfère
-    le candidat le plus court (les noms communs canoniques sont brefs et sans
-    qualificatif additionnel) à longueur égale, ordre alphabétique pour rester
-    déterministe entre runs.
+    Une redirection n'est pas une preuve : on y trouve des coquilles, des noms
+    étrangers, des produits (« Bois de Hô »), voire une autre espèce (« Deutzie
+    scabre » pour Nyssa sylvatica). Un candidat n'est donc retenu que si :
+    1. l'article le cite dans son introduction (`summary`) : le premier cité
+       gagne, c'est l'usage principal ; à position égale, le plus complet ;
+    2. à défaut, s'il commence comme le nom français du genre ou comme le
+       libellé du CSV (« Pommier de Sibérie »). Le plus court gagne, puis
+       l'ordre alphabétique.
     """
-    candidates: list[str] = []
+    by_key: dict[str, list[str]] = defaultdict(list)
     for r in redirects:
         t = (r or "").strip()
-        if not t or len(t) <= 2:
-            continue
-        low = t.lower()
-        if "(homonymie)" in low or "(genre)" in low or "(plante)" in low:
-            continue
-        # Exclure préfixes namespace (Catégorie:, Discussion:, etc.).
-        if ":" in t:
+        # Parenthèse ou virgule : homonymie, produit, titre composite. Deux-points :
+        # espace de noms (Catégorie:, Discussion:).
+        if len(t) <= 2 or re.search(r"[(),:]", t):
             continue
         if _is_binomial_like(t, genre, espece):
             continue
-        candidates.append(t)
-    if not candidates:
+        by_key[_fold(t)].append(t)
+
+    text = _fold(summary or "")
+    cited: list[tuple[int, int, str]] = []
+    for key in by_key:
+        m = re.search(rf"(?<!\w){re.escape(key)}(?!\w)", text)
+        if m:
+            cited.append((m.start(), -len(key), key))
+    if cited:
+        return _best_spelling(by_key[min(cited)[2]])
+
+    heads = {_fold(n).split(" ")[0] for n in (genre_fr(genre), nc) if n}
+    known = [k for k in by_key if k.split(" ")[0] in heads]
+    if not known:
         return None
-    candidates.sort(key=lambda s: (len(s), s))
-    return candidates[0]
+    return _best_spelling(by_key[min(known, key=lambda k: (len(k), k))])
 
 
 def _fetch_wikipedia_redirects(wp_title: str) -> list[str] | None:
@@ -1204,20 +1413,24 @@ def extract_nv_from_summary(
 
 def fetch_redirect_vernacular(
     sk: int, genre: str, espece: str, wp_title: str,
+    summary: str | None = None, nc: str | None = None,
 ) -> tuple[str | None, list[str]]:
     """Pipeline cache → API → sélection nv pour les redirections Wikipédia.
 
     Retour `(nv, redirects)` : `nv` peut être `None` si aucun candidat valide
     n'a été trouvé ; `redirects` est la liste brute (cachée) — utile au rapport
     HTML pour expliquer pourquoi aucun nv n'a été retenu. Cache disque persistant
-    en `tools/.wikipedia-aliases-cache/{sk}.json`.
+    en `tools/.wikipedia-aliases-cache/{sk}.json` : seules les redirections
+    brutes en sont relues, le choix du nom est refait à chaque build.
     """
     cache_path = WIKI_ALIASES_CACHE_DIR / f"{sk}.json"
     if cache_path.exists():
         try:
             with cache_path.open("r", encoding="utf-8") as f:
                 cached = json.load(f)
-            return cached.get("nv"), list(cached.get("redirects") or [])
+            redirects = list(cached.get("redirects") or [])
+            nv = pick_vernacular_from_redirects(redirects, genre, espece, summary, nc)
+            return nv, redirects
         except (json.JSONDecodeError, OSError):
             pass
 
@@ -1227,11 +1440,11 @@ def fetch_redirect_vernacular(
         # Échec transient : on ne cache pas, prochain run réessaiera.
         return None, []
 
-    nv = pick_vernacular_from_redirects(redirects, genre, espece)
+    nv = pick_vernacular_from_redirects(redirects, genre, espece, summary, nc)
     cache_path.parent.mkdir(parents=True, exist_ok=True)
     with cache_path.open("w", encoding="utf-8") as f:
         json.dump(
-            {"wp": wp_title, "nv": nv, "redirects": redirects},
+            {"wp": wp_title, "redirects": redirects},
             f, ensure_ascii=False,
         )
     return nv, redirects
@@ -1253,15 +1466,17 @@ def compute_vernacular_and_pokedex(
        pour exclure les frTitle == binôme latin nu (cas où Wikipédia titre
        l'article scientifiquement faute de nom commun unique).
     4. **Wikipedia redirects API** : pour les espèces à `wp` rejeté ci-dessus,
-       on interroge `prop=redirects` et on prend le 1er redirect valide non
-       binôme. Cache disque `tools/.wikipedia-aliases-cache/`.
+       on interroge `prop=redirects` et on garde le nom que l'introduction de
+       l'article cite en premier (cf. `pick_vernacular_from_redirects`). Cache
+       disque `tools/.wikipedia-aliases-cache/`.
     5. **Summary extraction** : parse l'incipit du `summary` Wikipédia FR
        déjà cached pour extraire le nom commun en clair (pattern type :
        « Le marronnier commun, marronnier d'Inde… »). Aucun appel réseau
        supplémentaire — ça mord directement dans la cache existante.
     6. Construit (`construct_vernacular`) : pour les identifiées, désormais
        sub-tracé : `nc_unique` (nv = nc nu si nc unique parmi sks),
-       `nc_disamb` (« {nc} ({I}. {epithète}) »), `binom` (binôme latin nu).
+       `nc_disamb` (« {nc} ({I}. {epithète}) », cf. `construct_base_name`),
+       `binom` (binôme latin nu).
        Pour les `u`, `genre_fr(genre)` ou genre latin nu.
 
     `n` Pokédex assigné aux espèces avec `count_by_sk[sk] > 0` et non `u`,
@@ -1380,6 +1595,7 @@ def compute_vernacular_and_pokedex(
                     if wp:
                         red_nv, red_list = fetch_redirect_vernacular(
                             sk, genre, espece, wp,
+                            summary=cached.get("summary"), nc=nc,
                         )
                         trace["redirects_count"] = len(red_list)
                         if red_nv:
@@ -1402,7 +1618,12 @@ def compute_vernacular_and_pokedex(
                         # trace et les compteurs (action corrective différente
                         # selon le cas — override pour binom, GENRE_FR pour
                         # zombie sans mapping, etc.).
-                        nv = construct_vernacular(genre, espece, nc, is_unk)
+                        # Une entrée vide sans libellé reste au binôme : ce sont
+                        # surtout des coquilles, parfois de genre (Robinia ornus).
+                        base = nc
+                        if not is_unk and (nc or count_by_sk.get(sk, 0) > 0):
+                            base = construct_base_name(genre, nc)
+                        nv = construct_vernacular(genre, espece, base, is_unk)
                         if is_unk:
                             if genre_fr(genre):
                                 source = "genre_fr"
@@ -1411,13 +1632,14 @@ def compute_vernacular_and_pokedex(
                                 source = "construct_binom"
                                 counters["nv_via_construit_binom"] += 1
                         else:
-                            if nc and len(nc_to_sks.get(nc.strip(), [])) == 1:
+                            if (nc and base and "''" not in nc
+                                    and len(nc_to_sks.get(nc.strip(), [])) == 1):
                                 # nc unique parmi tous les sks → on l'utilise
                                 # nu, sans la parenthèse `(I. epithète)`.
                                 nv = nc.strip()
                                 source = "construct_nc_unique"
                                 counters["nv_via_construit_nc_unique"] += 1
-                            elif nc:
+                            elif base:
                                 source = "construct_nc_disamb"
                                 counters["nv_via_construit_nc_disamb"] += 1
                             else:
@@ -1432,7 +1654,7 @@ def compute_vernacular_and_pokedex(
             entry["nc"] = nc
         if is_unk:
             entry["u"] = True
-        entry["nv"] = _capitalize_nv(nv)
+        entry["nv"] = _capitalize_nv(nv.replace("’", "'"))
         entries.append(entry)
         trace["source"] = source
         trace_by_sk[sk] = trace
@@ -1440,7 +1662,10 @@ def compute_vernacular_and_pokedex(
     # 3. Désambiguation des collisions sur nv. La vérification d'unicité finale
     # est portée par `verify_species_invariants` (cf. invariant #4).
     nv_pre_disamb = {e["i"]: e["nv"] for e in entries}
-    counters["nv_disambiguations"] = disambiguate_vernaculars(entries)
+    counters["nv_disambiguations"] = disambiguate_vernaculars(
+        entries,
+        frozenset(e["i"] for e in entries if count_by_sk.get(e["i"], 0) <= 0),
+    )
     for e in entries:
         if e["nv"] != nv_pre_disamb.get(e["i"]):
             trace_by_sk.setdefault(e["i"], {})["disambiguated"] = True
@@ -1687,7 +1912,6 @@ def _genre_slug(genre: str) -> str:
 
     Ex : `Quercus` → `quercus`, `x Cupressocyparis` → `x-cupressocyparis`.
     """
-    import unicodedata
     s = unicodedata.normalize("NFKD", genre).encode("ascii", "ignore").decode("ascii")
     return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-") or "_"
 

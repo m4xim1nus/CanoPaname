@@ -67,7 +67,8 @@ vide.
 6. **Wikipedia REST** — `write_species_info()` récupère les summaries pour les
    espèces non encore cachées et écrit `species-info.json`.
 7. **Cascade nv + Pokédex** — `compute_vernacular_and_pokedex()` enchaîne
-   override → P1843 → frTitle → construit, désambigue les collisions, assigne
+   override → P1843 → frTitle → redirects → résumé → construit, désambigue les
+   collisions (le suffixe va à l'entrée à 0 arbre, pas à l'espèce présente), assigne
    les `n` Pokédex par `sk` croissant. Écrit `species-index.json`.
 8. **Sanity checks** — `verify_species_invariants()` exécute les 5 contrôles
    ci-dessous. Raise sur les régressions structurelles, warn sur les signaux
@@ -99,7 +100,7 @@ Tous lazy permanents, gitignore. Pour invalider, supprimer le dossier :
 | Cache | Contenu | Invalider |
 |---|---|---|
 | `.wikidata-cache/{sk}.json` | `qid`, `wp`, `summary`, `vernacularNames` | `rm -rf tools/.wikidata-cache` |
-| `.wikipedia-aliases-cache/{sk}.json` | redirects vers l'article binôme (cascade nv) | `rm -rf tools/.wikipedia-aliases-cache` |
+| `.wikipedia-aliases-cache/{sk}.json` | redirects bruts vers l'article binôme ; le choix du nom est refait à chaque build | `rm -rf tools/.wikipedia-aliases-cache` |
 | `.wikipedia-genre-cache/{slug}.json` | summary Wikipedia FR du genre (sprint 8) | `rm -rf tools/.wikipedia-genre-cache` |
 | `.remarquables-cache/` | API V2 paginated remarquables | `rm -rf tools/.remarquables-cache` |
 | `.essences-cache/` | API V2 paginated fiches essences PDF | `rm -rf tools/.essences-cache` |

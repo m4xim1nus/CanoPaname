@@ -327,7 +327,7 @@ class ComputeVernacularAndPokedexTest(unittest.TestCase):
         nom_commun_by_sk: dict[int, dict[str, int]] = {
             0: {"Chêne": 100},
             1: {"Tilleul": 50},
-            # 2: pas de nc → fallback construit nu
+            # 2: pas de nc → construit depuis GENRE_FR
             # 3: pas de nc → ignoré car override
         }
         count_by_sk = {0: 1500, 1: 4000, 2: 5, 3: 10}
@@ -347,17 +347,17 @@ class ComputeVernacularAndPokedexTest(unittest.TestCase):
         # Cascade par espèce.
         self.assertEqual(by_sk[0]["nv"], "Chêne pédonculé")  # P1843 1re alphabétique
         self.assertEqual(by_sk[1]["nv"], "Tilleul à petites feuilles")  # frTitle
-        self.assertEqual(by_sk[2]["nv"], "Pistacia palaestina")  # construit
+        self.assertEqual(by_sk[2]["nv"], "Pistachier (P. palaestina)")  # construit
         self.assertEqual(by_sk[3]["nv"], "Override Manual")  # override
 
         # Compteurs.
         self.assertEqual(counters["nv_via_overrides"], 1)
         self.assertEqual(counters["nv_via_p1843"], 1)
         self.assertEqual(counters["nv_via_frtitle"], 1)
-        # Pistacia : pas de nc, fallback construit binôme nu.
-        self.assertEqual(counters["nv_via_construit_binom"], 1)
+        # Pistacia : pas de nc, nom français du genre + épithète.
+        self.assertEqual(counters["nv_via_construit_nc_disamb"], 1)
         self.assertEqual(counters["nv_via_construit_nc_unique"], 0)
-        self.assertEqual(counters["nv_via_construit_nc_disamb"], 0)
+        self.assertEqual(counters["nv_via_construit_binom"], 0)
         self.assertEqual(counters["nv_disambiguations"], 0)
 
         # n attribué à toutes (toutes identifiées, count > 0), numérotées par
@@ -808,6 +808,57 @@ class PickVernacularFromRedirectsTest(unittest.TestCase):
         )
         self.assertIsNone(result)
 
+    def test_first_name_cited_in_summary_wins(self):
+        # Le plus court (« Chêne rouvre ») désigne une autre espèce.
+        self.assertEqual(pick_vernacular_from_redirects(
+            ["Chêne rouvre", "Chêne pédonculé", "Gravelin"], "Quercus", "robur",
+            summary="Le chêne pédonculé, ou gravelin, est un arbre.",
+        ), "Chêne pédonculé")
+
+    def test_uncited_foreign_name_rejected(self):
+        # Cas réel : « Deutzie scabre » redirigeait vers Nyssa sylvatica.
+        self.assertIsNone(pick_vernacular_from_redirects(
+            ["Deutzie scabre"], "Nyssa", "sylvatica",
+            summary="Nyssa sylvatica est un arbre d'Amérique du Nord."))
+
+    def test_uncited_name_kept_when_it_starts_like_genus_or_csv(self):
+        self.assertEqual(pick_vernacular_from_redirects(
+            ["Haut Bois", "Pommier de Sibérie"], "Malus", "baccata"), "Pommier de Sibérie")
+        self.assertEqual(pick_vernacular_from_redirects(
+            ["Cerisier du Tibet"], "Prunus", "serrula", nc="Cerisier"), "Cerisier du Tibet")
+
+    def test_single_word_french_names_accepted(self):
+        for word, genre, espece in (
+            ("Prunellier", "Prunus", "spinosa"), ("Cognassier", "Cydonia", "oblonga"),
+        ):
+            self.assertEqual(pick_vernacular_from_redirects(
+                [word], genre, espece, summary=f"Le {word.lower()} est un arbuste."), word)
+
+    def test_family_name_rejected(self):
+        self.assertIsNone(pick_vernacular_from_redirects(
+            ["Eucommiacées", "Eucommiales"], "Eucommia", "ulmoides",
+            summary="Seule espèce des Eucommiacées, ordre des Eucommiales."))
+
+    def test_misspelled_binomial_rejected(self):
+        for title in ("Gingko biloba", "ginkgo biloba", "Ginkgo Biloba"):
+            self.assertIsNone(pick_vernacular_from_redirects(
+                [title], "Ginkgo", "biloba", summary=f"{title} est un arbre."), title)
+        self.assertIsNone(pick_vernacular_from_redirects(
+            ["Abiès alba"], "Abies", "alba", summary="Abies alba est un arbre."))
+
+    def test_french_name_ending_with_epithet_accepted(self):
+        self.assertEqual(pick_vernacular_from_redirects(
+            ["Pin mugo"], "Pinus", "mugo", summary="Le pin mugo est un arbre."), "Pin mugo")
+
+    def test_best_spelling_among_variants(self):
+        self.assertEqual(pick_vernacular_from_redirects(
+            ["Chene rouvre", "Chêne Rouvre", "Chêne rouvre"], "Quercus", "petraea"),
+            "Chêne rouvre")
+        self.assertEqual(build_dataset._best_spelling(
+            ["Noisetier de byzance", "Noisetier de Byzance"]), "Noisetier de Byzance")
+        self.assertEqual(build_dataset._best_spelling(
+            ["Robinier faux acacia", "Robinier faux-acacia"]), "Robinier faux-acacia")
+
     def test_empty_returns_none(self):
         self.assertIsNone(pick_vernacular_from_redirects(
             [], genre="Quercus", espece="robur",
@@ -897,7 +948,7 @@ class ComputeVernacularFrTitleFilterAndRedirectTest(unittest.TestCase):
         self.assertEqual(counters["nv_via_redirect"], 0)
 
     def test_redirect_returns_none_falls_back_to_construct(self):
-        # frTitle rejeté + aucun redirect valide → tombe sur construct (binôme).
+        # frTitle rejeté + aucun redirect valide → nom français du genre.
         species_index = {("Aria", "edulis"): 0}
         self._write_cache(0, {
             "qid": "Q123",
@@ -915,10 +966,9 @@ class ComputeVernacularFrTitleFilterAndRedirectTest(unittest.TestCase):
                 nom_commun_by_sk={},
                 count_by_sk={0: 30},
             )
-        self.assertEqual(entries[0]["nv"], "Aria edulis")
+        self.assertEqual(entries[0]["nv"], "Alisier (A. edulis)")
         self.assertEqual(counters["nv_via_redirect"], 0)
-        # Aria edulis : pas de nc, fallback construit binôme nu.
-        self.assertEqual(counters["nv_via_construit_binom"], 1)
+        self.assertEqual(counters["nv_via_construit_binom"], 0)
 
     def test_unknown_species_traced_as_genre_fr(self):
         # Zombie `(Tilia, sp.)` : pas de wp/p1843 → tombe sur construct, mais
@@ -1194,16 +1244,85 @@ class ConstructNcUniqueTest(unittest.TestCase):
         self.assertEqual(counters["nv_via_construit_nc_disamb"], 2)
         self.assertEqual(counters["nv_via_construit_nc_unique"], 0)
 
-    def test_no_nc_falls_back_to_binom(self):
+    def test_no_nc_uses_genre_fr(self):
         species_index = {("Pistacia", "palaestina"): 0}
+        self._write_cache(0, {"miss": True})
+        entries, _counters, _ = build_dataset.compute_vernacular_and_pokedex(
+            species_index=species_index, nom_commun_by_sk={}, count_by_sk={0: 5},
+        )
+        self.assertEqual(entries[0]["nv"], "Pistachier (P. palaestina)")
+
+    def test_no_nc_no_genre_fr_falls_back_to_binom(self):
+        species_index = {("Lithocarpus", "edulis"): 0}
         self._write_cache(0, {"miss": True})
         entries, counters, _ = build_dataset.compute_vernacular_and_pokedex(
             species_index=species_index,
             nom_commun_by_sk={},  # pas de nc
             count_by_sk={0: 5},
         )
-        self.assertEqual(entries[0]["nv"], "Pistacia palaestina")
+        self.assertEqual(entries[0]["nv"], "Lithocarpus edulis")
         self.assertEqual(counters["nv_via_construit_binom"], 1)
+
+
+class ConstructBaseNameTest(unittest.TestCase):
+    """Nom français placé devant « (I. épithète) »."""
+
+    def test_regles(self):
+        for genre, nc, attendu in (
+            ("Acer", "Erable", "Érable"),                         # accents perdus
+            ("Malus", "Pommier à fleurs", "Pommier à fleurs"),    # précision gardée
+            ("Sapindus", "Chêne", "Savonnier des Indes"),         # autre genre
+            ("Prunus", "Cerisier à fleurs", "Cerisier à fleurs"), # genre à plusieurs noms
+            ("Cupressus", "Cyprès de l''Arizona''", "Cyprès"),    # cultivar
+            ("Quercus", None, "Chêne"),
+            ("Lithocarpus", None, None),
+        ):
+            self.assertEqual(build_dataset.construct_base_name(genre, nc), attendu, genre)
+
+    def test_strip_hybrid_ne_mange_pas_le_x_initial(self):
+        self.assertEqual(build_dataset._strip_hybrid("x hispanica"), "hispanica")
+        self.assertEqual(build_dataset._strip_hybrid("×hispanica"), "hispanica")
+        self.assertEqual(build_dataset._strip_hybrid("xanthoxyloides"), "xanthoxyloides")
+
+
+class DisambiguateEmptyEntriesTest(unittest.TestCase):
+    """Une espèce présente à Paris ne porte pas le suffixe d'une entrée vide."""
+
+    def test_empty_entry_takes_the_suffix(self):
+        entries = [
+            {"i": 0, "g": "Styphnolobium", "e": "japonicum", "nv": "Sophora du Japon"},
+            {"i": 1, "g": "Sophora", "e": "japonica", "nv": "Sophora du Japon"},
+        ]
+        self.assertEqual(disambiguate_vernaculars(entries, frozenset({1})), 1)
+        self.assertEqual(entries[0]["nv"], "Sophora du Japon")
+        self.assertEqual(entries[1]["nv"], "Sophora du Japon (Sophora japonica)")
+
+    def test_two_present_and_one_empty_stay_unique(self):
+        entries = [
+            {"i": 0, "g": "Quercus", "e": "robur", "nv": "Chêne"},
+            {"i": 1, "g": "Quercus", "e": "petraea", "nv": "Chêne"},
+            {"i": 2, "g": "Quercus", "e": "alba", "nv": "Chêne"},
+        ]
+        disambiguate_vernaculars(entries, frozenset({2}))
+        self.assertEqual([e["nv"] for e in entries],
+                         ["Chêne (Quercus robur)", "Chêne (Quercus petraea)", "Chêne (Quercus alba)"])
+
+    def test_present_unspecified_entry_keeps_name_over_empty_species(self):
+        entries = [
+            {"i": 0, "g": "Tilia", "e": "sp.", "nv": "Tilleul", "u": True},
+            {"i": 1, "g": "Tilia", "e": "rubra", "nv": "Tilleul"},
+        ]
+        disambiguate_vernaculars(entries, frozenset({1}))
+        self.assertEqual(entries[0]["nv"], "Tilleul")
+        self.assertEqual(entries[1]["nv"], "Tilleul (Tilia rubra)")
+
+    def test_only_empty_entries_stay_unique(self):
+        entries = [
+            {"i": 0, "g": "Acer", "e": "a", "nv": "Érable"},
+            {"i": 1, "g": "Acer", "e": "b", "nv": "Érable"},
+        ]
+        disambiguate_vernaculars(entries, frozenset({0, 1}))
+        self.assertEqual(len({e["nv"] for e in entries}), 2)
 
 
 class DisambiguateVernacularsZombieFormatTest(unittest.TestCase):
