@@ -358,6 +358,7 @@ fun MapScreen(
     var filteredMapRef by remember { mutableStateOf<MapLibreMap?>(null) }
     var filteredStyleRef by remember { mutableStateOf<Style?>(null) }
     var filteredArbresPrets by remember { mutableStateOf(false) }
+    var filteredBaseMapMissing by remember { mutableStateOf(false) }
     val mapRef = host?.map ?: filteredMapRef
     val styleRef = host?.style ?: filteredStyleRef
     // Pilote le splash. Remount avec carte déjà rendue (`host.pinsRendered`)
@@ -407,6 +408,18 @@ fun MapScreen(
     // crossfade MAP ↔ MAP_FILTERED deux instances coexistent — une seule
     // doit porter le hint.
     host?.let { HuntVoiceHint(it, huntSession, snackbar) }
+
+    // Une fois le splash levé (il couvrirait la snackbar), et une seule fois.
+    val announceBaseMapMissing = arbresPrets && (host?.baseMapMissing ?: filteredBaseMapMissing)
+    LaunchedEffect(announceBaseMapMissing) {
+        if (announceBaseMapMissing) {
+            snackbar.showSnackbar(
+                "Fond de carte indisponible. Une fois en ligne, ferme l'app et relance-la.",
+                duration = SnackbarDuration.Long,
+            )
+            if (host != null) host.baseMapMissing = false else filteredBaseMapMissing = false
+        }
+    }
 
     // Arrêt subi du guidage audio (kill système passant par onDestroy) : le
     // service pose le flag sticky, on l'acquitte ici. `huntRequested = true` :
@@ -797,78 +810,78 @@ fun MapScreen(
                 // persiste dans la view elle-même — rien à restaurer ici.
                 map.cameraPosition = computeInitialCamera(ctx)
 
-                map.setStyle(Style.Builder().fromUri(styleUrl)) { style ->
-                    val tStyle = android.os.SystemClock.elapsedRealtime()
-                    android.util.Log.i(
-                        "MapScreen",
-                        "Style prêt (process+${tStyle - tProcess}ms)",
-                    )
-                    host.scope.launch {
-                        try {
-                            // Cold-start global, 2-passes : on pose les layers
-                            // sur une source VIDE (instantané), puis on injecte
-                            // les 217 k features via `setArbresGeoJson` — qui
-                            // parse + cluster en background et ne bloque pas le
-                            // UI thread. Le voile reste PLEINEMENT OPAQUE jusqu'à
-                            // ce que les pins/clusters soient réellement rendus
-                            // (`awaitArbresRendered` plus bas). Si on flippait
-                            // `pinsRendered` avant que `setGeoJson` n'ait fini
-                            // de parser, le voile s'effacerait sur une carte
-                            // vide pendant 1-3 s, le temps du parse async.
-                            addArbresLayers(style, EMPTY_GEOJSON)
-                            host.style = style
-                            launchDiscoveryObservers(host, app, captureRepo, speciesIndex, style)
-                            val tEmpty = android.os.SystemClock.elapsedRealtime()
-                            android.util.Log.i(
-                                "MapScreen",
-                                "Layers vides posées (process+${tEmpty - tProcess}ms)",
-                            )
-                            // Si on a déjà un GeoJSON enrichi cached (process
-                            // survivant à la mort du holder, ex. rotation), on
-                            // le pose direct — pins ET clusters bons d'un coup,
-                            // 1 seul freeze UI. Sinon (cold-start fresh), on
-                            // pose le rawJson nu pour que les pins apparaissent
-                            // ASAP (~700 ms) ; le LaunchedEffect mid-session
-                            // déboucera l'enrichment ~1 s plus tard et
-                            // re-poussera l'enrichi en 2e wave. Enrich des
-                            // 217 k features = ~5-15 s sur device, trop
-                            // coûteux pour bloquer le 1er paint.
-                            val cached = app.enrichedGeoJson.value
-                            val initialJson = cached ?: app.arbresGeoJsonAsync.await()
-                            val tJson = android.os.SystemClock.elapsedRealtime()
-                            android.util.Log.i(
-                                "MapScreen",
-                                "GeoJSON ${if (cached != null) "(cache enrichi)" else "(raw)"} disponible " +
-                                    "(process+${tJson - tProcess}ms, ${initialJson.length / 1_000_000}Mo)",
-                            )
-                            setArbresGeoJson(style, initialJson)
-                            val tLayers = android.os.SystemClock.elapsedRealtime()
-                            android.util.Log.i(
-                                "MapScreen",
-                                "GeoJSON poussé dans la source (process+${tLayers - tProcess}ms, parse async en cours)",
-                            )
-                            // Le setGeoJson ci-dessus parse + cluster en
-                            // background : on attend que les pins/clusters
-                            // soient effectivement rendus avant de baisser
-                            // le voile (sinon « carte vide » 1-3 s).
-                            awaitArbresRendered(map, 10_000)
-                            val tRendered = android.os.SystemClock.elapsedRealtime()
-                            android.util.Log.i(
-                                "MapScreen",
-                                "Arbres rendus à l'écran (process+${tRendered - tProcess}ms, total cold start)",
-                            )
-                            // Plancher : pleine durée uniquement en cold-start
-                            // fresh ; init sur cache enrichi → flip direct.
-                            if (cached == null) awaitSplashFloor(tStart, COLD_SPLASH_MIN_MS)
-                            host.pinsRendered = true
-                        } catch (e: Throwable) {
-                            android.util.Log.e("MapScreen", "Échec chargement arbres", e)
-                        } finally {
-                            // Ne jamais rester coincé sous le splash si une étape a
-                            // échoué (OOM possible au parse du GeoJSON). Idempotent
-                            // si le chemin nominal a déjà flippé.
-                            host.pinsRendered = true
-                        }
+                host.scope.launch {
+                    try {
+                        val loaded = loadStyleOrFallback(map, styleUrl) { host.isRendering }
+                        val style = loaded.style
+                        host.baseMapMissing = loaded.isFallback
+                        android.util.Log.i(
+                            "MapScreen",
+                            "Style prêt (process+${android.os.SystemClock.elapsedRealtime() - tProcess}ms)",
+                        )
+                        // Cold-start global, 2-passes : on pose les layers
+                        // sur une source VIDE (instantané), puis on injecte
+                        // les 217 k features via `setArbresGeoJson` — qui
+                        // parse + cluster en background et ne bloque pas le
+                        // UI thread. Le voile reste PLEINEMENT OPAQUE jusqu'à
+                        // ce que les pins/clusters soient réellement rendus
+                        // (`awaitArbresRendered` plus bas). Si on flippait
+                        // `pinsRendered` avant que `setGeoJson` n'ait fini
+                        // de parser, le voile s'effacerait sur une carte
+                        // vide pendant 1-3 s, le temps du parse async.
+                        addArbresLayers(style, EMPTY_GEOJSON, withLabels = !loaded.isFallback)
+                        host.style = style
+                        launchDiscoveryObservers(host, app, captureRepo, speciesIndex, style)
+                        val tEmpty = android.os.SystemClock.elapsedRealtime()
+                        android.util.Log.i(
+                            "MapScreen",
+                            "Layers vides posées (process+${tEmpty - tProcess}ms)",
+                        )
+                        // Si on a déjà un GeoJSON enrichi cached (process
+                        // survivant à la mort du holder, ex. rotation), on
+                        // le pose direct — pins ET clusters bons d'un coup,
+                        // 1 seul freeze UI. Sinon (cold-start fresh), on
+                        // pose le rawJson nu pour que les pins apparaissent
+                        // ASAP (~700 ms) ; le LaunchedEffect mid-session
+                        // déboucera l'enrichment ~1 s plus tard et
+                        // re-poussera l'enrichi en 2e wave. Enrich des
+                        // 217 k features = ~5-15 s sur device, trop
+                        // coûteux pour bloquer le 1er paint.
+                        val cached = app.enrichedGeoJson.value
+                        val initialJson = cached ?: app.arbresGeoJsonAsync.await()
+                        val tJson = android.os.SystemClock.elapsedRealtime()
+                        android.util.Log.i(
+                            "MapScreen",
+                            "GeoJSON ${if (cached != null) "(cache enrichi)" else "(raw)"} disponible " +
+                                "(process+${tJson - tProcess}ms, ${initialJson.length / 1_000_000}Mo)",
+                        )
+                        setArbresGeoJson(style, initialJson)
+                        val tLayers = android.os.SystemClock.elapsedRealtime()
+                        android.util.Log.i(
+                            "MapScreen",
+                            "GeoJSON poussé dans la source (process+${tLayers - tProcess}ms, parse async en cours)",
+                        )
+                        // Le setGeoJson ci-dessus parse + cluster en
+                        // background : on attend que les pins/clusters
+                        // soient effectivement rendus avant de baisser
+                        // le voile (sinon « carte vide » 1-3 s).
+                        awaitArbresRendered(map, 10_000)
+                        val tRendered = android.os.SystemClock.elapsedRealtime()
+                        android.util.Log.i(
+                            "MapScreen",
+                            "Arbres rendus à l'écran (process+${tRendered - tProcess}ms, total cold start)",
+                        )
+                        // Plancher : pleine durée uniquement en cold-start
+                        // fresh ; init sur cache enrichi → flip direct.
+                        if (cached == null) awaitSplashFloor(tStart, COLD_SPLASH_MIN_MS)
+                        host.pinsRendered = true
+                    } catch (e: Throwable) {
+                        android.util.Log.e("MapScreen", "Échec chargement arbres", e)
+                    } finally {
+                        // Ne jamais rester coincé sous le splash si une étape a
+                        // échoué (OOM possible au parse du GeoJSON). Idempotent
+                        // si le chemin nominal a déjà flippé.
+                        host.pinsRendered = true
                     }
                 }
             }
@@ -942,92 +955,92 @@ fun MapScreen(
                 map.uiSettings.isCompassEnabled = false
                 map.cameraPosition = parisCamera(PARIS_OVERVIEW_ZOOM)
 
-                map.setStyle(Style.Builder().fromUri(styleUrl)) { style ->
-                    val tStyle = android.os.SystemClock.elapsedRealtime()
-                    android.util.Log.i(
-                        "MapScreen",
-                        "Style prêt (process+${tStyle - tProcess}ms)",
-                    )
-                    scope.launch {
-                        try {
-                            // Single-pass : GeoJSON filtré < 1 Mo (~38 k
-                            // features pour Platanus max), le freeze
-                            // d'`addArbresLayers` reste imperceptible.
-                            // En mode genre (set de N sks), le total reste
-                            // largement < 1 Mo car limité aux espèces
-                            // capturées du genre + le sp. — soit un sous-
-                            // ensemble strict de la fiche-espèce dominante.
-                            val rawJson = app.arbresGeoJsonAsync.await()
-                            val tJson = android.os.SystemClock.elapsedRealtime()
-                            android.util.Log.i(
-                                "MapScreen",
-                                "GeoJSON disponible (process+${tJson - tProcess}ms, ${rawJson.length / 1_000_000}Mo)",
-                            )
-                            // Enrichi aussi en mode filtré pour que les
-                            // clusters d'espèce reflètent la progression.
-                            // Coût négligeable sur < 1 Mo.
-                            val initialCaptures = withTimeoutOrNull(2000) {
-                                combine(
-                                    captureRepo.capturedSpeciesIndices(),
-                                    captureRepo.capturedRemarquableIds(),
-                                ) { s, r -> s to r }.first()
-                            } ?: (emptySet<Int>() to emptySet<Long>())
-                            // Étend le set de captures aux sp. genre-débloqués
-                            // pour la coloration (les pins (G, sp.) de la
-                            // fiche genre apparaissent verts).
-                            val effectiveSpecies =
-                                speciesIndex.effectivelyCapturedSpecies(initialCaptures.first)
-                            val json = withContext(Dispatchers.Default) {
-                                enrichGeoJsonWithDiscovery(
-                                    filterGeoJsonBySpecies(
-                                        rawJson,
-                                        filterSpecies,
-                                        initialCaptures.second,
-                                    ),
-                                    effectiveSpecies,
+                scope.launch {
+                    try {
+                        val loaded = loadStyleOrFallback(map, styleUrl) { true }
+                        val style = loaded.style
+                        filteredBaseMapMissing = loaded.isFallback
+                        android.util.Log.i(
+                            "MapScreen",
+                            "Style prêt (process+${android.os.SystemClock.elapsedRealtime() - tProcess}ms)",
+                        )
+                        // Single-pass : GeoJSON filtré < 1 Mo (~38 k
+                        // features pour Platanus max), le freeze
+                        // d'`addArbresLayers` reste imperceptible.
+                        // En mode genre (set de N sks), le total reste
+                        // largement < 1 Mo car limité aux espèces
+                        // capturées du genre + le sp. — soit un sous-
+                        // ensemble strict de la fiche-espèce dominante.
+                        val rawJson = app.arbresGeoJsonAsync.await()
+                        val tJson = android.os.SystemClock.elapsedRealtime()
+                        android.util.Log.i(
+                            "MapScreen",
+                            "GeoJSON disponible (process+${tJson - tProcess}ms, ${rawJson.length / 1_000_000}Mo)",
+                        )
+                        // Enrichi aussi en mode filtré pour que les
+                        // clusters d'espèce reflètent la progression.
+                        // Coût négligeable sur < 1 Mo.
+                        val initialCaptures = withTimeoutOrNull(2000) {
+                            combine(
+                                captureRepo.capturedSpeciesIndices(),
+                                captureRepo.capturedRemarquableIds(),
+                            ) { s, r -> s to r }.first()
+                        } ?: (emptySet<Int>() to emptySet<Long>())
+                        // Étend le set de captures aux sp. genre-débloqués
+                        // pour la coloration (les pins (G, sp.) de la
+                        // fiche genre apparaissent verts).
+                        val effectiveSpecies =
+                            speciesIndex.effectivelyCapturedSpecies(initialCaptures.first)
+                        val json = withContext(Dispatchers.Default) {
+                            enrichGeoJsonWithDiscovery(
+                                filterGeoJsonBySpecies(
+                                    rawJson,
+                                    filterSpecies,
                                     initialCaptures.second,
-                                )
-                            }.also { filtered ->
-                                val tFilter = android.os.SystemClock.elapsedRealtime()
-                                android.util.Log.i(
-                                    "MapScreen",
-                                    "GeoJSON filtré sks=$filterSpecies (process+${tFilter - tProcess}ms, ${filtered.length / 1024}ko)",
-                                )
-                            }
-                            addArbresLayers(style, json)
-                            filteredStyleRef = style
-                            // Pin user APRÈS addArbresLayers, jamais avant : le
-                            // puck est posé via layerAbove(CLUSTER_COUNT_LAYER_ID),
-                            // qui DOIT déjà exister — sinon MapLibre lève côté
-                            // natif (PendingJavaException dans
-                            // onDidFinishLoadingStyle → abort/SIGABRT). La carte
-                            // principale tient cette précondition via son
-                            // DisposableEffect(styleRef) post-init ; ici c'était
-                            // appelé synchroniquement dans le callback setStyle,
-                            // avant ce addArbresLayers async → crash systématique
-                            // sur « Voir sur la carte » avec permission accordée.
-                            if (LocationProvider.hasFineLocationPermission(ctx)) {
-                                enableLocationPin(map, style)
-                            }
-                            val tLayers = android.os.SystemClock.elapsedRealtime()
+                                ),
+                                effectiveSpecies,
+                                initialCaptures.second,
+                            )
+                        }.also { filtered ->
+                            val tFilter = android.os.SystemClock.elapsedRealtime()
                             android.util.Log.i(
                                 "MapScreen",
-                                "Layers posées (process+${tLayers - tProcess}ms, total filtered)",
+                                "GeoJSON filtré sks=$filterSpecies (process+${tFilter - tProcess}ms, ${filtered.length / 1024}ko)",
                             )
-                            // Attendre le rendu effectif (le clustering de la
-                            // source filtrée peut traîner un peu), puis petit
-                            // plancher : pré-filtre + setStyle sont souvent
-                            // < 1 s, le voile flasherait sinon.
-                            awaitArbresRendered(map, 6_000)
-                            awaitSplashFloor(tStart, FILTER_SPLASH_MIN_MS)
-                            filteredArbresPrets = true
-                        } catch (e: Throwable) {
-                            android.util.Log.e("MapScreen", "Échec chargement arbres", e)
-                        } finally {
-                            // Ne jamais rester coincé sous le splash si une étape
-                            // a échoué. Idempotent si le chemin nominal a flippé.
-                            filteredArbresPrets = true
                         }
+                        addArbresLayers(style, json, withLabels = !loaded.isFallback)
+                        filteredStyleRef = style
+                        // Pin user APRÈS addArbresLayers, jamais avant : le
+                        // puck est posé via layerAbove(CLUSTER_COUNT_LAYER_ID),
+                        // qui DOIT déjà exister — sinon MapLibre lève côté
+                        // natif (PendingJavaException dans
+                        // onDidFinishLoadingStyle → abort/SIGABRT). La carte
+                        // principale tient cette précondition via son
+                        // DisposableEffect(styleRef) post-init ; ici c'était
+                        // appelé synchroniquement dans le callback setStyle,
+                        // avant ce addArbresLayers async → crash systématique
+                        // sur « Voir sur la carte » avec permission accordée.
+                        if (LocationProvider.hasFineLocationPermission(ctx)) {
+                            enableLocationPin(map, style)
+                        }
+                        val tLayers = android.os.SystemClock.elapsedRealtime()
+                        android.util.Log.i(
+                            "MapScreen",
+                            "Layers posées (process+${tLayers - tProcess}ms, total filtered)",
+                        )
+                        // Attendre le rendu effectif (le clustering de la
+                        // source filtrée peut traîner un peu), puis petit
+                        // plancher : pré-filtre + setStyle sont souvent
+                        // < 1 s, le voile flasherait sinon.
+                        awaitArbresRendered(map, 6_000)
+                        awaitSplashFloor(tStart, FILTER_SPLASH_MIN_MS)
+                        filteredArbresPrets = true
+                    } catch (e: Throwable) {
+                        android.util.Log.e("MapScreen", "Échec chargement arbres", e)
+                    } finally {
+                        // Ne jamais rester coincé sous le splash si une étape
+                        // a échoué. Idempotent si le chemin nominal a flippé.
+                        filteredArbresPrets = true
                     }
                 }
 

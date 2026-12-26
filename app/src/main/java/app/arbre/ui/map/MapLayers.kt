@@ -43,8 +43,12 @@ internal const val EMPTY_GEOJSON = "{\"type\":\"FeatureCollection\",\"features\"
  * de `GeoJsonSource` si on essaye de paralléliser. Le parse 30 Mo se fait
  * donc sur Main — la stratégie « anti-freeze » est ailleurs (ne pas démarrer
  * tant que le splash n'a pas eu le temps de se rendre).
+ *
+ * [withLabels] = `false` sur le style de repli, qui ne sert aucune police : un
+ * texte sans glyphes bloque le rendu de TOUTE la source. La layer des comptes
+ * est posée quand même (vide) — le puck GPS s'y ancre.
  */
-internal fun addArbresLayers(style: Style, json: String) {
+internal fun addArbresLayers(style: Style, json: String, withLabels: Boolean = true) {
     val source = GeoJsonSource(
         ARBRES_SOURCE_ID,
         json,
@@ -153,14 +157,17 @@ internal fun addArbresLayers(style: Style, json: String) {
     // textFont DOIT pointer une fontstack que le style sert : OpenFreeMap
     // "liberty" sert "Noto Sans Regular". Une fontstack absente déclenche un
     // 404 sur /fonts/ qui invalide le rendu de toute la source côté natif.
-    val count = SymbolLayer(CLUSTER_COUNT_LAYER_ID, ARBRES_SOURCE_ID).withProperties(
-        PropertyFactory.textField(Expression.toString(get("point_count"))),
-        PropertyFactory.textFont(arrayOf("Noto Sans Regular")),
-        PropertyFactory.textSize(12f),
-        PropertyFactory.textColor("#FFFFFF"),
-        PropertyFactory.textAllowOverlap(true),
-        PropertyFactory.textIgnorePlacement(true),
-    )
+    val count = SymbolLayer(CLUSTER_COUNT_LAYER_ID, ARBRES_SOURCE_ID)
+    if (withLabels) {
+        count.setProperties(
+            PropertyFactory.textField(Expression.toString(get("point_count"))),
+            PropertyFactory.textFont(arrayOf("Noto Sans Regular")),
+            PropertyFactory.textSize(12f),
+            PropertyFactory.textColor("#FFFFFF"),
+            PropertyFactory.textAllowOverlap(true),
+            PropertyFactory.textIgnorePlacement(true),
+        )
+    }
     count.setFilter(has("point_count"))
     style.addLayer(count)
 }

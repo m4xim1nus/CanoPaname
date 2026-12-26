@@ -79,6 +79,12 @@ class MapHost(private val context: Context) {
      */
     var pinsRendered: Boolean by mutableStateOf(false)
 
+    /** Carte sur fond uni (cf. [loadStyleOrFallback]) et utilisateur pas encore prévenu. */
+    var baseMapMissing: Boolean by mutableStateOf(false)
+
+    /** Faux tant que la view est en pause : ses callbacks natifs sont gelés. */
+    val isRendering: Boolean get() = viewResumed
+
     /**
      * Garde du pipeline d'init contenu : un seul run par vie du holder. Flag
      * explicite plutôt que `style != null` — entre `getMapAsync` et le callback
