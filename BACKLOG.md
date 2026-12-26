@@ -16,33 +16,25 @@ Triage en lot au début de chaque cycle. Process complet dans `CLAUDE.md` (*Work
 ## À trier
 
 - [ ] Même espèce sous deux noms dans OpenData, donc deux fiches : Cupressus/Hesperocyparis arizonica et macrocarpa, Sorbus aria/Aria edulis, Ulmus glabra (Huds.), Catalpa xerubescens/x erubescens, Juniperus x media/x pfitzeriana ; coquille Fraxinus « Ianuginosa ». À fusionner par `SPECIES_FIXUPS`, ce qui change les rangs (claude:Justesse, 2026-12-26)
-- [ ] Profil : le total des genres (204) compte Aronia et Enkianthus, qui n'ont plus d'arbre → 100 % impossible (claude:Justesse, 2026-12-26)
 - [ ] 16 espèces ont une fiche Ville de Paris sans photo et sautent la cascade ; 14 y trouveraient une image (claude:Justesse, 2026-12-26)
-- [ ] 5 résumés d'espèce affichent « [réf. nécessaire] » ; les résumés d'espèce n'ont pas été relus, contrairement à ceux des genres (claude:Justesse, 2026-12-26)
+- [ ] Les résumés d'espèce n'ont pas été relus, contrairement à ceux des genres (claude:Justesse, 2026-12-26)
 - [ ] Fruits de Betula nigra (mai-juin sur la fiche de la Ville) et de Zelkova carpinifolia (retirés) : aucune source trouvée (claude:Variantes, 2026-12-26)
 - [ ] PWA : `importer.ts` refuse les sauvegardes v2 (champ `variants` par capture) ; les lire, au moins en ignorant le champ (claude:Variantes, 2026-12-26)
-- [creuser] Étiqueter une photo de mai débloque un badge daté de mai, donc absent des « derniers badges » du Profil ; et rien n'annonce un badge gagné (claude:Variantes, 2026-12-26)
+- [ ] Coquilles des fiches de la Ville affichées telles quelles : « Persitant » (If commun), « Croissante lente », « Feuilles compos é es », « Panicules dress é es » (claude:Finitions, 2026-12-27)
+- [ ] Quercus suber subsp. Occidentalis n'a que des arbres remarquables, qui ne débloquent pas l'espèce, alors qu'elle compte dans les 782 : 100 % impossible (claude:Finitions, 2026-12-27)
+- [creuser] Étiqueter une photo de mai débloque un badge daté de mai, donc absent des « derniers badges » du Profil ; il est maintenant annoncé par un message (claude:Variantes, 2026-12-26)
 - [ ] 125 photos iNaturalist créditées « CC BY » sans version (93 sur 218 retrouvées) ; photo d'*Abies grandis* CC BY ou domaine public, à trancher (claude:Justesse, 2026-12-26)
 - [ ] `tools/requirements.txt` demande Pillow < 12, la 12.3 est installée et fonctionne (claude:Justesse, 2026-12-26)
 - [ ] `build_dataset.py` n'écrit pas de fiche pour un remarquable sans aucun texte, alors qu'`ArbresDecouverts` prend « sans fiche » pour « disparu » et le compterait en trop : écrire au moins `{"id": N}`, puis le vérifier dans `check_assets.py`. Aucun cas aujourd'hui (181 sur 181), à faire avant le prochain refresh (claude:relecture-Fluidité, 2026-12-26)
 - [ ] Le halo du point GPS, à lui seul, fait redessiner la carte sans fin (cadence plafonnée dans Fluidité) : le retirer économiserait plus encore, mais les positions GPS relancent aussi le rendu (claude:Fluidité, 2026-12-26)
 
-## Cycle Finitions
-
-- [→Finitions] Thème incomplet : le violet Material par défaut ressort (boutons de carte, fiche espèce) ; contrastes faibles en clair, texte violet sur vert en sombre, barre d'état illisible sur la carte en sombre (audit, 2026-12-26)
-- [→Finitions] Accessibilité : calendrier, galerie et histogramme muets pour TalkBack ; police à 200 % non tenue ; arbres difficiles à toucher (±20 px) (audit, 2026-12-26)
-- [→Finitions] États vides qui clignotent au chargement ; position de défilement perdue au retour (audit, 2026-12-26)
-- [→Finitions] Photo principale de la fiche espèce décodée trop petite (`SpeciesHero.kt`) ; balayage de la visionneuse cassé après un zoom (audit, 2026-12-26)
-- [→Finitions] Historique hebdomadaire accessible seulement par appui long ; tri « Historique » des Remarquables et libellés à harmoniser (audit, 2026-12-26)
-
 ## À creuser
 
 ### Onboarding & premier lancement
 
-_Premier contact avec l'app : le WelcomeScreen n'est pas lu, la permission localisation n'est jamais demandée spontanément. Probablement à traiter ensemble._
+_Premier contact avec l'app : le WelcomeScreen n'est pas lu._
 
 - [creuser] WelcomeScreen pas lu, intro depuis la carte — fold pressenti (user:F&F + user:moi 2026-05-07 ; fold proposé 2026-05-21 ; sorti du cycle Netteté 2026-06-12, à re-discuter avant arbitrage)
-- [creuser] Vrai install frais (permission localisation jamais accordée) : personne ne demande la permission spontanément, carte sur Paris jusqu'au tap FAB — demander au 1er affichage carte post-onboarding (one-shot, refus respecté) ? À intégrer à la réflexion fold WelcomeScreen (item ci-dessus) (device-test, 2026-06-12)
 
 ### Aide à l'identification
 

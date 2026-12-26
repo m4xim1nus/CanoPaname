@@ -2,26 +2,18 @@
 
 App perso, pas de calendrier engageant. Single-player, stockage local strict — pas de cloud, pas de multi-device synchronisé. Ce doc est le **plan opérationnel** (rythme : une session par cycle) : pour la vérité release voir `CHANGELOG.md`, pour les idées non planifiées voir `BACKLOG.md`. Process décrit dans `CLAUDE.md` (section *Workflow & docs*).
 
-**Où on en est (2026-12-26)** : v1.6.0 publiée. `main` contient en plus Écho, les correctifs de l'audit, Justesse, Fluidité et Variantes, pas encore publiés.
+**Où on en est (2026-12-27)** : v1.6.0 publiée. `main` contient en plus Écho, les correctifs de l'audit, Justesse, Fluidité, Variantes et Finitions, pas encore publiés. Tous les cycles prévus sont faits : il reste la passe de test et la release.
 
 **Mode enchaînement, jusqu'au retour de Max à Paris (vers le 2027-01-05)** — décidé par Max le 2026-12-26 :
 
-- On enchaîne les cycles **Fluidité (fait) → Variantes (fait) → Finitions**, une session chacun, sans attendre de test de Max. Chaque cycle finit sur `main`, CI verte, relu deux fois et vérifié sur émulateur.
+- On enchaîne les cycles **Fluidité → Variantes → Finitions** (tous faits), une session chacun, sans attendre de test de Max. Chaque cycle finit sur `main`, CI verte, relu deux fois et vérifié sur émulateur.
 - Fin de cycle : résumer le cycle dans *Livré, pas encore publié*, ajouter à *À tester au retour* ce que l'émulateur ne peut pas juger, promouvoir le suivant. **Ni CHANGELOG, ni tag, ni release.**
 - Au retour : une grosse passe de test, puis une seule grosse release pour tous les cycles livrés.
 - Rien n'oblige à tout finir avant : on publie les cycles terminés à ce moment-là.
 
 ## Cycle en cours
 
-### Finitions
-
-Rendre l'app plus agréable et plus lisible, sans nouvelle mécanique. À cadrer en une série de questions au début de la session. D'après l'audit du 2026-12-26 :
-
-1. **Couleurs** : thème complet à la place du violet Material par défaut (boutons de carte, fiche espèce). Contrastes en clair, texte violet sur vert en sombre, barre d'état illisible sur la carte en sombre.
-2. **Accessibilité** : TalkBack sur le calendrier, la galerie et l'histogramme ; police à 200 % ; arbres plus faciles à toucher (±20 px aujourd'hui).
-3. **Chargements** : états vides qui clignotent, position de défilement perdue au retour.
-4. **Photos** : photo principale de la fiche espèce décodée trop petite ; balayage de la visionneuse cassé après un zoom.
-5. **Libellés** : historique hebdomadaire accessible seulement par appui long, tri « Historique » des Remarquables.
+Aucun. Prochaine étape : la passe de test ci-dessous, puis la release.
 
 ## À tester au retour
 
@@ -35,9 +27,25 @@ Grosse passe avant la release. Tester avec la version debug, à côté de la ver
 - [ ] Variantes, sur ses vraies captures : l'import de l'export v1.6.0 garde tout, bébés et géants reconnus semblent justes.
 - [ ] Variantes, à l'usage : la question après la photo est-elle bien dosée ? En hiver presque chaque espèce peut être prise « tout nu », donc le mode carte montre beaucoup d'arbres : est-il encore utile ?
 - [ ] Variantes : durée du mode carte sur téléphone (~3 s sur émulateur au pire), icônes lisibles dans l'Arboretum, présentation claire.
+- [ ] Finitions, aspect : l'ambiance « Herbier » (crème, vert tendre, beige) plaît-elle sur le vrai écran, en clair et en sombre ? Les boutons crème se lisent-ils en plein soleil ?
+- [ ] Finitions, au doigt : toucher un arbre précis dans un alignement serré, un groupe, une photo zoomée puis balayée.
+- [ ] Finitions, si possible : TalkBack sur la fiche espèce et l'historique du Profil. Vérifié seulement par lecture des descriptions sur émulateur.
 - [ ] Justesse : les badges déjà gagnés sont toujours là avec leur date, et les nouveaux noms français ne choquent pas (noms sans source solide : Cyprès de Nootka, Orme de Hollande, Tupélo de Chine, Hêtre tortillard…).
 
 ## Livré, pas encore publié
+
+### Finitions (2026-12-27)
+
+L'app plus lisible et plus agréable, sans nouvelle mécanique. Choix de Max au cadrage : ambiance « Herbier », boutons de carte crème opaque, « Mes captures » à la place d'« Historique ».
+
+- **Couleurs** : thème complet clair et sombre, plus aucun violet. Contrastes d'au moins 4,5:1, vérifiés par un test. Icônes de la barre d'état lisibles sur la carte en mode sombre.
+- **Accessibilité** : calendrier, galerie, visionneuse et historique décrits pour TalkBack. Police à 200 % : grilles à deux colonnes, fiche d'arbre défilable. Toucher un arbre : zone de ±20 dp (~±7 avant), et c'est le plus proche du doigt qui gagne.
+- **Chargements** : les écrans attendent leurs données avant de s'afficher. Plus d'états vides qui clignotent, et la position de défilement revient au retour.
+- **Photos** : photo principale en pleine définition ; on peut de nouveau balayer après un zoom.
+- **Libellés** : onglets « Catalogue » / « Mes captures ». Un simple appui sur une barre du Profil ouvre son historique.
+- **Ajouts** : un message annonce chaque badge gagné. Total des genres atteignable (202, sans Aronia ni Enkianthus). « [réf. nécessaire] » retiré de 5 résumés.
+
+La demande de localisation au premier lancement, prévue au cadrage, existait déjà : « Commencer » l'ouvre. Démarrage et mémoire inchangés sur émulateur.
 
 ### Variantes (2026-12-26)
 
