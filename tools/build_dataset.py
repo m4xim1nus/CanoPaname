@@ -652,6 +652,12 @@ def parse_geo(v: str) -> tuple[float, float] | None:
         return None
 
 
+def _geojson_coords(lon: float, lat: float) -> list[float]:
+    """Coordonnées d'un pin : 6 décimales (~10 cm), soit ~4 Mo de moins à
+    embarquer et à parser. La base Room garde, elle, les valeurs complètes."""
+    return [round(lon, 6), round(lat, 6)]
+
+
 def build_address(complement: str, adresse: str, arrondissement: str) -> str | None:
     parts: list[str] = []
     comp = to_str_or_none(complement)
@@ -4091,7 +4097,7 @@ def build(csv_path: Path, db_path: Path, geojson_path: Path) -> None:
 
                 feature = {
                     "type": "Feature",
-                    "geometry": {"type": "Point", "coordinates": [lon, lat]},
+                    "geometry": {"type": "Point", "coordinates": _geojson_coords(lon, lat)},
                     "properties": {
                         "id": id_,
                         "remarquable": bool(remarquable),

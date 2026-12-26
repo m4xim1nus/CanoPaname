@@ -2603,6 +2603,11 @@ class EmptiedSpeciesTest(unittest.TestCase):
             self.assertEqual(build_dataset.load_pre_build_counts(path), {7: 12})
 
 
+class GeojsonCoordsTest(unittest.TestCase):
+    def test_six_decimals_lon_first(self):
+        self.assertEqual(
+            build_dataset._geojson_coords(2.28989603365048, 48.85652936920154),
+            [2.289896, 48.856529])
 
 
 class RefreshDecembre2026Test(unittest.TestCase):
