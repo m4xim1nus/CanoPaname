@@ -22,18 +22,9 @@ Triage en lot au début de chaque cycle. Process complet dans `CLAUDE.md` (*Work
 - [ ] Calendriers douteux laissés faute de source : fruits des Zelkova, Betula, Cercidiphyllum, Celtis occidentalis et Morus alba. À revoir avant Variantes (claude:Justesse, 2026-12-26)
 - [ ] 125 photos iNaturalist créditées « CC BY » sans version (93 sur 218 retrouvées) ; photo d'*Abies grandis* CC BY ou domaine public, à trancher (claude:Justesse, 2026-12-26)
 - [ ] `tools/requirements.txt` demande Pillow < 12, la 12.3 est installée et fonctionne (claude:Justesse, 2026-12-26)
-- [ ] Chasse audio : tourner l'écran dans la seconde qui suit le ✕, pendant le démarrage, perd encore l'arrêt (la notification permet d'arrêter) → porter l'intention dans `HuntSession` (claude:relecture-Justesse, 2026-12-26)
-
-## Cycle Fluidité
-
-- [→Fluidité] Filtre rapide et carte filtrée : une 2ᵉ source dédiée au lieu de re-pousser et regrouper tous les points (défiltrage mesuré à ~42 s) ; corrige aussi `lastPushed` désynchronisé dans `launchDiscoveryObservers` (device-test, 2026-06-13 ; audit, 2026-12-26)
-- [→Fluidité] FilterSplash saccadé : `addArbresLayers` bloque le main thread 1-4 s pour une espèce commune (device-test, 2026-06-13)
-- [→Fluidité] Démarrage : une seule vague quand le GeoJSON enrichi est prêt ; réduire le pic mémoire de l'enrichissement (audit, 2026-12-26)
-- [→Fluidité] Profil, « Arbres déverrouillés » : une requête par espèce, rejouée 17 fois pour l'historique, alors que le compte est dans `species-info.json` (idem `ArboretumScreen`) (audit, 2026-12-26)
-- [→Fluidité] Batterie : GPS de la carte non relâché en arrière-plan ; frames continues (bouton GPS, radar) ; notification repostée toutes les 5 s à texte identique (audit, 2026-12-26)
-- [→Fluidité] Rotation = redémarrage complet de la carte (`configChanges` ou portrait verrouillé) (audit, 2026-12-26)
-- [→Fluidité] Fond de carte de repli : revenir seul à la vraie carte quand le réseau revient (audit, 2026-12-26)
-- [→Fluidité] Découper `MapScreen.kt` ; tests sur `filterGeoJsonBySpecies` et `enrichGeoJsonWithDiscovery` (audit, 2026-12-26)
+- [ ] Un arbre capturé comme remarquable puis déclassé par OpenData compte deux fois dans « Arbres déverrouillés » si son espèce est capturée (claude:relecture-Fluidité, 2026-12-26)
+- [ ] `MapView.onPause()` ne gèle rien dans MapLibre 11.11 (seuls le détachement et `onStop` arrêtent le rendu) : corriger les commentaires de `MapHost` et l'invariant de `CLAUDE.md` (claude:relecture-Fluidité, 2026-12-26)
+- [ ] Le halo du point GPS, à lui seul, fait redessiner la carte sans fin (cadence plafonnée dans Fluidité) : le retirer économiserait plus encore, mais les positions GPS relancent aussi le rendu (claude:Fluidité, 2026-12-26)
 
 ## Cycle Variantes
 

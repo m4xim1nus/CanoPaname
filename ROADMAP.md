@@ -2,38 +2,56 @@
 
 App perso, pas de calendrier engageant. Single-player, stockage local strict — pas de cloud, pas de multi-device synchronisé. Ce doc est le **plan opérationnel** (rythme : une session par cycle) : pour la vérité release voir `CHANGELOG.md`, pour les idées non planifiées voir `BACKLOG.md`. Process décrit dans `CLAUDE.md` (section *Workflow & docs*).
 
-**Où on en est (2026-12-26)** : v1.6.0 publiée. `main` contient en plus Écho, les correctifs de l'audit et Justesse, pas encore publiés.
+**Où on en est (2026-12-26)** : v1.6.0 publiée. `main` contient en plus Écho, les correctifs de l'audit, Justesse et Fluidité, pas encore publiés.
 
 **Mode enchaînement, jusqu'au retour de Max à Paris (vers le 2027-01-05)** — décidé par Max le 2026-12-26 :
 
-- On enchaîne les cycles **Fluidité → Variantes → Finitions**, une session chacun, sans attendre de test de Max. Chaque cycle finit sur `main`, CI verte, relu deux fois et vérifié sur émulateur.
+- On enchaîne les cycles **Fluidité (fait) → Variantes → Finitions**, une session chacun, sans attendre de test de Max. Chaque cycle finit sur `main`, CI verte, relu deux fois et vérifié sur émulateur.
 - Fin de cycle : résumer le cycle dans *Livré, pas encore publié*, ajouter à *À tester au retour* ce que l'émulateur ne peut pas juger, promouvoir le suivant. **Ni CHANGELOG, ni tag, ni release.**
 - Au retour : une grosse passe de test, puis une seule grosse release pour tous les cycles livrés.
 - Rien n'oblige à tout finir avant : on publie les cycles terminés à ce moment-là.
 
 ## Cycle en cours
 
-### Fluidité
+### Variantes
 
-Rendre la carte rapide et l'app économe, sans rien changer à ce que l'on voit. Passe avant *Variantes*, qui ajoutera des états à afficher sur cette même carte. **Tout le cycle tient en une session.** Détail des items : `BACKLOG.md`, section *Cycle Fluidité*.
+Un même arbre se recapture dans un autre état : *en fleur*, *nu*, *en fruits*, *bébé*, *géant*. L'élément de l'Arboretum s'enrichit, sans inflation artificielle (inspiration : Dave the Diver). Détection automatique quand les données le permettent (stade de développement OpenData, circonférence), déclaration à la capture sinon, suggérée par le calendrier de floraison. Bumps à prévoir : migration Room 3→4 et format de sauvegarde.
 
-1. **Mesurer d'abord** — démarrage, filtrage, défiltrage, ouverture du Profil, mémoire. Les temps de l'émulateur ne valent qu'en comparaison avant/après.
-2. **Découper `MapScreen.kt`** (1 760 lignes), sans changer le comportement, avec des tests sur `filterGeoJsonBySpecies` et `enrichGeoJsonWithDiscovery`. À faire avant les étapes 3 à 5, qui touchent le même code.
-3. **Filtre et défiltrage** — une 2ᵉ source dédiée au lieu de re-pousser les 220 000 arbres (défiltrage mesuré à ~42 s sur téléphone) ; `FilterSplash` sans saccade ; `lastPushed` resynchronisé.
-4. **Démarrage** — une seule vague quand le GeoJSON enrichi est prêt, pic mémoire réduit ; plus de redémarrage complet à la rotation ; retour automatique à la vraie carte quand le réseau revient.
-5. **Batterie** — GPS relâché en arrière-plan hors chasse, plus de frames continues au repos, notification de chasse repostée seulement si son texte change.
-6. **Profil et Arboretum** — comptes lus dans `species-info.json`, sans requête par espèce.
-
-**Fini quand** : les 6 étapes sont sur `main`, CI verte, avec les mesures avant/après notées ici.
+**Objectif : prêt fin février**, pour les premières floraisons. À cadrer avec Max **au tout début de la session**, en une seule série de questions, puis enchaîner : liste des états, ce qui se voit dans l'Arboretum, badges. Migration à tester sur une base v3 remplie et sur un ZIP exporté par la v1.6.0.
 
 ## À tester au retour
 
 Grosse passe avant la release. Tester avec la version debug, à côté de la version publiée : exporter ses captures depuis la v1.6.0, les importer dans la version debug. Garder cet export : *Variantes* change la base et le format de sauvegarde.
 
 - [ ] Écho en rue : les points encore ouverts de sa liste ci-dessous (écoute par-dessus la musique, alerte sous les arbres, batterie sur 30 min).
+- [ ] Fluidité, temps réels : démarrage, « Toute l'espèce » puis ✕ (~42 s avant), « Voir sur la carte » d'une espèce commune (le splash reste-t-il fluide ?).
+- [ ] Fluidité, aspect : le point GPS, son halo et le cône tournent à 20 images/s quand la carte est immobile (constante `IDLE_MAP_FPS`) ; pas de saccade visible ? Et batterie sur une balade.
+- [ ] Fluidité, chasse audio : balayer la notification → elle revient en ~5 s. Non vérifié, le balayage ne prend pas sur l'émulateur.
+- [ ] Fluidité, hors ligne : lancer en mode avion après avoir vidé le cache de l'app, puis rétablir le réseau → la vraie carte revient seule. Les arbres disparaissent le temps du changement (3 à 4 s sur émulateur).
 - [ ] Justesse : les badges déjà gagnés sont toujours là avec leur date, et les nouveaux noms français ne choquent pas (noms sans source solide : Cyprès de Nootka, Orme de Hollande, Tupélo de Chine, Hêtre tortillard…).
 
 ## Livré, pas encore publié
+
+### Fluidité (2026-12-26)
+
+Carte rapide et app économe, sans rien changer à ce que l'on voit. `MapScreen.kt` découpé (1 760 → 415 lignes). Filtre rapide sur sa propre source : défiltrer ne fait que ré-afficher les arbres. Démarrage en une seule vague, couleurs des groupes comprises. Rotation et mode sombre sans rechargement ; la vraie carte revient seule quand le réseau revient. GPS coupé en arrière-plan hors chasse, cadence de la carte plafonnée quand elle est immobile, notification de chasse repostée seulement si son texte change. Comptes du Profil et de l'Arboretum lus dans `species-info.json`.
+
+Mesures sur émulateur, 140 captures. Elles ne valent qu'en comparaison :
+
+| | Avant | Après |
+|---|---|---|
+| Démarrage, arbres affichés | 4,1 à 4,6 s | 4,2 à 5,1 s (moyenne 4,5) |
+| Démarrage, groupes à la bonne couleur | ~2,9 s de plus | en même temps |
+| Pic mémoire au démarrage | ~1 030 Mo | ~670 Mo |
+| Mémoire au repos | 734 à 769 Mo | ~350 Mo |
+| Filtrer (sophora) | ~1,2 s | ~1,5 s |
+| Défiltrer | ~2,8 s | 0,6 à 0,9 s |
+| Carte filtrée du platane, arbres posés | ~1,8 s | 1,4 à 1,6 s |
+| Profil : nombre d'arbres | 4,2 s | 0,85 s |
+| Profil : historique « Arbres déverrouillés » | 28,8 s | 0,6 s |
+| GPS en arrière-plan, hors chasse | demandé | coupé |
+
+Le gain de batterie de la carte immobile ne se mesure pas ici : l'émulateur dessine 9 images/s, sous le plafond de 20.
 
 ### Justesse (2026-12-26)
 
@@ -56,12 +74,6 @@ Liste de contrôle, déroulée sur émulateur le 2026-12-26 (GPS simulé, faux m
 - [ ] Batterie sur une course de 30 min.
 
 ## Prochains cycles
-
-### Variantes
-
-Un même arbre se recapture dans un autre état : *en fleur*, *nu*, *en fruits*, *bébé*, *géant*. L'élément de l'Arboretum s'enrichit, sans inflation artificielle (inspiration : Dave the Diver). Détection automatique quand les données le permettent (stade de développement OpenData, circonférence), déclaration à la capture sinon, suggérée par le calendrier de floraison. Bumps à prévoir : migration Room 3→4 et format de sauvegarde.
-
-**Objectif : prêt fin février**, pour les premières floraisons. À cadrer avec Max **au tout début de la session**, en une seule série de questions, puis enchaîner : liste des états, ce qui se voit dans l'Arboretum, badges. Migration à tester sur une base v3 remplie et sur un ZIP exporté par la v1.6.0.
 
 ### Finitions
 
