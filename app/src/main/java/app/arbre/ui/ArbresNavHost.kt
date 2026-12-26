@@ -30,6 +30,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -66,6 +68,16 @@ import kotlinx.coroutines.withTimeoutOrNull
 // analogue au `finally { filteredArbresPrets = true }` du mode filtré).
 private const val CAPTURE_TRANSITION_FLOOR_MS = CAPTURE_CELEBRATION_SEQUENCE_MS
 private const val CAPTURE_TRANSITION_TIMEOUT_MS = 6_000L
+
+/**
+ * Dépile [entry], seulement si elle est encore au sommet : au double tap sur
+ * retour, le second appel vient d'un écran déjà dépilé et viderait la pile
+ * (écran blanc). Plutôt que `dropUnlessResumed` : une fiche invalide dépile dès
+ * son mount, avant RESUMED, et l'appel serait perdu.
+ */
+private fun NavController.popEntry(entry: NavBackStackEntry) {
+    if (currentBackStackEntry?.id == entry.id) popBackStack()
+}
 
 @Composable
 fun ArbresNavHost() {
@@ -120,15 +132,16 @@ fun ArbresNavHost() {
                         coScope.launch { onboardingStore.markDone() }
                         nav.navigate(Routes.map()) {
                             popUpTo(Routes.WELCOME) { inclusive = true }
+                            launchSingleTop = true // double tap sur « Commencer »
                         }
                     },
                 )
             }
-            composable(Routes.WELCOME_REPLAY) {
+            composable(Routes.WELCOME_REPLAY) { entry ->
                 WelcomeScreen(
                     readOnly = true,
                     onContinue = {},
-                    onClose = { nav.popBackStack() },
+                    onClose = { nav.popEntry(entry) },
                 )
             }
             composable(Routes.MAP) {
@@ -143,36 +156,36 @@ fun ArbresNavHost() {
                     onFirstSpeciesCapture = { sk -> nav.navigate(Routes.species(sk)) },
                 )
             }
-            composable(Routes.PROFILE) {
+            composable(Routes.PROFILE) { entry ->
                 ProfileScreen(
-                    onBack = { nav.popBackStack() },
+                    onBack = { nav.popEntry(entry) },
                     onBadgesClick = { nav.navigate(Routes.BADGES) },
                     onHowToPlayClick = { nav.navigate(Routes.WELCOME_REPLAY) },
                     onAboutClick = { nav.navigate(Routes.ABOUT) },
                 )
             }
-            composable(Routes.ABOUT) {
+            composable(Routes.ABOUT) { entry ->
                 AboutScreen(
-                    onBack = { nav.popBackStack() },
+                    onBack = { nav.popEntry(entry) },
                     onPhotoCreditsClick = { nav.navigate(Routes.PHOTO_CREDITS) },
                 )
             }
-            composable(Routes.PHOTO_CREDITS) {
-                PhotoCreditsScreen(onBack = { nav.popBackStack() })
+            composable(Routes.PHOTO_CREDITS) { entry ->
+                PhotoCreditsScreen(onBack = { nav.popEntry(entry) })
             }
-            composable(Routes.BADGES) {
-                BadgesScreen(onBack = { nav.popBackStack() })
+            composable(Routes.BADGES) { entry ->
+                BadgesScreen(onBack = { nav.popEntry(entry) })
             }
-            composable(Routes.ARBORETUM) {
+            composable(Routes.ARBORETUM) { entry ->
                 ArboretumScreen(
-                    onBack = { nav.popBackStack() },
+                    onBack = { nav.popEntry(entry) },
                     onSpeciesClick = { sk -> nav.navigate(Routes.species(sk)) },
                     onGenreClick = { genre -> nav.navigate(Routes.genre(genre)) },
                 )
             }
-            composable(Routes.REMARQUABLES) {
+            composable(Routes.REMARQUABLES) { entry ->
                 RemarquablesScreen(
-                    onBack = { nav.popBackStack() },
+                    onBack = { nav.popEntry(entry) },
                     onRemarquableClick = { id -> nav.navigate(Routes.remarquableDetail(id)) },
                 )
             }
@@ -183,7 +196,7 @@ fun ArbresNavHost() {
                 val arbreId = entry.arguments?.getLong("arbreId") ?: return@composable
                 RemarquableDetailScreen(
                     arbreId = arbreId,
-                    onBack = { nav.popBackStack() },
+                    onBack = { nav.popEntry(entry) },
                     onSpeciesClick = { sk -> nav.navigate(Routes.species(sk)) },
                     onShowOnMap = showArbreOnMap,
                     onUnlockLost = { nav.popBackStack(Routes.MAP, inclusive = false) },
@@ -199,7 +212,7 @@ fun ArbresNavHost() {
                 SpeciesDetailScreen(
                     speciesIndex = sk,
                     actions = SpeciesActions(
-                        onBack = { nav.popBackStack() },
+                        onBack = { nav.popEntry(entry) },
                         onShowOnMap = { sks -> nav.navigate(Routes.mapFiltered(sks)) },
                         onShowArbreOnMap = showArbreOnMap,
                         onRemarquableClick = { id -> nav.navigate(Routes.remarquableDetail(id)) },
@@ -232,7 +245,7 @@ fun ArbresNavHost() {
                     onArboretumClick = { nav.navigate(Routes.ARBORETUM) },
                     onSpeciesClick = { other -> nav.navigate(Routes.species(other)) },
                     onRemarquableDetail = { id -> nav.navigate(Routes.remarquableDetail(id)) },
-                    onBack = { nav.popBackStack() },
+                    onBack = { nav.popEntry(entry) },
                 )
             }
             composable(
@@ -245,7 +258,7 @@ fun ArbresNavHost() {
                 GenreDetailScreen(
                     genre = genre,
                     actions = GenreActions(
-                        onBack = { nav.popBackStack() },
+                        onBack = { nav.popEntry(entry) },
                         onSpeciesClick = { sk -> nav.navigate(Routes.species(sk)) },
                         onShowOnMap = { sks -> nav.navigate(Routes.mapFiltered(sks)) },
                         onShowArbreOnMap = showArbreOnMap,
@@ -362,6 +375,9 @@ fun ArbresNavHost() {
         if (onboardingDone == false) {
             nav.navigate(Routes.WELCOME) {
                 popUpTo(Routes.MAP) { inclusive = true }
+                // L'effet rejoue à la recréation de l'Activity (rotation), avec
+                // une pile restaurée déjà sur WELCOME.
+                launchSingleTop = true
             }
         }
     }
