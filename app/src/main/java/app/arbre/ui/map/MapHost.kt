@@ -63,7 +63,7 @@ data class QuickFilter(val sks: Set<Int>, val label: String)
  *   [pinsRendered]) : il survit à une nav pendant le chargement, et les
  *   remounts s'y raccordent au lieu de relancer.
  */
-class MapHost(private val context: Context) {
+class MapHost(private val context: Context) : MapSlot {
 
     init {
         android.util.Log.i("MapHost", "créé @${System.identityHashCode(this)}")
@@ -81,20 +81,20 @@ class MapHost(private val context: Context) {
     )
 
     /** Posée par le callback `getMapAsync` du pipeline d'init de `MapScreen`. */
-    var map: MapLibreMap? by mutableStateOf(null)
+    override var map: MapLibreMap? by mutableStateOf(null)
 
     /** Posé une fois `addArbresLayers` passé — déclenche les observers per-mount. */
-    var style: Style? by mutableStateOf(null)
+    override var style: Style? by mutableStateOf(null)
 
     /**
      * Vrai une fois `awaitArbresRendered` franchi la 1re fois. Les remounts de
      * `MapScreen` initialisent leur splash dessus : carte prête = zéro voile,
      * les clusters éventuellement stale rattrapent silencieusement.
      */
-    var pinsRendered: Boolean by mutableStateOf(false)
+    override var pinsRendered: Boolean by mutableStateOf(false)
 
     /** Carte sur fond uni (cf. [loadStyleOrFallback]) et utilisateur pas encore prévenu. */
-    var baseMapMissing: Boolean by mutableStateOf(false)
+    override var baseMapMissing: Boolean by mutableStateOf(false)
 
     /** Faux tant que la view est en pause : ses callbacks natifs sont gelés. */
     val isRendering: Boolean get() = viewResumed
@@ -310,7 +310,7 @@ class MapHost(private val context: Context) {
         }
     }
 
-    val mapView: MapView
+    override val mapView: MapView
         get() {
             mapViewLazy?.let { return it }
             check(!destroyed) { "MapHost déjà détruit" }

@@ -48,6 +48,7 @@ import app.arbre.ui.map.CAPTURE_CELEBRATION_HAPTIC_MS
 import app.arbre.ui.map.CAPTURE_CELEBRATION_SEQUENCE_MS
 import app.arbre.ui.map.CaptureTransitionSplash
 import app.arbre.ui.map.MapHost
+import app.arbre.ui.map.MapActions
 import app.arbre.ui.map.MapScreen
 import app.arbre.ui.onboarding.WelcomeScreen
 import app.arbre.ui.profile.ProfileScreen
@@ -147,13 +148,15 @@ fun ArbresNavHost() {
             composable(Routes.MAP) {
                 MapScreen(
                     mapHost = mapHost,
-                    onArboretumClick = { nav.navigate(Routes.ARBORETUM) },
-                    onRemarquablesClick = { nav.navigate(Routes.REMARQUABLES) },
-                    onProfileClick = { nav.navigate(Routes.PROFILE) },
-                    onSpeciesClick = { sk -> nav.navigate(Routes.species(sk)) },
-                    onGenreClick = { genre -> nav.navigate(Routes.genre(genre)) },
-                    onRemarquableDetail = { id -> nav.navigate(Routes.remarquableDetail(id)) },
-                    onFirstSpeciesCapture = { sk -> nav.navigate(Routes.species(sk)) },
+                    actions = MapActions(
+                        onArboretumClick = { nav.navigate(Routes.ARBORETUM) },
+                        onRemarquablesClick = { nav.navigate(Routes.REMARQUABLES) },
+                        onProfileClick = { nav.navigate(Routes.PROFILE) },
+                        onSpeciesClick = { sk -> nav.navigate(Routes.species(sk)) },
+                        onGenreClick = { genre -> nav.navigate(Routes.genre(genre)) },
+                        onRemarquableDetail = { id -> nav.navigate(Routes.remarquableDetail(id)) },
+                        onFirstSpeciesCapture = { sk -> nav.navigate(Routes.species(sk)) },
+                    ),
                 )
             }
             composable(Routes.PROFILE) { entry ->
@@ -242,9 +245,10 @@ fun ArbresNavHost() {
                 if (sks.isEmpty()) return@composable
                 MapScreen(
                     filterSpecies = sks,
-                    onArboretumClick = { nav.navigate(Routes.ARBORETUM) },
-                    onSpeciesClick = { other -> nav.navigate(Routes.species(other)) },
-                    onRemarquableDetail = { id -> nav.navigate(Routes.remarquableDetail(id)) },
+                    actions = MapActions(
+                        onSpeciesClick = { other -> nav.navigate(Routes.species(other)) },
+                        onRemarquableDetail = { id -> nav.navigate(Routes.remarquableDetail(id)) },
+                    ),
                     onBack = { nav.popEntry(entry) },
                 )
             }
