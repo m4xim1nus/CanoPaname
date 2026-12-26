@@ -296,30 +296,6 @@ fun MapScreen(
     val huntActive = huntRequested || huntAudioActive
     val huntVoiceStatus by huntSession.voiceStatus.collectAsState()
     val huntVoiceDegraded = huntVoiceStatus == VoiceStatus.NoEngine || huntVoiceStatus == VoiceStatus.NoFrench
-    // Fenêtre cosmétique [tap casque → active = true] : pilote le pulse du
-    // toggle, jamais l'état vrai (writer unique = service, pas d'optimisme).
-    // Timeout 5 s : si le service ne démarre pas, le toggle retombe éteint.
-    var huntAudioPending by remember { mutableStateOf(false) }
-    // Intention de sortie posée par le ✕ pendant la fenêtre pending (un
-    // stopService immédiat crasherait — obligation startForeground pendante) :
-    // l'arrêt est différé à l'activation réelle du service, et l'intention
-    // désarmée à chaque nouveau start (sinon un start ultérieur serait tué
-    // par une intention périmée).
-    var huntStopWhenActive by remember { mutableStateOf(false) }
-    LaunchedEffect(huntAudioActive) {
-        if (!huntAudioActive) return@LaunchedEffect
-        huntAudioPending = false
-        if (huntStopWhenActive) {
-            huntStopWhenActive = false
-            huntSession.stop(ctx)
-        }
-    }
-    LaunchedEffect(huntAudioPending) {
-        if (huntAudioPending) {
-            delay(5_000)
-            huntAudioPending = false
-        }
-    }
     var remarquablesList by remember { mutableStateOf(viewModel.remarquablesCache) }
     LaunchedEffect(huntActive) {
         if (huntActive && remarquablesList == null) {
@@ -558,9 +534,7 @@ fun MapScreen(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
-            huntStopWhenActive = false
-            huntAudioPending = true
-            huntSession.start(ctx)
+            host?.startHuntAudio()
         } else {
             scope.launch {
                 snackbar.showSnackbar("Autorise les notifications : c'est le bouton stop de la chasse")
@@ -578,9 +552,7 @@ fun MapScreen(
         if (needsNotifPermission) {
             notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
-            huntStopWhenActive = false
-            huntAudioPending = true
-            huntSession.start(ctx)
+            host?.startHuntAudio()
         }
     }
 
@@ -601,12 +573,8 @@ fun MapScreen(
 
     fun toggleHuntAudio() {
         when {
-            // Démarrage en vol : un stopService immédiat crasherait
-            // (obligation startForeground pendante) — le tap pose la même
-            // intention d'arrêt différée que le ✕, consommée à l'activation
-            // réelle du service.
-            huntAudioPending -> huntStopWhenActive = true
-            huntAudioActive -> huntSession.stop(ctx)
+            host == null -> Unit // pas de panneau chasse en mode filtré
+            huntAudioActive || host.huntAudioPending -> host.stopHuntAudio()
             !LocationProvider.hasFineLocationPermission(ctx) ->
                 huntLocPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
             else -> startHuntAudio()
@@ -1217,26 +1185,16 @@ fun MapScreen(
                 resolveQualification = { remarquableInfoRepo.get(it.id)?.qualification },
                 audio = HuntAudioState(
                     active = huntAudioActive,
-                    pending = huntAudioPending,
+                    pending = host?.huntAudioPending == true,
                     voiceDegraded = huntVoiceDegraded,
                 ),
                 onToggleAudio = ::toggleHuntAudio,
                 // ✕ = « je sors du mode » : panneau fermé ET service audio
                 // arrêté (un FGS GPS sans chasse visible serait illisible).
-                // La navigation, elle, n'arrête jamais le service. Stop
-                // conditionné sur l'état réel : un stopService pendant qu'un
-                // startForegroundService est en vol (casque tapé puis ✕ dans
-                // la foulée) crasherait — obligation startForeground pendante.
+                // La navigation, elle, n'arrête jamais le service.
                 onClose = {
                     huntRequested = false
-                    if (huntAudioActive) {
-                        huntSession.stop(ctx)
-                    } else if (huntAudioPending) {
-                        // Start en vol : arrêt différé à l'activation réelle
-                        // (cf. huntStopWhenActive) — sinon le service
-                        // démarrerait et rouvrirait le panneau contre le geste.
-                        huntStopWhenActive = true
-                    }
+                    host?.stopHuntAudio()
                 },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)

@@ -9,14 +9,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import app.arbre.data.huntSession
+import app.arbre.hunt.HuntSession
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.launch
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
+
+private const val HUNT_PENDING_TIMEOUT_MS = 5_000L
 
 /**
  * Filtre rapide posé depuis la sheet d'un arbre (« Toute l'espèce » / « Tout
@@ -162,6 +170,56 @@ class MapHost(private val context: Context) {
      * de le rejouer.
      */
     var voiceHintConsumed: Boolean = false
+
+    private val huntSession = context.huntSession()
+
+    /**
+     * Fenêtre cosmétique [tap casque → service actif] : pilote le pulse du
+     * toggle, jamais l'état vrai (writer unique = service, pas d'optimisme).
+     * Retombe seule après 5 s si le service ne démarre pas.
+     */
+    var huntAudioPending: Boolean by mutableStateOf(false)
+        private set
+    private var huntPendingTimeout: Job? = null
+
+    /**
+     * Arrêt demandé alors que le service n'est pas encore actif : un
+     * `stopService` immédiat crasherait (obligation `startForeground`
+     * pendante). Consommé ici, dans [scope], à l'activation réelle — quitter la
+     * carte entre-temps ne perd pas l'arrêt. Désarmé à chaque nouveau start.
+     */
+    private var huntStopWhenActive = false
+
+    // Après les propriétés ci-dessus : le collect démarre pendant le constructeur.
+    init {
+        scope.launch {
+            huntSession.active.filter { it }.collect {
+                huntPendingTimeout?.cancel()
+                huntAudioPending = false
+                if (huntStopWhenActive) {
+                    huntStopWhenActive = false
+                    huntSession.stop(context)
+                }
+            }
+        }
+    }
+
+    /** Démarre la chasse audio. Mêmes prérequis de permissions que [HuntSession.start]. */
+    fun startHuntAudio() {
+        huntStopWhenActive = false
+        huntAudioPending = true
+        huntPendingTimeout?.cancel()
+        huntPendingTimeout = scope.launch {
+            delay(HUNT_PENDING_TIMEOUT_MS)
+            huntAudioPending = false
+        }
+        huntSession.start(context)
+    }
+
+    /** Arrête la chasse audio, ou l'arrêtera dès qu'elle sera active si elle démarre encore. */
+    fun stopHuntAudio() {
+        if (huntSession.active.value) huntSession.stop(context) else huntStopWhenActive = true
+    }
 
     private var mapViewLazy: MapView? = null
     private var lifecycle: Lifecycle? = null
