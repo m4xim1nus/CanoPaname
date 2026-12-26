@@ -91,12 +91,7 @@ object LocationProvider {
         val lm = app.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
             ?: return
 
-        val l = LocationListener { newLoc ->
-            val current = _currentLocation.value
-            if (current == null || isBetterFix(newLoc, current)) {
-                _currentLocation.value = newLoc
-            }
-        }
+        val l = LocationListener(::offer)
         manager = lm
         listener = l
 
@@ -158,12 +153,7 @@ object LocationProvider {
     private fun requestOneShotSeed(lm: LocationManager) {
         val provider = pickProvider(lm) ?: return
         lm.getCurrentLocation(provider, CancellationSignal(), directExecutor) { loc ->
-            if (loc != null) {
-                val current = _currentLocation.value
-                if (current == null || isBetterFix(loc, current)) {
-                    _currentLocation.value = loc
-                }
-            }
+            if (loc != null) offer(loc)
         }
     }
 
@@ -192,9 +182,14 @@ object LocationProvider {
      * `LocationEngine` MapLibre a déjà des fix. Filtre [isBetterFix] : un
      * fix externe vieux ou imprécis n'écrasera pas un meilleur temps réel.
      */
-    fun feedExternalFix(loc: Location) {
+    fun feedExternalFix(loc: Location) = offer(loc)
+
+    private fun offer(loc: Location) {
+        // Fix « du futur » = last-known d'avant reboot (cf. [isRecentFix]) :
+        // accepté, il passerait pour plus récent que tous les suivants.
+        if (loc.ageMs() < -1_000L) return
         val current = _currentLocation.value
-        if (current == null || isBetterFix(loc, current)) {
+        if (current == null || isBetterFix(loc.quality(), current.quality())) {
             _currentLocation.value = loc
         }
     }
@@ -236,16 +231,27 @@ fun Location.ageMs(): Long =
 fun Location.isRecentFix(maxAgeMs: Long = LocationProvider.MAX_BOOTSTRAP_FIX_AGE_MS): Boolean =
     ageMs() in 0..maxAgeMs
 
+/** Les seuls champs qui départagent deux fix — `Location` n'est pas instanciable en test JVM. */
+internal data class FixQuality(val provider: String?, val elapsedNanos: Long, val accuracyM: Float)
+
+private fun Location.quality() = FixQuality(provider, elapsedRealtimeNanos, accuracy)
+
+// Au-delà, un fix GPS est assez vieux pour qu'un NETWORK imprécis vaille mieux.
+private const val GPS_PRIORITY_NANOS = 10_000L * 1_000_000L
+
 /**
  * Critère « ce nouveau fix est-il préférable au courant » :
- * - +10 s plus récent → on prend, même si moins précis ;
- * - −10 s plus ancien → on garde l'actuel ;
- * - sinon, prend si précision égale ou meilleure (NETWORK ne doit pas
- *   écraser un GPS plus précis fraîchement arrivé).
+ * - plus ancien → non ;
+ * - plus récent → oui, **même moins précis** : la précision du GPS oscille
+ *   sans arrêt sous les arbres, exiger une précision égale figeait la position
+ *   jusqu'à 10 s (~30 m en courant, soit le rayon de capture) ;
+ * - seule exception, un NETWORK (±20-300 m) face à un fix GPS de moins de
+ *   10 s : il doit être au moins aussi précis.
  */
-private fun isBetterFix(candidate: Location, current: Location): Boolean {
-    val dtMs = (candidate.elapsedRealtimeNanos - current.elapsedRealtimeNanos) / 1_000_000L
-    if (dtMs > 10_000) return true
-    if (dtMs < -10_000) return false
-    return candidate.accuracy <= current.accuracy
+internal fun isBetterFix(candidate: FixQuality, current: FixQuality): Boolean {
+    val dtNanos = candidate.elapsedNanos - current.elapsedNanos
+    if (dtNanos <= 0) return false
+    val networkOverGps = candidate.provider == LocationManager.NETWORK_PROVIDER &&
+        current.provider != LocationManager.NETWORK_PROVIDER
+    return !networkOverGps || dtNanos > GPS_PRIORITY_NANOS || candidate.accuracyM <= current.accuracyM
 }

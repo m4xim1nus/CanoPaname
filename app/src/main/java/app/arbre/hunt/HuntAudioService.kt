@@ -30,6 +30,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -268,7 +270,11 @@ class HuntAudioService : Service() {
             .stateIn(serviceScope, SharingStarted.Eagerly, null)
         combine(
             applicationContext.captureRepository().capturedRemarquableIds(),
-            LocationProvider.currentLocation,
+            // Un fix très imprécis (sous-bois, sortie de métro) ferait annoncer
+            // une arrivée ou une nouvelle cible à tort : on garde le précédent.
+            LocationProvider.currentLocation
+                .filter { it == null || !it.hasAccuracy() || it.accuracy <= MAX_GUIDANCE_ACCURACY_M }
+                .onStart { emit(null) },
         ) { captured, loc -> captured to loc }
             .collect { (captured, loc) ->
                 // Lecture collante : la cible annoncée garde la main tant
@@ -501,6 +507,10 @@ class HuntAudioService : Service() {
         private const val LOCATION_OWNER = "hunt-audio"
         private const val STATUS_REFRESH_MS = 5_000L
         private const val STALE_FIX_S = 30L
+
+        // Au même ordre de grandeur que l'anneau d'arrivée (50 m) : au-delà, la
+        // position ne permet plus de dire dans quelle zone on est.
+        private const val MAX_GUIDANCE_ACCURACY_M = 50f
         private const val NOTIFY_MIN_GAP_MS = 2_000L
 
         /** Demi-côté de la bbox du cache de l'alerte espèce nouvelle. */
