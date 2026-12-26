@@ -26,6 +26,71 @@ Triage en lot au début de chaque cycle. Process complet dans `CLAUDE.md` (*Work
 - [creuser] Alerte espèce nouvelle : pas de cap par session — immobile dans un parc arboré dense (max mesuré : 49 espèces actives < 40 m à l'École du Breuil, 4 autres points > 40), une annonce toutes les 60 s pendant ~49 min ; même racine : chaque alerte ré-estampille `lastSpokenAtMs`, donc le rappel périodique 3 min du guidage ne part jamais tant que la zone alimente des alertes (bénin — le rappel borne le silence, or on entend quelque chose). Usage courant sage (médiane 2-5 espèces/40 m) ; si gênant sur device : cap par session (~10) ou cooldown conditionné au déplacement depuis la dernière alerte (claude:vérif-Écho-item6, 2026-07-27)
 - [creuser] Alerte espèce nouvelle : un refus d'audio focus (appel téléphonique en cours) droppe l'annonce alors que l'espèce est déjà marquée annoncée pour la session — non détectable sans faire remonter un retour de `HuntVoice.speak` ; résidu assumé, documenté dans `announceNewSpeciesIfDue` (claude:vérif-Écho-item6, 2026-07-27)
 
+## Audit du 2026-12-26 (à trier)
+
+Origine commune : audit, 2026-12-26. Les fichiers cités ont été lus ; ce qui reste une supposition est signalé.
+
+### Corrigé dans la foulée
+
+- ~~Un refresh du dataset n'atteignait jamais Room sur une app déjà installée (nouveaux pins non ouvrables), et aurait reverrouillé des badges acquis~~ — `DatasetSync`
+- ~~Fausses « NOUVELLE ESPÈCE » : célébration décidée par saison~~
+- ~~Capture perdue si l'Activity est recréée au retour de la caméra~~
+- ~~Import d'une grosse sauvegarde impossible (tout en mémoire, plafond 500 Mo)~~
+- ~~Position GPS figée jusqu'à 10 s quand la précision baisse~~
+- ~~Splash infini si le style de carte est injoignable~~
+- ~~Tests de migration Room jamais exécutables (schémas non exposés, v1 absente)~~
+- ~~Dataset : export Ville de Paris du 2026-12-25, mesures aberrantes ignorées (> 50 m, > 10 m de tour), libellé « Paris 1Er Arrdt », résumé vandalisé de l'érable sycomore~~
+
+### Données et textes
+
+- [ ] [data] Noms vernaculaires faux ou mal écrits : Nyssa sylvatica « Deutzie scabre », « Gingko biloba », « Chene rouvre », « Haut Bois », Prunus armeniaca « Armeniaca vulgaris », Liriodendron « Arbre aux lis »… Cause : `pick_vernacular_from_redirects` prend la redirection la plus courte ; `GENUS_ONLY_RE` rejette en plus 17 titres FR valides
+- [ ] [data] Espèces à 0 arbre encore comptées dans la désambiguïsation des noms → « Sophora du Japon (Styphnolobium japonicum) » sans homonyme réel
+- [ ] [data] Textes de genre faux ou absents : Cercis → page « gainerie », Euonymus → « fusain à dessin », Stewartia, Eucommia ; ~20 genres décrits par une seule espèce, 15 sans texte. Piste : essayer le nom latin d'abord
+- [ ] [data] Calendriers de floraison/fructification faux : Eriobotrya et Ilex 12 mois sur 12, Lagerstroemia, Prunus sargentii ; Koelreuteria « 154 m ». `merge_override` ne sait que compléter, il lui faut un mode « écraser »
+- [ ] [data] Splash tips faux ou périmés : 784 espèces annoncées (le compte a changé), camphrier, 205 genres, écureuil, mini-carte, badges « pour toujours », `app.species_photos`, `app.familier` — dériver les nombres du dataset
+- [ ] [data] Finitions d'affichage : « 1 arbres », « 0,0 % », arrondissements « sur-représentés » avec un ratio < 1
+- [ ] [data] Doublons de taxons (synonymes) : prévoir des alias de `sk` pour qu'une capture suive son espèce quand la Ville la renomme (cas Hesperotropsis traité à la main dans `SPECIES_FIXUPS`)
+- [ ] [data] Détecter au build les renommages OpenData : un `sk` qui tombe à 0 arbre alors qu'il en avait des dizaines doit lever un avertissement
+- [ ] [data] Crédits photo : la version de la licence CC BY (2.0, 3.0, 4.0) est perdue
+- [ ] [data] GeoJSON : coordonnées à 6 décimales (~10 cm) → −3,9 Mo, et moins de bruit dans les diffs git
+- [ ] [data] Caches texte Wikipédia non committés : un build depuis un clone neuf n'est pas reproductible
+- [ ] [ci] Lancer les tests Python et un contrôle de cohérence des assets en CI ; l'étape « Stub » ne sert plus
+
+### Carte et chasse audio
+
+- [ ] [perf] Filtre rapide : une 2ᵉ source dédiée au lieu de re-pousser 217 k points ; corrige aussi `lastPushed` qui se désynchronise (`launchDiscoveryObservers`). Recoupe les deux items [perf] « À trier »
+- [ ] [perf] Cold start : une seule vague quand le GeoJSON enrichi est prêt ; pic mémoire de l'enrichissement (réserver la capacité du StringBuilder)
+- [ ] [bug] `host.scope` sans `CoroutineExceptionHandler` : une exception d'enrichissement tue l'app
+- [ ] [bug] `getClusterExpansionZoom` peut crasher en natif (maplibre-native #3519, non reproduit ici) → zoom + 2
+- [ ] [bug] Double tap sur retour = écran blanc (`popBackStack` sur la dernière entrée) → `dropUnlessResumed`
+- [ ] [bug] Onboarding : WELCOME peut être empilé deux fois
+- [ ] [bug] Android 12+ : demander COARSE avec FINE, sinon la demande de localisation est ignorée
+- [ ] [ux] Rotation = cold start complet de la carte (`configChanges` ou portrait verrouillé)
+- [ ] [ux] Les splashes laissent passer les taps vers la carte ; zone de tap des arbres limitée à ±20 px
+- [ ] [ux] Fond de carte de repli : revenir seul à la vraie carte quand le réseau revient (aujourd'hui, fermer l'app et la relancer)
+- [ ] Chasse audio : annoncer la perte du GPS ; `guidanceLoop` meurt en silence sur exception
+- [ ] [batterie] GPS de la carte non relâché en arrière-plan ; frames continues (bouton GPS, radar) ; notification repostée toutes les 5 s à texte identique
+- [ ] [technique] Découper `MapScreen.kt` (> 1 000 lignes) en même temps que le chantier filtre ; tests sur `filterGeoJsonBySpecies` et `enrichGeoJsonWithDiscovery`
+
+### Interface
+
+- [ ] [ux] Thème incomplet : le violet Material par défaut ressort (boutons de carte, fiche espèce) ; contrastes faibles en clair, texte violet sur vert en sombre
+- [ ] [perf] Profil, « Arbres déverrouillés » : une requête par espèce, rejouée 17 fois pour l'historique, alors que le compte est déjà dans `species-info.json` (idem `ArboretumScreen`)
+- [ ] [ux] Suppression d'une capture : le reverrouillage de l'espèce ou du genre est mal annoncé
+- [ ] [ux] États vides qui clignotent au chargement ; position de défilement perdue au retour
+- [ ] [ux] Import interrompu si on quitte le Profil (résultat perdu ; relancer reprend sans doublon)
+- [ ] [a11y] TalkBack : calendrier, galerie et histogramme muets ; police à 200 % non tenue
+- [ ] [ux] Historique hebdomadaire accessible seulement par appui long
+- [ ] [bug] Photo principale de la fiche espèce décodée trop petite (`SpeciesHero.kt`) ; balayage de la visionneuse cassé après un zoom ; barre d'état illisible sur la carte en thème sombre
+- [ ] [ux] Tri « Historique » des Remarquables et libellés à harmoniser
+- [ ] [technique] Code mort des saisons (`SeasonStore`, `SeasonSelector`, `SeasonAmbience`, `ArchiveBanner`), plus `LatinBinomial` et `snapEasing` — garder l'enum `Season`, persisté
+
+### Projet
+
+- [ ] [docs] `PRIVACY.md` et README en retard sur la chasse audio : notifications, service de localisation, synthèse vocale, positions GPS dans la sauvegarde ZIP
+- [ ] [technique] Dépendances : AGP, Kotlin, Compose BOM, Room, MapLibre et navigation ont environ deux ans de retard — cycle séparé, MapLibre 13 en dernier
+- [→Variantes] Le champ OpenData `stadedeveloppement` (rempli à ~82 %) n'est pas ingéré : meilleure base que la seule circonférence (92 %) pour bébé/géant ; calculer la règle au build. La migration Room sera 3→4 (pas `MIGRATION_4_5`)
+
 ## Cycle Écho
 
 - ~~[→Écho] `HuntAudioService` foreground (`foregroundServiceType="location"`, 1er service du projet) + notification persistante avec stop + permissions `FOREGROUND_SERVICE(_LOCATION)`/`POST_NOTIFICATIONS` — le service possède l'état « chasse audio » (survit écran éteint) et pilote `LocationProvider` réutilisé tel quel (user:moi, 2026-07-22)~~ — livré item 1, 2026-07-27
