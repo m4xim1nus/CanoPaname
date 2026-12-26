@@ -165,6 +165,7 @@ class HuntAudioService : Service() {
     // pas de synchronisation nécessaire.
     private var notificationText = "En attente d'un fix GPS…"
     private var lastNotifyAtMs = 0L
+    private var postedText: String? = null
 
     // startForeground posé et non encore retiré pour cette instance — sert à
     // savoir si une livraison startForegroundService laisse une obligation à
@@ -493,7 +494,7 @@ class HuntAudioService : Service() {
     }
 
     /**
-     * Cadence la notification à 5 s avec le dernier texte de cible produit par
+     * Rafraîchit la notification toutes les 5 s, si son texte a changé, avec le dernier texte de cible produit par
      * [guidanceLoop] — filet de la mise à jour opportuniste du collect — et
      * annonce la perte du GPS, que le collect ne peut pas voir.
      */
@@ -524,7 +525,7 @@ class HuntAudioService : Service() {
         val loc = LocationProvider.currentLocation.value
         val ageS = loc?.ageMs()?.div(1_000)
         val suffix = when {
-            ageS != null && ageS > STALE_FIX_S -> " (GPS muet depuis $ageS s)"
+            ageS != null && ageS > STALE_FIX_S -> " (GPS muet depuis ${formatSilence(ageS)})"
             // Fix frais mais écarté par `guidanceLoop` : la distance est figée.
             loc != null && !loc.isPreciseEnough() -> " (GPS imprécis)"
             else -> ""
@@ -535,6 +536,9 @@ class HuntAudioService : Service() {
     private fun Location.isPreciseEnough(): Boolean =
         !hasAccuracy() || accuracy <= MAX_GUIDANCE_ACCURACY_M
 
+    // Rien à faire si ce texte est déjà affiché : chaque `notify` réveille SystemUI,
+    // toutes les 5 s, écran éteint compris. Balayée (Android 14+), elle est
+    // reposée : c'est le seul bouton d'arrêt hors de l'app.
     // Mise à jour via notify(), jamais re-startForeground. Sans
     // POST_NOTIFICATIONS (révoquée en cours de route), notify est un no-op
     // silencieux — le check évite juste le warning lint en connaissance de cause.
@@ -544,7 +548,11 @@ class HuntAudioService : Service() {
             ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED
         if (!granted) return
-        NotificationManagerCompat.from(this)
+        val manager = NotificationManagerCompat.from(this)
+        val shown = manager.activeNotifications.any { it.id == HuntNotification.NOTIFICATION_ID }
+        if (shown && text == postedText) return
+        postedText = text
+        manager
             .notify(HuntNotification.NOTIFICATION_ID, HuntNotification.build(this, text))
     }
 

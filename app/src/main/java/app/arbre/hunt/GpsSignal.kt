@@ -83,3 +83,11 @@ internal fun onGuidanceFailure(failures: GuidanceFailures, nowMs: Long): Guidanc
 }
 
 internal const val GUIDANCE_ABANDONED_SPOKEN = "Le guidage audio a rencontré un problème, il s'arrête."
+
+/**
+ * Durée de silence du GPS affichée dans la notification. En minutes au-delà d'une
+ * minute : à la seconde, le texte changerait à chaque tick et la notification
+ * serait repostée sans fin.
+ */
+internal fun formatSilence(seconds: Long): String =
+    if (seconds < 60) "${seconds / 10 * 10} s" else "${seconds / 60} min"

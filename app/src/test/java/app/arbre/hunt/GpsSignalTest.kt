@@ -72,4 +72,13 @@ class GpsSignalTest {
             failures = restart.failures
         }
     }
+
+    @Test
+    fun la_duree_de_silence_affichee_change_rarement() {
+        assertEquals("30 s", formatSilence(34))
+        assertEquals("30 s", formatSilence(39))
+        assertEquals("1 min", formatSilence(60))
+        assertEquals("1 min", formatSilence(119))
+        assertEquals("12 min", formatSilence(12 * 60 + 5))
+    }
 }
