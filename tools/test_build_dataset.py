@@ -21,6 +21,7 @@ from unittest import mock
 
 import build_dataset
 import essence_pdf
+import species_photos_cascade as cascade
 from essence_pdf import (
     _PH_PLACEHOLDER_DHASH_MAX_DIST,
     _PH_PLACEHOLDER_DHASHES,
@@ -2438,10 +2439,10 @@ class RenderCreditsMdTest(unittest.TestCase):
         # Sections ligne-par-ligne.
         self.assertIn("## Wikimedia Commons (1 photos)", md)
         self.assertIn(
-            "- Aulne glutineux — 葉子 · CC0 1.0 — http://commons/5", md)
+            "- Aulne glutineux — 葉子 · [CC0 1.0](https://cc0.example/) — http://commons/5", md)
         self.assertIn("## iNaturalist (1 photos)", md)
         self.assertIn(
-            "- Tilia sp. — Jane Doe · CC BY — http://inat/9", md)
+            "- Tilia sp. — Jane Doe · [CC BY](https://ccby.example/) — http://inat/9", md)
         # Terminaison par newline, ordre Paris < Wikimedia < iNaturalist.
         self.assertTrue(md.endswith("\n"))
         self.assertLess(md.index("## Ville de Paris"),
@@ -2452,7 +2453,111 @@ class RenderCreditsMdTest(unittest.TestCase):
     def test_fallback_nom_sk_inconnu(self):
         # sk absent de name_by_sk → fallback `sk N` (ne casse pas le rendu).
         md = _render_credits_md(self._manifest(), {})
-        self.assertIn("- sk 5 — 葉子 · CC0 1.0 — http://commons/5", md)
+        self.assertIn("- sk 5 — 葉子 · [CC0 1.0](https://cc0.example/) — http://commons/5", md)
+
+
+class CcByVersionTest(unittest.TestCase):
+    """Version des licences CC BY : lue dans les métadonnées, jamais devinée."""
+
+    def test_version_parsing(self):
+        for raw, version in (
+            ("cc-by-3.0", "3.0"), ("CC BY 4.0", "4.0"),
+            ("cc-by-2.5-in", "2.5-in"), ("CC BY 3.0 us", "3.0-us"),
+            ("cc-by", None), ("cc-by-sa-3.0", None), ("pd", None), (None, None),
+        ):
+            self.assertEqual(cascade.cc_by_version(raw), version, raw)
+
+    def test_license_name_and_link(self):
+        self.assertEqual(cascade.cc_by_license("cc-by-2.5"), {
+            "name": "CC BY 2.5",
+            "url": "https://creativecommons.org/licenses/by/2.5/",
+        })
+        self.assertEqual(cascade.cc_by_license("cc-by-3.0-us"), {
+            "name": "CC BY 3.0 US",
+            "url": "https://creativecommons.org/licenses/by/3.0/us/",
+        })
+        self.assertIsNone(cascade.cc_by_license("cc-by"))
+
+    def test_commons_title_from_url(self):
+        title = cascade.commons_title_from_url
+        self.assertEqual(
+            title("https://commons.wikimedia.org/wiki/File:Broussonetia_%28bark%29.JPG"),
+            "File:Broussonetia (bark).JPG")
+        self.assertEqual(
+            title("https://upload.wikimedia.org/wikipedia/commons/1/1c/A_b.jpg"), "File:A b.jpg")
+        self.assertEqual(
+            title("https://upload.wikimedia.org/wikipedia/commons/thumb/b/b6/A_b.jpg/460px-A_b.jpg"),
+            "File:A b.jpg")
+        for other in ("https://www.flickr.com/photos/x/1",
+                      "https://www.inaturalist.org/photos/42", None):
+            self.assertIsNone(title(other))
+
+    def test_batch_response(self):
+        def page(title, lic):
+            return {"title": title, "imageinfo": [{"extmetadata": {"License": {"value": lic}}}]}
+        api = {"query": {
+            "normalized": [{"from": "File:a b.jpg", "to": "File:A b.jpg"}],
+            "redirects": [{"from": "File:A b.jpg", "to": "File:C.jpg"}],
+            "pages": [
+                page("File:C.jpg", "cc-by-3.0"),
+                page("File:Sa.jpg", "cc-by-sa-3.0"),
+                {"title": "File:Gone.jpg", "missing": True},
+                {"title": "File:Partial.jpg"},
+            ],
+        }}
+        self.assertEqual(
+            cascade.parse_commons_cc_by_versions(
+                api, ["File:a b.jpg", "File:Sa.jpg", "File:Gone.jpg", "File:Partial.jpg"]),
+            {"File:a b.jpg": "3.0", "File:Sa.jpg": None, "File:Gone.jpg": None})
+
+    def _photo(self, src, u):
+        return FallbackPhoto(webp=b"", lic="cc-by", src=src, by="x", u=u)
+
+    def _resolve(self, versions, *, offline=False):
+        """Une photo Commons (sk 1) et une photo déposée sur iNat (sk 2)."""
+        photos = {
+            1: self._photo("wikimedia-commons", "https://commons.wikimedia.org/wiki/File:A.jpg"),
+            2: self._photo("inaturalist", "https://www.inaturalist.org/photos/42"),
+        }
+        with tempfile.TemporaryDirectory() as d:
+            resolved = Path(d) / "resolved"
+            for sk in photos:
+                cascade._write_json(resolved / f"{sk}.json", {"sk": sk, "lic": "cc-by"})
+            with mock.patch.object(cascade, "CACHE_DIR", Path(d)), \
+                    mock.patch("builtins.print"), \
+                    mock.patch.object(cascade, "fetch_commons_cc_by_versions",
+                                      return_value=versions) as fetch:
+                cascade._resolve_cc_by_versions(
+                    photos, {1: "Acer rubrum", 2: "Acer nigrum"}, offline=offline)
+            ledgers = {sk: cascade._read_json(resolved / f"{sk}.json") for sk in photos}
+        return photos, ledgers, fetch
+
+    def test_version_is_stored_in_the_ledger(self):
+        photos, ledgers, _ = self._resolve({"File:A.jpg": "2.0"})
+        self.assertEqual(build_fallback_manifest_entry(1, photos[1])["lic"], "cc-by-2.0")
+        self.assertEqual(ledgers[1]["ver"], "2.0")
+        # iNaturalist ne publie pas la version : « cc-by » nu, sans deviner.
+        self.assertEqual(build_fallback_manifest_entry(2, photos[2])["lic"], "cc-by")
+        self.assertIsNone(ledgers[2]["ver"])
+
+    def test_network_failure_is_retried_later(self):
+        _, ledgers, _ = self._resolve({})
+        self.assertNotIn("ver", ledgers[1])
+
+    def test_offline_never_calls_the_network(self):
+        _, ledgers, fetch = self._resolve({}, offline=True)
+        fetch.assert_not_called()
+        self.assertNotIn("ver", ledgers[1])
+
+    def test_manifest_lists_only_used_versions(self):
+        licenses = build_dataset._manifest_licenses(
+            {"1": [{"lic": "cc-by-2.0"}], "2": [{"lic": "cc-by"}]})
+        self.assertEqual(licenses["cc-by-2.0"]["name"], "CC BY 2.0")
+        self.assertNotIn("cc-by-3.0", licenses)
+        # Sans version connue, le lien n'en désigne aucune.
+        self.assertNotRegex(licenses["cc-by"]["url"], r"\d\.\d")
+
+
 class OverRepresentedArrsTest(unittest.TestCase):
     def test_average_and_below_are_dropped(self):
         # 100 arbres sur 1000 ; chaque arrondissement en compte 200.

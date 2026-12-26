@@ -65,6 +65,13 @@ LICENSE_LABELS = {
 }
 
 
+def license_label(key: str) -> str:
+    """« cc-by-3.0 » → « CC BY 3.0 » ; clé brute si inconnue."""
+    if key.startswith("cc-by-"):
+        return "CC BY " + key[len("cc-by-"):].replace("-", " ").upper()
+    return LICENSE_LABELS.get(key, key)
+
+
 # ---------------------------------------------------------------------------
 # Chargement des assets (jamais d'exception : messages + exit propre)
 # ---------------------------------------------------------------------------
@@ -226,7 +233,7 @@ def photo_card(item: dict, index_lookup: dict[int, dict]) -> str:
                  '(fichier manquant)</div>')
 
     lic_key = p.get("lic") or ""
-    lic_label = LICENSE_LABELS.get(lic_key, lic_key or "licence ?")
+    lic_label = license_label(lic_key) or "licence ?"
     by = p.get("by") or "auteur inconnu"
     url = p.get("u") or ""
 
@@ -288,7 +295,7 @@ def render_html(manifest: dict, index: object, manifest_path: Path) -> str:
             n_s9 += 1
 
     lic_summary = " · ".join(
-        f"{LICENSE_LABELS.get(k, k)} {v}" for k, v in sorted(lic_counts.items())
+        f"{license_label(k)} {v}" for k, v in sorted(lic_counts.items())
     ) or "—"
 
     generated = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")

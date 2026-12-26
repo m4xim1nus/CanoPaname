@@ -84,7 +84,8 @@ public** ou **CC BY** (toutes versions) sont retenues — un filtre strict
 exclut CC BY-SA, CC BY-NC et CC BY-ND.
 
 Chaque photo porte dans le manifest `species-photos.json` sa source
-(`wikimedia-commons` / `inaturalist`), sa licence, le **nom de l'auteur**
+(`wikimedia-commons` / `inaturalist`), sa licence (avec la version de CC BY
+quand la source la publie — l'API d'iNaturalist ne la donne pas), le **nom de l'auteur**
 et l'**URL de la page source** — l'attribution requise par CC BY est ainsi
 tracée par image. Sources :
 

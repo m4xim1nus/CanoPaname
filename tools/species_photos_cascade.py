@@ -13,10 +13,12 @@ rejet -SA / -NC / -ND), ré-encodage WebP (cap 800 px, quality 78), et un cache
 disque à chaque niveau pour des re-runs instantanés et déterministes (offline).
 
 Séparation stricte **pur / réseau** (testabilité) :
-  - Pur : `commons_license_key`, `inat_license_key`, `clean_artist_html`,
+  - Pur : `commons_license_key`, `inat_license_key`, `cc_by_version`,
+    `cc_by_license`, `commons_title_from_url`, `clean_artist_html`,
     `parse_commons_imageinfo`, `taxon_name_matches`, `pick_inat_photo`,
     `filename_from_p18_value`, `build_fallback_manifest_entry`.
   - Réseau (cache + retry/backoff) : `fetch_p18_batch`, `fetch_commons_meta`,
+    `fetch_commons_cc_by_versions`,
     `fetch_inat_taxon`, `fetch_image_bytes`.
 
 Import de `build_dataset` / `essence_pdf` en **lazy** (dans les fonctions) :
@@ -53,6 +55,7 @@ CACHE_SCHEMA = 1        # version du ledger resolved/{sk}.json
 _RETRIES = 4            # 4 essais, backoff 4 / 8 / 16 / 32 s (cf. build_dataset)
 _HTTP_TIMEOUT_S = 30
 _P18_BATCH = 50
+_COMMONS_BATCH = 50     # plafond MediaWiki de titres par requête anonyme
 _ARTIST_MAX = 120
 
 _COMMONS_API = "https://commons.wikimedia.org/w/api.php"
@@ -75,18 +78,20 @@ class FallbackPhoto:
     src: str      # "wikimedia-commons" | "inaturalist"
     by: str       # auteur/attribution nettoyé (non vide)
     u: str        # URL de la page source
+    ver: str | None = None  # version CC BY : "3.0", "2.5-in"… None si inconnue
 
 
 def build_fallback_manifest_entry(sk: int, photo: FallbackPhoto) -> dict:
     """Entrée manifest d'un trou comblé (PURE). Forme miroir de `_photo_manifest_entries`.
 
     Toujours `{sk}-0.webp`, role `p` (1 seule photo par trou, pas de détails).
+    `lic` porte la version quand elle est connue (`cc-by-3.0`), sinon la clé nue.
     """
     return {
         "f": f"{sk}-0.webp",
         "r": "p",
         "src": photo.src,
-        "lic": photo.lic,
+        "lic": f"{photo.lic}-{photo.ver}" if photo.ver else photo.lic,
         "by": photo.by,
         "u": photo.u,
     }
@@ -135,6 +140,53 @@ def inat_license_key(code: str | None) -> str | None:
     if c == "cc-by":
         return "cc-by"
     return None
+
+
+# « cc-by-3.0 », « CC BY 2.5 in » (portage national en suffixe).
+_CC_BY_VERSION_RE = re.compile(r"^cc[- ]by[- ](\d\.\d)(?:[- ]([a-z]{2,}))?$")
+
+
+def cc_by_version(value: str | None) -> str | None:
+    """Version d'une licence CC BY : « cc-by-3.0 » → « 3.0 », « CC BY 2.5 in »
+    → « 2.5-in ». None si ce n'est pas du CC BY ou si la version n'est pas dite."""
+    m = _CC_BY_VERSION_RE.match((value or "").strip().lower())
+    if not m:
+        return None
+    return f"{m.group(1)}-{m.group(2)}" if m.group(2) else m.group(1)
+
+
+def cc_by_license(key: str) -> dict | None:
+    """Nom et lien d'une clé `cc-by-<version>` pour `meta.licenses`."""
+    version = cc_by_version(key)
+    if version is None:
+        return None
+    number, _, country = version.partition("-")
+    name = f"CC BY {number}"
+    url = f"https://creativecommons.org/licenses/by/{number}/"
+    if country:
+        name += f" {country.upper()}"
+        url += f"{country}/"
+    return {"name": name, "url": url}
+
+
+def commons_title_from_url(url: str | None) -> str | None:
+    """« File:Nom.jpg » depuis l'URL d'une page ou d'un fichier Commons.
+
+    None pour toute autre adresse (iNaturalist, Flickr…).
+    """
+    parts = urllib.parse.urlsplit(url or "")
+    path = urllib.parse.unquote(parts.path)
+    if parts.netloc == "commons.wikimedia.org" and path.startswith("/wiki/File:"):
+        name = path[len("/wiki/File:"):]
+    elif (parts.netloc == "upload.wikimedia.org"
+          and path.startswith("/wikipedia/commons/")):
+        # Vignette : `…/thumb/b/b6/Nom.jpg/460px-Nom.jpg` → l'avant-dernier.
+        segments = path.split("/")
+        name = segments[-2] if "thumb" in segments else segments[-1]
+    else:
+        return None
+    name = name.replace("_", " ").strip()
+    return f"File:{name}" if name else None
 
 
 # ---------------------------------------------------------------------------
@@ -478,6 +530,57 @@ def fetch_commons_meta(filename: str) -> dict | None:
     return meta
 
 
+def parse_commons_cc_by_versions(api_json: dict, titles: list[str]) -> dict[str, str | None]:
+    """`{titre demandé: version CC BY ou None}` depuis une réponse MediaWiki
+    multi-titres (PURE). Suit les normalisations et renommages annoncés par
+    l'API ; un titre absent de la réponse est absent du résultat."""
+    query = api_json.get("query", {})
+    alias = {
+        r["from"]: r["to"]
+        for key in ("normalized", "redirects")
+        for r in query.get(key) or []
+    }
+    versions: dict[str, str | None] = {}
+    for page in query.get("pages") or []:
+        if not page.get("imageinfo") and not page.get("missing"):
+            continue  # réponse incomplète, pas une licence inconnue
+        extmeta = ((page.get("imageinfo") or [{}])[0]).get("extmetadata") or {}
+        versions[page.get("title", "")] = (
+            cc_by_version(_extmeta_val(extmeta, "License"))
+            or cc_by_version(_extmeta_val(extmeta, "LicenseShortName"))
+        )
+    out: dict[str, str | None] = {}
+    for title in titles:
+        final = title
+        for _ in range(3):  # normalisation, puis redirection(s)
+            final = alias.get(final, final)
+        if final in versions:
+            out[title] = versions[final]
+    return out
+
+
+def fetch_commons_cc_by_versions(titles: list[str]) -> dict[str, str | None]:
+    """Versions CC BY de fichiers Commons, par lots de 50. Un lot en échec
+    réseau est simplement absent du résultat (re-tenté au prochain build)."""
+    out: dict[str, str | None] = {}
+    for i in range(0, len(titles), _COMMONS_BATCH):
+        batch = titles[i : i + _COMMONS_BATCH]
+        params = {
+            "action": "query",
+            "format": "json",
+            "formatversion": "2",
+            "redirects": "1",
+            "titles": "|".join(batch),
+            "prop": "imageinfo",
+            "iiprop": "extmetadata",
+            "iiextmetadatafilter": "LicenseShortName|License",
+        }
+        api_json = _http_get_json(f"{_COMMONS_API}?{urllib.parse.urlencode(params)}")
+        if api_json:
+            out.update(parse_commons_cc_by_versions(api_json, batch))
+    return out
+
+
 # ---------------------------------------------------------------------------
 # iNaturalist (réseau, throttlé)
 # ---------------------------------------------------------------------------
@@ -612,6 +715,7 @@ def _reconstruct_from_ledger(ledger: dict) -> FallbackPhoto | None:
         src=ledger.get("src", src),
         by=ledger.get("by") or "",
         u=ledger.get("u") or "",
+        ver=ledger.get("ver"),
     )
 
 
@@ -695,6 +799,58 @@ def _try_inat(sk: int, latin: str) -> FallbackPhoto | None:
     return FallbackPhoto(webp=webp, lic=lic, src="inaturalist", by=by, u=u)
 
 
+def _inat_native_url(latin: str, page_url: str) -> str | None:
+    """Page d'origine d'une photo iNat importée d'ailleurs, lue dans le cache
+    de la fiche taxon (`native_page_url`). None pour une photo déposée sur iNat."""
+    search = _read_json(CACHE_DIR / "inat" / f"{_slug(latin)}.json") or {}
+    taxon_id = _find_inat_taxon_id(search, latin)
+    detail = _read_json(CACHE_DIR / "inat" / f"detail-{taxon_id}.json") or {}
+    for taxon in detail.get("results") or []:
+        # `default_photo` n'a pas ce champ ; elle figure aussi dans `taxon_photos`.
+        for tp in taxon.get("taxon_photos") or []:
+            photo = tp.get("photo") or {}
+            if page_url.endswith(f"/photos/{photo.get('id')}"):
+                return photo.get("native_page_url")
+    return None
+
+
+def _resolve_cc_by_versions(
+    photos: dict[int, FallbackPhoto],
+    latin_by_sk: dict[int, str],
+    *, offline: bool,
+) -> None:
+    """Complète `ver` des photos CC BY et le mémorise dans le ledger (`ver`).
+
+    La version vient des métadonnées du fichier Commons : celui de P18, ou celui
+    dont une photo iNat est la copie. L'API iNaturalist, elle, ne donne que
+    « cc-by » : la version reste inconnue (`ver: null`), jamais devinée.
+    """
+    titles: dict[int, str | None] = {}
+    for sk, photo in photos.items():
+        ledger = _read_json(_cache_sub("resolved") / f"{sk}.json") or {}
+        if photo.lic != "cc-by" or "ver" in ledger:
+            continue
+        source_url: str | None = photo.u
+        if photo.src == "inaturalist":
+            source_url = _inat_native_url(latin_by_sk[sk], photo.u)
+        titles[sk] = commons_title_from_url(source_url)
+
+    wanted = sorted({t for t in titles.values() if t})
+    versions = fetch_commons_cc_by_versions(wanted) if wanted and not offline else {}
+    for sk, title in titles.items():
+        if title is not None and title not in versions:
+            continue  # hors ligne ou échec réseau : à re-tenter
+        path = _cache_sub("resolved") / f"{sk}.json"
+        ledger = _read_json(path) or {}
+        ledger["ver"] = photos[sk].ver = versions[title] if title else None
+        _write_json(path, ledger)
+
+    cc_by = [p for p in photos.values() if p.lic == "cc-by"]
+    if cc_by:
+        known = sum(1 for p in cc_by if p.ver)
+        print(f"[cas ] version CC BY connue pour {known}/{len(cc_by)} photos")
+
+
 def resolve_fallback_photos(
     species_index: dict[tuple[str, str], int],
     covered_sks: set[int],
@@ -762,6 +918,9 @@ def resolve_fallback_photos(
         except Exception as e:  # pragma: no cover - robustesse totale
             print(f"[cas ] sk {sk} ({latin}) : erreur ignorée {e}")
             continue
+
+    _resolve_cc_by_versions(
+        result, {sk: f"{g} {e}" for sk, g, e in trous}, offline=offline)
 
     print(
         f"[cas ] {len(result)}/{len(trous)} trous comblés "

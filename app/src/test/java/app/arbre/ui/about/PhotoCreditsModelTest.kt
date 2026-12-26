@@ -23,7 +23,8 @@ class PhotoCreditsModelTest {
 
     private val licenses = mapOf(
         "odbl-1.0" to PhotoLicense("Open Database License v1.0", "https://opendatacommons.org/licenses/odbl/1-0/"),
-        "cc-by" to PhotoLicense("CC BY", "https://creativecommons.org/licenses/by/4.0/"),
+        "cc-by" to PhotoLicense("CC BY", "https://creativecommons.org/share-your-work/cclicenses/"),
+        "cc-by-2.5" to PhotoLicense("CC BY 2.5", "https://creativecommons.org/licenses/by/2.5/"),
         "cc0" to PhotoLicense("CC0 1.0", "https://creativecommons.org/publicdomain/zero/1.0/"),
     )
     private val sources = mapOf(
@@ -114,5 +115,17 @@ class PhotoCreditsModelTest {
         )
         assertEquals("CC BY", model.wikimediaRows.single().licenseName)
         assertEquals("CC0 1.0", model.inatRows.single().licenseName)
+    }
+
+    @Test fun `keeps the license version, its link and the source page`() {
+        val source = "https://commons.wikimedia.org/wiki/File:X.jpg"
+        val wiki = SpeciesPhotos(
+            photo("5-0.webp", PhotoRole.PRINCIPAL, "wikimedia-commons", "cc-by-2.5", "auteur", source),
+            emptyList(),
+        )
+        val row = buildPhotoCreditsModel(repo(mapOf(5 to wiki)), index()).wikimediaRows.single()
+        assertEquals("CC BY 2.5", row.licenseName)
+        assertEquals("https://creativecommons.org/licenses/by/2.5/", row.licenseUrl)
+        assertEquals(source, row.sourceUrl)
     }
 }

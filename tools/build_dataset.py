@@ -2455,9 +2455,10 @@ _PHOTO_LICENSES: dict[str, dict] = {
         "name": "Open Database License v1.0",
         "url": "https://opendatacommons.org/licenses/odbl/1-0/",
     },
-    # S10 — cascade Wikidata P18 / iNaturalist (filtre strict). CC-BY toutes
-    # versions collapsées en une clé générique : l'attribution précise vit dans
-    # `by` (auteur) + `u` (URL page source) de chaque entrée photo.
+    # S10 — cascade Wikidata P18 / iNaturalist (filtre strict). Les CC BY de
+    # version connue ont leur propre clé (`cc-by-3.0`), ajoutée au manifest par
+    # `_manifest_licenses` ; `cc-by` nu = version non publiée par la source,
+    # d'où un lien vers la présentation des licences plutôt que vers une version.
     "cc0": {
         "name": "CC0 1.0",
         "url": "https://creativecommons.org/publicdomain/zero/1.0/",
@@ -2468,7 +2469,7 @@ _PHOTO_LICENSES: dict[str, dict] = {
     },
     "cc-by": {
         "name": "CC BY",
-        "url": "https://creativecommons.org/licenses/by/4.0/",
+        "url": "https://creativecommons.org/share-your-work/cclicenses/",
     },
 }
 _PHOTO_SOURCES: dict[str, dict] = {
@@ -2485,6 +2486,19 @@ _PHOTO_SOURCES: dict[str, dict] = {
         "authors": "",
     },
 }
+
+
+def _manifest_licenses(manifest_photos: dict[str, list[dict]]) -> dict[str, dict]:
+    """`meta.licenses` : les licences de base, plus une entrée par version de
+    CC BY réellement utilisée (PURE)."""
+    from species_photos_cascade import cc_by_license
+    licenses = dict(_PHOTO_LICENSES)
+    for key in sorted({p["lic"] for ps in manifest_photos.values() for p in ps}):
+        if key not in licenses:
+            entry = cc_by_license(key)
+            assert entry is not None, f"licence photo inconnue: {key}"
+            licenses[key] = entry
+    return licenses
 
 
 def _photo_manifest_entries(sk: int, photos: list, pdf_url: str | None) -> list[dict]:
@@ -2617,7 +2631,7 @@ def _write_species_photos(
     manifest = {
         "meta": {
             "v": 1,
-            "licenses": _PHOTO_LICENSES,
+            "licenses": _manifest_licenses(manifest_photos),
             "sources": _PHOTO_SOURCES,
         },
         "photos": {
@@ -2723,7 +2737,10 @@ def _render_credits_md(manifest: dict, name_by_sk: "dict[int, str]") -> str:
             )
         else:
             for _src, name, _sk, _f, by, lic, u in src_rows:
-                line = f"- {name} — {by} · {license_name(lic)}"
+                lic_url = licenses.get(lic, {}).get("url")
+                lic_label = (f"[{license_name(lic)}]({lic_url})" if lic_url
+                             else license_name(lic))
+                line = f"- {name} — {by} · {lic_label}"
                 if u:
                     line += f" — {u}"
                 lines.append(line)

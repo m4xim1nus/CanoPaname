@@ -41,7 +41,8 @@ data class CreditRow(
     val speciesName: String,
     val author: String,
     val licenseName: String,
-    val url: String?,
+    val licenseUrl: String?,
+    val sourceUrl: String?,
 )
 
 /**
@@ -66,7 +67,8 @@ private const val LICENSE_ODBL = "odbl-1.0"
  * Construit le modèle crédits (fonction pure, testable JVM). Paris → compteurs
  * collectifs (toutes photos, principales + détails). Cascades → une `CreditRow`
  * par photo, nom d'espèce résolu via l'index (`displayNomCommun` : nv → nom
- * commun → binôme), licence résolue via `licenseFor` (fallback = clé brute).
+ * commun → binôme), licence (nom avec version + lien) résolue via `licenseFor`
+ * (fallback = clé brute sans lien).
  * Tri final par (nom casse-insensible, sk) pour un ordre stable et déterministe.
  */
 internal fun buildPhotoCreditsModel(
@@ -86,8 +88,14 @@ internal fun buildPhotoCreditsModel(
         }
         val name = speciesIndex.get(sk)?.displayNomCommun ?: "Espèce #$sk"
         for (photo in photos.all) {
-            val licenseName = photoRepo.licenseFor(photo.license)?.name ?: photo.license
-            val row = CreditRow(name, photo.author, licenseName, photo.sourceUrl)
+            val license = photoRepo.licenseFor(photo.license)
+            val row = CreditRow(
+                speciesName = name,
+                author = photo.author,
+                licenseName = license?.name ?: photo.license,
+                licenseUrl = license?.url,
+                sourceUrl = photo.sourceUrl,
+            )
             when (photo.source) {
                 SRC_WIKIMEDIA -> wikimedia += sk to row
                 SRC_INATURALIST -> inat += sk to row
@@ -173,7 +181,7 @@ private fun ParisCollectiveCard(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            LicenseLink("ODbL v1.0", odblUrl, onOpenUrl)
+            CreditLink("ODbL v1.0", odblUrl, onOpenUrl)
         }
     }
 }
@@ -190,7 +198,7 @@ private fun SectionHeader(text: String) {
 
 /**
  * Ligne de crédit compacte (une par photo cascade) : « espèce — auteur » puis
- * lien licence cliquable, séparateur fin en bas. Plus léger qu'une Card pour
+ * liens vers la licence et la page source, séparateur fin en bas. Plus léger qu'une Card pour
  * scroller ~350 lignes sans fatigue visuelle.
  */
 @Composable
@@ -205,7 +213,10 @@ private fun CreditRowItem(row: CreditRow, onOpenUrl: (String) -> Unit) {
             "${row.speciesName} — ${row.author}",
             style = MaterialTheme.typography.bodyMedium,
         )
-        LicenseLink(row.licenseName, row.url, onOpenUrl)
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            CreditLink(row.licenseName, row.licenseUrl, onOpenUrl)
+            if (row.sourceUrl != null) CreditLink("Source", row.sourceUrl, onOpenUrl)
+        }
         HorizontalDivider(
             modifier = Modifier.padding(top = 6.dp),
             color = MaterialTheme.colorScheme.outlineVariant,
@@ -214,15 +225,15 @@ private fun CreditRowItem(row: CreditRow, onOpenUrl: (String) -> Unit) {
 }
 
 /**
- * Libellé de licence : cliquable + OpenInNew (couleur primary) quand une URL
+ * Libellé de licence ou de source : cliquable + OpenInNew (couleur primary) quand une URL
  * existe, sinon texte discret onSurfaceVariant. Modèle : la ligne licence de
  * `AttributionCard`.
  */
 @Composable
-private fun LicenseLink(licenseName: String, url: String?, onOpenUrl: (String) -> Unit) {
+private fun CreditLink(label: String, url: String?, onOpenUrl: (String) -> Unit) {
     if (url == null) {
         Text(
-            licenseName,
+            label,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -236,7 +247,7 @@ private fun LicenseLink(licenseName: String, url: String?, onOpenUrl: (String) -
             .padding(vertical = 4.dp),
     ) {
         Text(
-            licenseName,
+            label,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
         )
