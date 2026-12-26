@@ -4,7 +4,8 @@
     "provenance": "Transcription manuelle double-vérifiée : DEUX agents ont transcrit indépendamment les 15 champs textuels x 6 fiches depuis les rendus PNG des PDF ; le diff croisé donne 147/147 valeurs identiques (seuls écarts : glyphes d apostrophe, normalisés en U+0027 droit).",
     "date": "2026-07-15",
     "reverifier_si": "La Ville de Paris réédite ces 6 PDF (Betula nigra, Fagus sylvatica, Tilia cordata, Tilia platyphyllos, Tilia tomentosa, Tilia x euchlora) : re-transcrire et re-diff avant de mettre à jour ce fichier.",
-    "fusion": "Appliqué par essence_pdf.merge_override : complète UNIQUEMENT les champs None/vides de l EssenceExtras extraite ; n écrase jamais une valeur extraite (les calendriers flor/fruct de ces fiches restent ceux du fallback couleur). Les clés _meta et nom_latin sont ignorées à la fusion."
+    "fusion": "Appliqué par essence_pdf.merge_override : complète les champs None/vides de l EssenceExtras extraite et n écrase pas une valeur extraite, sauf celles listées sous _ecraser (voir ecraser). Les clés _meta, _motif et nom_latin sont ignorées à la fusion.",
+    "ecraser": "Valeurs que la fiche PDF donne fausses (relecture des calendriers et dimensions des 200 fiches, 2026-12-26). _ecraser prime sur l extraction ; null retire la valeur ; flor et fruct s écrivent en numéros de mois (1 = janvier). _motif dit pourquoi. On corrige quand le texte de la fiche tranche, sinon on retire."
   },
   "ce5ab36497794874fee746cfb6675bc0": {
     "nom_latin": "Betula nigra",
@@ -200,5 +201,69 @@
       "Peu résistant aux épisodes de chaleur",
       "Potentiel allergisant moyen des pollens"
     ]
+  },
+  "8f34b1604794c4f56760f644592a4dfb": {
+    "nom_latin": "Koelreuteria paniculata",
+    "_motif": "« 154 m » dans le PDF : coquille, rien dans la fiche ne donne la bonne hauteur.",
+    "_ecraser": {
+      "haut": null
+    }
+  },
+  "c1dfd0a9f554339bd981f978f6722f7b": {
+    "nom_latin": "Lagerstroemia indica",
+    "_motif": "Calendrier de mars à mai et fruits dès juillet, alors que l espèce fleurit en plein été et garde ses fruits « jusqu en hiver ». Le texte ne donne pas les mois.",
+    "_ecraser": {
+      "flor": null,
+      "fruct": null
+    }
+  },
+  "9ab0ca46113eb1538be9b89d55d5763b": {
+    "nom_latin": "Prunus sargentii",
+    "_motif": "Case de septembre colorée par erreur : le texte décrit une floraison « au printemps avant les feuilles ».",
+    "_ecraser": {
+      "flor": [
+        3,
+        4
+      ]
+    }
+  },
+  "d744c4a0d0bed9304661f08758b068c6": {
+    "nom_latin": "Prunus spinosa",
+    "_motif": "Fructification en mai, un mois après les fleurs ; le texte dit « en hiver », sans mois précis.",
+    "_ecraser": {
+      "fruct": null
+    }
+  },
+  "003da003245011a4db3905442293b295": {
+    "nom_latin": "Magnolia kobus",
+    "_motif": "Calendrier de juin à septembre ; le texte de la même fiche dit « fruits rouges cylindriques en octobre ».",
+    "_ecraser": {
+      "fruct": [
+        10
+      ]
+    }
+  },
+  "f2e207f93c71a5e27628dbf9dc706ac6": {
+    "nom_latin": "Sequoiadendron giganteum",
+    "_motif": "Floraison en septembre-octobre, copie de la rangée de fructification ; l espèce fleurit à la fin de l hiver.",
+    "_ecraser": {
+      "flor": null
+    }
+  },
+  "7278f1224aa37285c2a17c5c23d55255": {
+    "nom_latin": "Paulownia tomentosa",
+    "_motif": "« 25 m » d envergure pour 20 m de haut, alors que la même fiche recommande 8 m d écartement.",
+    "_ecraser": {
+      "env": null
+    }
+  },
+  "e95c6a499dba0116d8b3577f8ef747bb": {
+    "nom_latin": "Alnus incana",
+    "_motif": "« Gland dans cupule » recopié d une fiche de chêne ; un aulne porte des cônes.",
+    "_ecraser": {
+      "iddesc": {
+        "fructification": null
+      }
+    }
   }
 }

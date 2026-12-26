@@ -476,15 +476,27 @@ def _is_colored(fill) -> bool:
 
 def _colored_fills(page) -> list[tuple]:
     """Rects de fill colorés, filtrés (width < 300, height < 40) pour écarter
-    photos décoratives et bandeaux pleine page."""
+    photos décoratives et bandeaux pleine page.
+
+    Un même tracé peut porter plusieurs rectangles disjoints (« janvier-février »
+    et « octobre-décembre ») : on rend alors chaque rectangle, pas leur boîte
+    englobante, qui colorerait aussi les mois du milieu.
+    """
     out = []
     for d in page.get_drawings():
         if d["type"] != "f" or not _is_colored(d.get("fill")):
             continue
         rect = d["rect"]
         if rect.width < 300 and rect.height < 40:
-            out.append((rect, d["fill"]))
+            out.extend((r, d["fill"]) for r in _fill_rects(rect, d["items"]))
     return out
+
+
+def _fill_rects(bbox, items: list[tuple]) -> list:
+    """Rectangles d'un tracé s'il n'est fait que de rectangles, sinon sa boîte."""
+    if items and all(item[0] == "re" for item in items):
+        return [item[1] for item in items]
+    return [bbox]
 
 
 def _label_for_row(spans, y: float, first_letter_x0: float) -> str | None:
@@ -1537,20 +1549,63 @@ _OVERRIDE_PROVENANCE_WARNING = (
 )
 
 
+_OVERWRITABLE_FIELDS = frozenset(
+    {"flor", "fruct", "fam", "haut", "env", "croiss", "long", "paris"})
+
+
+def _months_to_bits(months: list[int]) -> int:
+    """Mois en clair (1 = janvier … 12 = décembre) → bitfield."""
+    if not months or not all(isinstance(m, int) and 1 <= m <= 12 for m in months):
+        raise ValueError(f"mois invalides : {months!r}")
+    return _bits_from_flags([m in months for m in range(1, 13)])
+
+
+def _overwrite_fields(extras: EssenceExtras, corrections: dict) -> list[str]:
+    """Remplace EN PLACE des valeurs extraites que la fiche source donne fausses.
+
+    `null` retire la valeur. `flor` / `fruct` s'écrivent en numéros de mois.
+    `iddesc` se corrige clé par clé. Retourne les noms des champs touchés ; une
+    clé inconnue lève, pour qu'une faute de frappe ne passe pas inaperçue.
+    """
+    done = []
+    for key, value in corrections.items():
+        if key == "iddesc":
+            for sub, text in value.items():
+                extras.iddesc.pop(sub, None)
+                if text is not None:
+                    extras.iddesc[sub] = _clean(text)
+                done.append(f"iddesc.{sub}")
+            continue
+        if key not in _OVERWRITABLE_FIELDS:
+            raise ValueError(f"champ non corrigeable : {key!r}")
+        if value is not None:
+            value = _months_to_bits(value) if key in ("flor", "fruct") else _clean(value)
+        setattr(extras, key, value)
+        done.append(key)
+    return done
+
+
 def merge_override(extras: EssenceExtras, override: dict) -> bool:
     """Complète EN PLACE les champs None/vides de `extras` depuis `override`.
 
     Fonction PURE et testable (aucune I/O). Contrat :
-      - ne remplace JAMAIS une valeur déjà extraite (champ présent = intouché) ;
-      - ignore les clés `_meta` et `nom_latin` de l'override ;
+      - ne remplace JAMAIS une valeur déjà extraite (champ présent = intouché),
+        sauf celles listées sous `_ecraser` : elles priment, `null` les retire
+        (cf. `_overwrite_fields`) ;
+      - ignore les clés `_meta`, `_motif` et `nom_latin` de l'override ;
       - traite un dict/liste vide (`iddesc`, `svc`, `atouts`, `limites`) comme
         « vide » → éligible au remplissage (miroir de « champ vide = clé omise ») ;
       - si au moins un champ est complété, requalifie les warnings désormais
         obsolètes (« champs textuels non extraits », « ancres Atouts/Limites
         introuvables ») et ajoute une note de provenance en tête.
 
-    Retourne True si au moins un champ a été complété.
+    Retourne True si au moins un champ a été complété ou corrigé.
     """
+    corrected = _overwrite_fields(extras, override.get("_ecraser", {}))
+    if corrected:
+        extras.warnings = extras.warnings + [
+            f"corrigé par tools/essence-overrides.json : {', '.join(corrected)}"]
+
     filled_text = False       # champs descriptif / paris / svc
     filled_aretenir = False   # atouts / limites
 
@@ -1573,7 +1628,7 @@ def merge_override(extras: EssenceExtras, override: dict) -> bool:
         filled_aretenir = True
 
     if not (filled_text or filled_aretenir):
-        return False
+        return bool(corrected)
 
     kept: list[str] = []
     for w in extras.warnings:
@@ -1617,7 +1672,7 @@ def apply_essence_overrides(
             n_filled += 1
 
     suffix = f", {len(unknown)} pdf_id inconnu(s) ignoré(s)" if unknown else ""
-    print(f"[ovr ] {n_filled} fiche(s) complétée(s) via "
+    print(f"[ovr ] {n_filled} fiche(s) complétée(s) ou corrigée(s) via "
           f"{ESSENCE_OVERRIDES_PATH.name}{suffix}")
     for pid in unknown:
         print(f"[ovr ]   pdf_id inconnu : {pid}")

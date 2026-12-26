@@ -2290,6 +2290,37 @@ class TestEssenceOverrides(unittest.TestCase):
         essence_pdf.merge_override(extras, self._override())
         self.assertIn("divers: PDF rasterisé détecté ailleurs", extras.warnings)
 
+    def test_ecraser_remplace_et_retire(self):
+        extras = essence_pdf.EssenceExtras(
+            flor=268, fruct=16, haut="154 m", env="6 m",
+            iddesc={"ecorce": "Lisse", "fructification": "Gland"})
+        changed = essence_pdf.merge_override(extras, {
+            "nom_latin": "x", "_motif": "y",
+            "_ecraser": {"flor": [3, 4], "fruct": None, "haut": None,
+                         "iddesc": {"fructification": None}}})
+        self.assertTrue(changed)
+        self.assertEqual(extras.flor, 0b1100)  # bit 0 = janvier
+        self.assertIsNone(extras.fruct)
+        self.assertIsNone(extras.haut)
+        self.assertEqual(extras.env, "6 m")
+        self.assertEqual(extras.iddesc, {"ecorce": "Lisse"})
+        self.assertIn("flor, fruct, haut, iddesc.fructification", extras.warnings[0])
+
+    def test_ecraser_refuse_cle_ou_mois_inconnus(self):
+        for bad in ({"hauteur": "3 m"}, {"flor": [0]}, {"flor": [13]}, {"fruct": []}):
+            with self.assertRaises(ValueError):
+                essence_pdf.merge_override(
+                    essence_pdf.EssenceExtras(flor=1, fruct=1), {"_ecraser": bad})
+
+    def test_trace_a_plusieurs_rectangles(self):
+        # Cas réel Eriobotrya : janvier-février et octobre-décembre dans un seul
+        # tracé ; la boîte englobante colorait les douze mois.
+        a, b = object(), object()
+        self.assertEqual(
+            essence_pdf._fill_rects("boite", [("re", a, -1), ("re", b, -1)]), [a, b])
+        self.assertEqual(
+            essence_pdf._fill_rects("boite", [("re", a, -1), ("l", 0, 1)]), ["boite"])
+
     def test_apply_pdf_id_inconnu_ne_crashe_pas(self):
         corpus = {"connu": self._rasterized()}
         overrides = {
@@ -2312,11 +2343,18 @@ class TestEssenceOverrides(unittest.TestCase):
         self.assertIsNone(corpus["connu"].fam)
 
     def test_override_reel_du_disque_bien_forme(self):
-        # Le fichier versionné a bien 6 entrées, chacune complète.
+        # Le fichier versionné a 6 fiches transcrites, chacune complète, et des
+        # corrections (`_ecraser`) toutes applicables et motivées.
         with essence_pdf.ESSENCE_OVERRIDES_PATH.open(encoding="utf-8") as f:
             data = json.load(f)
         self.assertIn("_meta", data)
-        entries = {k: v for k, v in data.items() if k != "_meta"}
+        corrections = {k: v for k, v in data.items() if "_ecraser" in v}
+        for v in corrections.values():
+            self.assertTrue(v["_motif"])
+            self.assertTrue(essence_pdf.merge_override(
+                essence_pdf.EssenceExtras(flor=1, fruct=1), v))
+        entries = {k: v for k, v in data.items()
+                   if k != "_meta" and k not in corrections}
         self.assertEqual(len(entries), 6)
         required = {"nom_latin", "fam", "haut", "env", "croiss", "long",
                     "iddesc", "paris", "svc", "atouts", "limites"}
