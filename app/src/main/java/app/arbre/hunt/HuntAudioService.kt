@@ -243,7 +243,7 @@ class HuntAudioService : Service() {
         ServiceCompat.startForeground(
             this,
             HuntNotification.NOTIFICATION_ID,
-            HuntNotification.build(this, notificationText),
+            HuntNotification.build(this, statusText()),
             type,
         )
         foregrounded = true
@@ -524,6 +524,10 @@ class HuntAudioService : Service() {
      */
     private fun notifyCurrent() {
         lastNotifyAtMs = SystemClock.elapsedRealtime()
+        notifyStatus(statusText())
+    }
+
+    private fun statusText(): String {
         val loc = LocationProvider.currentLocation.value
         val ageS = loc?.ageMs()?.div(1_000)
         val suffix = when {
@@ -532,7 +536,7 @@ class HuntAudioService : Service() {
             loc != null && !loc.isPreciseEnough() -> " (GPS imprécis)"
             else -> ""
         }
-        notifyStatus(notificationText + suffix)
+        return notificationText + suffix
     }
 
     private fun Location.isPreciseEnough(): Boolean =

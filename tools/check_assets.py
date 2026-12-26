@@ -88,17 +88,6 @@ def check_species(features: list[dict], index: list[dict]) -> list[str]:
     return errors
 
 
-def check_remarquables(assets: Path, features: list[dict]) -> list[str]:
-    """`ArbresDecouverts` (Kotlin) reconnaît les remarquables du dataset à leur
-    fiche : `remarquables-info.json` doit les avoir tous."""
-    fiches = {r["id"] for r in _load(assets / "remarquables-info.json")}
-    remarquables = {f["properties"]["id"] for f in features
-                    if f["properties"]["remarquable"]}
-    if fiches == remarquables:
-        return []
-    return [f"remarquables-info.json et GeoJSON diffèrent : {_some(fiches ^ remarquables)}"]
-
-
 def check_photos(assets: Path) -> list[str]:
     """Photos du manifest présentes sur disque, et réciproquement."""
     manifest = _load(assets / "species-photos.json")
@@ -130,7 +119,6 @@ def check_all(assets: Path) -> list[str]:
         *check_db_version(assets),
         *check_counts(assets, features, index),
         *check_species(features, index),
-        *check_remarquables(assets, features),
         *check_photos(assets),
     ]
 

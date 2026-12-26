@@ -12,6 +12,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import app.arbre.ArbresApp
 import app.arbre.util.LocationProvider
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
@@ -20,10 +21,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 
 // Durée minimale d'affichage du ColdStartSplash sur un cold-start fresh, pour
@@ -37,6 +40,8 @@ private const val COLD_SPLASH_MIN_MS = 2_500L
 private const val CAPTURES_TIMEOUT_MS = 8_000L
 
 private const val SWAP_TIMEOUT_MS = 600L
+private const val RENDER_POLL_MS = 120L
+private const val FRAME_TIMEOUT_MS = 1_000L
 
 private const val TAG = "MapContent"
 
@@ -62,6 +67,11 @@ internal suspend fun awaitSplashFloor(sinceMs: Long, minMs: Long) {
 // qui continue pendant l'onboarding ou une nav), elle ne rend RIEN — un
 // timeout qui courrait là flipperait `pinsRendered` sur une carte jamais
 // rendue, et le remount lèverait le voile sur une carte vide.
+//
+// On n'interroge la carte qu'APRÈS une première image dessinée depuis son retour à
+// l'écran : juste après l'attache de la view, sa surface n'existe pas encore et
+// `queryRenderedFeatures` plante en natif (SIGSEGV, moteur de rendu null). Une
+// image suffit : en attendre une à chaque tour retarde le démarrage de 1 à 2 s.
 internal suspend fun awaitArbresRendered(
     slot: MapSlot,
     map: MapLibreMap,
@@ -70,19 +80,38 @@ internal suspend fun awaitArbresRendered(
 ) {
     val mapView = slot.mapView
     var visibleElapsedMs = 0L
+    var drawn = false
     while (visibleElapsedMs < timeoutMs) {
-        slot.rendering.first { it }
-        if (mapView.isAttachedToWindow && mapView.width > 0) {
-            val screen = RectF(0f, 0f, mapView.width.toFloat(), mapView.height.toFloat())
-            val rendered = map.queryRenderedFeatures(
-                screen, pins.pointsId, pins.clustersId,
-            )
-            if (rendered.isNotEmpty()) return
-            visibleElapsedMs += 120
+        if (!slot.rendering.value) {
+            drawn = false
+            slot.rendering.first { it }
         }
-        delay(120)
+        val tickStart = SystemClock.elapsedRealtime()
+        if (!drawn) drawn = awaitFrame(mapView, map, FRAME_TIMEOUT_MS)
+        if (drawn && slot.rendering.value && mapView.isAttachedToWindow && mapView.width > 0) {
+            val screen = RectF(0f, 0f, mapView.width.toFloat(), mapView.height.toFloat())
+            if (map.queryRenderedFeatures(screen, pins.pointsId, pins.clustersId).isNotEmpty()) return
+        }
+        delay(RENDER_POLL_MS)
+        if (mapView.isAttachedToWindow) visibleElapsedMs += SystemClock.elapsedRealtime() - tickStart
     }
 }
+
+/** Demande une image et attend qu'elle soit dessinée. Faux après [timeoutMs] sans image. */
+private suspend fun awaitFrame(mapView: MapView, map: MapLibreMap, timeoutMs: Long): Boolean =
+    withTimeoutOrNull(timeoutMs) {
+        suspendCancellableCoroutine { cont ->
+            val listener = object : MapView.OnDidFinishRenderingFrameListener {
+                override fun onDidFinishRenderingFrame(fully: Boolean, encodingTime: Double, renderingTime: Double) {
+                    mapView.removeOnDidFinishRenderingFrameListener(this)
+                    if (cont.isActive) cont.resume(true)
+                }
+            }
+            mapView.addOnDidFinishRenderingFrameListener(listener)
+            cont.invokeOnCancellation { mapView.removeOnDidFinishRenderingFrameListener(listener) }
+            map.triggerRepaint()
+        }
+    } ?: false
 
 /**
  * Mode normal : ce que la carte persistante du [MapHost] demande à chaque mount.

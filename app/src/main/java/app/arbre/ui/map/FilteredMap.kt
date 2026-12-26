@@ -98,7 +98,7 @@ internal fun FilteredMapEffect(
 
             scope.launch {
                 runWithStyle(app, slot, map, listOf(PinLayers.CORPUS)) { style ->
-                    enablePin(map, style)
+                    launch { enablePin(map, style) } // un échec ici ne doit pas retenir le splash
                     showFilteredPins(slot, map, app, style, filterSpecies, startedAtMs)
                 }
             }

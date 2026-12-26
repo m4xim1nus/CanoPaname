@@ -124,16 +124,16 @@ internal fun returnDelayMs(failedReturns: Int): Long =
 /**
  * Suspend jusqu'à ce que le style réponde vraiment. Vérifié par une requête avant
  * de lâcher le repli : le réseau peut être là sans qu'OpenFreeMap réponde, et un
- * `setStyle` en échec figerait la carte 10 s. Rien ne tourne en arrière-plan.
+ * `setStyle` en échec viderait la carte 10 s.
  */
 private suspend fun awaitStyleReachable(context: Context, slot: MapSlot, url: String) {
     while (true) {
         slot.rendering.first { it }
         awaitNetwork(context)
-        if (withContext(Dispatchers.IO) { isReachable(url) }) {
-            slot.rendering.first { it }
-            return
-        }
+        val reachable = withContext(Dispatchers.IO) { isReachable(url) }
+        // Réponse arrivée app en poche : périmée au retour, on revérifiera.
+        if (!slot.rendering.value) continue
+        if (reachable) return
         delay(REACHABLE_RETRY_MS)
     }
 }
