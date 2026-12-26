@@ -280,16 +280,13 @@ fun SpeciesDetailScreen(
                 return@let
             }
             DeleteCaptureDialog(
-                isLastOfEntity = captures.size == 1,
-                entityKindLabel = "cette espèce",
-                entityName = entry.displayNomCommun,
-                onConfirm = {
-                    val wasLast = captures.size == 1
+                capture = capture,
+                onConfirm = { relock ->
                     pendingDeleteIndex = null
                     lightboxIndex = null
                     scope.launch {
                         captureRepo.deleteCapture(capture, file)
-                        if (wasLast) onUnlockLost()
+                        if (relock.species) onUnlockLost()
                     }
                 },
                 onDismiss = { pendingDeleteIndex = null },

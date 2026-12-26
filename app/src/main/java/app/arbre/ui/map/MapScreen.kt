@@ -75,8 +75,6 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.arbre.ArbresApp
 import app.arbre.R
-import app.arbre.data.Arbre
-import app.arbre.data.Capture
 import app.arbre.data.CaptureRepository
 import app.arbre.data.SpeciesIndex
 import app.arbre.data.rememberArbreRepository
@@ -1321,11 +1319,6 @@ fun MapScreen(
             }
             val capturesArbre by captureRepo.capturesPourArbre(openedArbre.id)
                 .collectAsState(initial = emptyList())
-            // Toutes les captures user — léger (Flow Room déjà cached côté
-            // app), nécessaire seulement pour calculer si une suppression
-            // re-verrouillerait l'espèce (cf. computeDeleteContext).
-            val allCaptures by captureRepo.toutesLesCaptures()
-                .collectAsState(initial = emptyList())
             val photoFiles = remember(capturesArbre) {
                 capturesArbre.map { it.resolvedFile(ctx) }
             }
@@ -1430,16 +1423,8 @@ fun MapScreen(
                     pendingDeleteIndex = null
                     return@let
                 }
-                val (isLast, kindLabel, entityName) = computeDeleteContext(
-                    arbre = openedArbre,
-                    capture = capture,
-                    capturesArbre = capturesArbre,
-                    allCaptures = allCaptures,
-                )
                 DeleteCaptureDialog(
-                    isLastOfEntity = isLast,
-                    entityKindLabel = kindLabel,
-                    entityName = entityName,
+                    capture = capture,
                     onConfirm = {
                         pendingDeleteIndex = null
                         lightboxIndex = null
@@ -1654,36 +1639,6 @@ private fun attachMapLibreLocationBridge(component: LocationComponent): (() -> U
     // était déjà à l'écran avant que ce bridge ne s'attache.
     engine.getLastLocation(callback)
     return { engine.removeLocationUpdates(callback) }
-}
-
-/**
- * Décide le wording du `DeleteCaptureDialog` selon que la suppression
- * va re-verrouiller l'entité ou non. Pour un remarquable, c'est la
- * dernière capture **de cet arbre** qui re-verrouille (1 arbre = 1
- * remarquable). Pour une espèce, c'est la dernière capture **de
- * l'espèce** (toutes captures user confondues, indépendamment de
- * l'arbre individuel).
- */
-private fun computeDeleteContext(
-    arbre: Arbre,
-    capture: Capture,
-    capturesArbre: List<Capture>,
-    allCaptures: List<Capture>,
-): Triple<Boolean, String, String?> {
-    return if (arbre.remarquable) {
-        Triple(
-            capturesArbre.size == 1,
-            "cet arbre remarquable",
-            arbre.adresse,
-        )
-    } else {
-        val countSpecies = allCaptures.count { it.speciesIndex == capture.speciesIndex }
-        Triple(
-            countSpecies == 1,
-            "cette espèce",
-            arbre.nomCommun ?: arbre.nomAffichage,
-        )
-    }
 }
 
 // Hint d'installation d'un moteur vocal, réagissant au `voiceStatus` remonté

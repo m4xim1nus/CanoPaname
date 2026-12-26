@@ -169,16 +169,13 @@ fun RemarquableDetailScreen(
                     return@let
                 }
                 DeleteCaptureDialog(
-                    isLastOfEntity = captures.size == 1,
-                    entityKindLabel = "cet arbre remarquable",
-                    entityName = current.nomAffichage,
-                    onConfirm = {
-                        val wasLast = captures.size == 1
+                    capture = capture,
+                    onConfirm = { relock ->
                         pendingDeleteIndex = null
                         lightboxIndex = null
                         scope.launch {
                             captureRepo.deleteCapture(capture, file)
-                            if (wasLast) onUnlockLost()
+                            if (relock.remarquable) onUnlockLost()
                         }
                     },
                     onDismiss = { pendingDeleteIndex = null },

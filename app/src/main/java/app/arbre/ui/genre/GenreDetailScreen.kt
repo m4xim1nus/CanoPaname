@@ -291,9 +291,7 @@ fun GenreDetailScreen(
                 return@let
             }
             DeleteCaptureDialog(
-                isLastOfEntity = capturesSp.size == 1,
-                entityKindLabel = "ce genre (espèce indéterminée)",
-                entityName = titleText,
+                capture = capture,
                 onConfirm = {
                     pendingDeleteIndex = null
                     lightboxIndex = null
