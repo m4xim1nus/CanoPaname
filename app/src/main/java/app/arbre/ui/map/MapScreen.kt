@@ -398,7 +398,7 @@ fun MapScreen(
         }
     }
 
-    // Arrêt subi du guidage audio (kill système passant par onDestroy) : le
+    // Arrêt subi du guidage audio (kill système, erreurs répétées) : le
     // service pose le flag sticky, on l'acquitte ici. `huntRequested = true` :
     // le panneau reste ouvert — ou s'ouvre, si l'arrêt est survenu pendant
     // qu'on était ailleurs et qu'on revient sur la carte — la chasse bascule

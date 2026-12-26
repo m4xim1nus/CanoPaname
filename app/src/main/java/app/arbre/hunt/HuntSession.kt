@@ -19,9 +19,10 @@ import kotlinx.coroutines.flow.asStateFlow
  * relance cohérente à `false` / `null`.
  *
  * [stoppedUnexpectedly] suit la même doctrine : la transition à `true` est
- * écrite par le service (arrêt subi = kill système passant par `onDestroy` —
- * une révocation de permission Réglages tue le process sans `onDestroy`, le
- * singleton meurt avec), l'UI ne fait qu'acquitter ([acknowledgeUnexpectedStop])
+ * écrite par le service (arrêt subi = guidage abandonné après des erreurs
+ * répétées, ou kill système passant par `onDestroy` — une révocation de
+ * permission Réglages tue le process sans `onDestroy`, le singleton meurt
+ * avec), l'UI ne fait qu'acquitter ([acknowledgeUnexpectedStop])
  * après avoir affiché son feedback. Sticky (`StateFlow`) : un kill pendant que
  * l'app est en arrière-plan attend le retour sur la carte. Le discriminant
  * volontaire/subi côté UI est une **requête**, pas un état : [stop] pose

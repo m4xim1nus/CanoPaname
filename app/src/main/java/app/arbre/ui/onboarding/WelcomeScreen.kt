@@ -61,6 +61,9 @@ fun WelcomeScreen(
 ) {
     val ctx = LocalContext.current
     var showApproximateDialog by remember { mutableStateOf(false) }
+    // Expliqué une seule fois : après deux refus, le système n'affiche plus son
+    // dialog et le nôtre tournerait en boucle. La carte, elle, mène aux Réglages.
+    var approximateExplained by remember { mutableStateOf(false) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) {
@@ -72,7 +75,12 @@ fun WelcomeScreen(
         // au mount immédiatement après, un owner ici obligerait à le relâcher
         // en pleine transition de nav (fenêtre stop/start inutile).
         if (LocationProvider.hasFineLocationPermission(ctx)) LocationProvider.start(ctx)
-        if (LocationProvider.hasOnlyApproximateLocation(ctx)) showApproximateDialog = true else onContinue()
+        if (LocationProvider.hasOnlyApproximateLocation(ctx) && !approximateExplained) {
+            approximateExplained = true
+            showApproximateDialog = true
+        } else {
+            onContinue()
+        }
     }
     if (showApproximateDialog) {
         ApproximateLocationDialog(

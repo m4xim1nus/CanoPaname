@@ -116,7 +116,8 @@ import kotlin.math.cos
  * Motif d'arrêt (item 5) : le service distingue l'arrêt volontaire —
  * `ACTION_STOP` de la notification ([userStopped]) ou stop UI (requête
  * consommée via `HuntSession.consumeUiStopRequest`) — de l'arrêt subi (kill
- * système passant par [onDestroy]) : ce dernier pose
+ * système passant par [onDestroy], ou guidage abandonné par
+ * [superviseGuidance]) : ce dernier pose
  * `HuntSession.stoppedUnexpectedly`, que `MapScreen` consomme en snackbar.
  * Un kill de process sans [onDestroy] emporte le singleton : rien à signaler
  * — c'est notamment le cas d'une révocation de permission depuis les Réglages
@@ -275,6 +276,7 @@ class HuntAudioService : Service() {
             failures = restart.failures
             delay(restart.retryDelayMs ?: break)
         }
+        lastUsableFix = null // plus de surveillance du GPS, elle couperait la phrase
         voice?.speak(GUIDANCE_ABANDONED_SPOKEN)
         // Laisse finir la phrase : onDestroy coupe la voix.
         delay(FAREWELL_MS)
@@ -283,9 +285,12 @@ class HuntAudioService : Service() {
 
     /**
      * Signal GPS perdu ou retrouvé à annoncer maintenant, sinon `null`. Appelée
-     * par [guidanceLoop] (retour) et [statusLoop] (perte).
+     * par [guidanceLoop] (retour) et [statusLoop] (perte). Muette en mode bip,
+     * comme l'alerte espèce : le bip passerait pour un palier d'approche. La
+     * notification, elle, signale toujours un GPS muet.
      */
     private fun watchGpsSignal(): GpsSignalChange? {
+        if (huntSession().voiceStatus.value != VoiceStatus.Ready) return null
         val age = lastUsableFix?.takeIf { milestoneState.announcedTargetId != null }?.ageMs()
         val step = stepGpsSignal(gpsState, age, SystemClock.elapsedRealtime())
         gpsState = step.state
@@ -318,8 +323,9 @@ class HuntAudioService : Service() {
             applicationContext.captureRepository().capturedRemarquableIds(),
             // Un fix très imprécis (sous-bois, sortie de métro) ferait annoncer
             // une arrivée ou une nouvelle cible à tort : on garde le précédent.
+            // Idem pour une position d'avant la chasse, restée dans le flow.
             LocationProvider.currentLocation
-                .filter { it == null || it.isPreciseEnough() }
+                .filter { it == null || (it.isPreciseEnough() && it.ageMs() <= GPS_LOST_AFTER_MS) }
                 .onStart { emit(null) },
         ) { captured, loc -> captured to loc }
             .collect { (captured, loc) ->

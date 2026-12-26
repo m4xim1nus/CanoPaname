@@ -12,7 +12,7 @@ data class CaptureRelock(
     /** Espèce identifiée. */
     val species: Boolean = false,
     val genre: Boolean = false,
-    /** Le genre reverrouillé a des arbres `(G, sp.)`, qui se referment avec lui. */
+    /** Des arbres `(G, sp.)` se referment, avec leur genre ou seuls (« Non spécifié », qui n'en est pas un). */
     val unidentifiedTrees: Boolean = false,
 )
 
@@ -31,7 +31,7 @@ fun relockAfterDeletion(
     val genreLost = !speciesIndex.genreHasAnyCapture(entry.genre, remainingSks)
     return CaptureRelock(
         species = !entry.unknownSpecies,
-        genre = genreLost,
+        genre = genreLost && entry.genre in speciesIndex.allGenres(),
         unidentifiedTrees = genreLost && speciesIndex.entriesOfGenre(entry.genre).any { it.unknownSpecies },
     )
 }

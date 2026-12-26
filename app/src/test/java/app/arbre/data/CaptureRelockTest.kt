@@ -62,6 +62,18 @@ class CaptureRelockTest {
     }
 
     @Test
+    fun non_specifie_n_est_pas_annonce_comme_un_genre() {
+        val unknown = SpeciesEntry(9, "Non spécifié", "sp.", unknownSpecies = true)
+        val deleted = capture(1, unknown)
+        val relock = relockAfterDeletion(deleted, listOf(deleted), SpeciesIndex(listOf(robur, unknown)))
+        assertEquals(CaptureRelock(unidentifiedTrees = true), relock)
+        assertEquals(
+            "Les arbres à l'essence non spécifiée vont se reverrouiller. Action définitive.",
+            deleteCaptureMessage(relock, "", "Non spécifié"),
+        )
+    }
+
+    @Test
     fun une_capture_de_remarquable_ne_garde_pas_l_espece_ouverte() {
         assertEquals(
             CaptureRelock(species = true, genre = true, unidentifiedTrees = true),

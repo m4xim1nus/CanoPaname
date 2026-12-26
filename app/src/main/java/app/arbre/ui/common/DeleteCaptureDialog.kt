@@ -68,6 +68,7 @@ internal fun deleteCaptureMessage(relock: CaptureRelock, speciesName: String, ge
             "L'espèce « $speciesName » va se reverrouiller, et le genre « $genreName » aussi$trees."
         relock.species -> "L'espèce « $speciesName » va se reverrouiller."
         relock.genre -> "Le genre « $genreName » va se reverrouiller$trees."
+        relock.unidentifiedTrees -> "Les arbres à l'essence non spécifiée vont se reverrouiller."
         else -> "Elle sera retirée de ta galerie."
     }
     return "$consequence Action définitive."
