@@ -5,6 +5,7 @@ import android.os.SystemClock
 import android.util.Log
 import app.arbre.backup.BackupExporter
 import app.arbre.backup.BackupImporter
+import app.arbre.backup.BackupSession
 import app.arbre.data.ArbreDatabase
 import app.arbre.data.ArbreRepository
 import app.arbre.data.ArrSpeciesIndex
@@ -84,12 +85,14 @@ class ArbresApp : Application() {
         BackupImporter(this, database.captureDao())
     }
 
+    val backupSession: BackupSession by lazy { BackupSession(appScope) }
+
     /** t0 pour les logs de timing du cold start. */
     val processStartElapsedMs: Long = SystemClock.elapsedRealtime()
 
     /**
      * Travaux qui doivent aboutir même si l'écran qui les a lancés disparaît
-     * (préchargement du GeoJSON, enregistrement d'une capture).
+     * (préchargement du GeoJSON, enregistrement d'une capture, sauvegarde).
      */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 

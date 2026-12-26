@@ -77,8 +77,8 @@ class BackupImporter(
         val inStream = context.contentResolver.openInputStream(source)
             ?: return@withContext ImportResult.Failure(ImportError.IO_ERROR)
         val photosDir = File(context.getExternalFilesDir(null), "captures").apply { mkdirs() }
-        // Un dossier par import : quitter l'écran puis relancer ne doit pas
-        // faire partager le même à deux imports.
+        // Un dossier par import : les restes d'un import tué avec le process
+        // ne doivent pas se mêler au suivant.
         val cacheDir = context.externalCacheDir ?: context.cacheDir
         val stagingDir = File(cacheDir, "import-${UUID.randomUUID()}")
         importStream(inStream, photosDir, captureDao, stagingDir)
@@ -153,7 +153,6 @@ internal suspend fun importStream(
     try {
         stagingDir.mkdirs()
         val parsed = ZipAccumulator(stagingDir, maxTotalBytes)
-        // `ensureActive` : quitter l'écran interrompt une longue extraction.
         val failure = tryExtract { extractZip(input, parsed) { ensureActive() } }
         if (failure != null) ImportResult.Failure(failure) else ingest(parsed, photosDir, captureDao)
     } finally {

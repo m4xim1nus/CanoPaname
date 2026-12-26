@@ -50,10 +50,10 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import app.arbre.backup.ExportResult
-import app.arbre.backup.ImportError
-import app.arbre.backup.ImportResult
+import app.arbre.backup.BackupState
+import app.arbre.backup.BackupTask
 import app.arbre.backup.defaultExportFilename
+import app.arbre.backup.message
 import app.arbre.data.Arbre
 import app.arbre.data.ArrKey
 import app.arbre.data.BadgeCatalog
@@ -68,6 +68,7 @@ import app.arbre.data.rememberArbreRepository
 import app.arbre.data.rememberArrSpeciesIndex
 import app.arbre.data.rememberBackupExporter
 import app.arbre.data.rememberBackupImporter
+import app.arbre.data.rememberBackupSession
 import app.arbre.data.rememberBadgeRepository
 import app.arbre.data.rememberCaptureRepository
 import app.arbre.data.rememberDatasetStats
@@ -103,54 +104,25 @@ fun ProfileScreen(
     val backupImporter = rememberBackupImporter()
     val coScope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
-    var backupBusy by remember { mutableStateOf<BackupBusy>(BackupBusy.Idle) }
+    val backupSession = rememberBackupSession()
+    val backupState by backupSession.state.collectAsState()
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/zip")
     ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        backupBusy = BackupBusy.Exporting
-        coScope.launch {
-            val result = backupExporter.export(uri)
-            backupBusy = BackupBusy.Idle
-            val msg = when (result) {
-                is ExportResult.Success -> "Sauvegarde exportée (${result.captureCount} captures)"
-                is ExportResult.Failure -> "Échec de l'export"
-            }
-            snackbar.showSnackbar(msg)
-        }
+        if (uri != null) backupSession.start(BackupTask.EXPORT) { backupExporter.export(uri).message() }
     }
     val importLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        backupBusy = BackupBusy.Importing
-        coScope.launch {
-            val result = backupImporter.import(uri)
-            backupBusy = BackupBusy.Idle
-            val msg = when (result) {
-                is ImportResult.Success -> buildString {
-                    append("${result.imported} ajoutée${if (result.imported > 1) "s" else ""}, ")
-                    append("${result.skipped} déjà présente${if (result.skipped > 1) "s" else ""}")
-                    if (result.photosMissing > 0) {
-                        append(", ${result.photosMissing} photo")
-                        if (result.photosMissing > 1) append("s")
-                        append(" manquante")
-                        if (result.photosMissing > 1) append("s")
-                    }
-                }
-                is ImportResult.Failure -> when (result.reason) {
-                    ImportError.CORRUPT_ZIP -> "Fichier illisible"
-                    ImportError.META_MISSING -> "meta.json absent — fichier non reconnu"
-                    ImportError.CAPTURES_MISSING -> "captures.json absent — fichier non reconnu"
-                    ImportError.SCHEMA_TOO_NEW -> "Backup créé avec une version plus récente de l'app"
-                    ImportError.TOO_LARGE -> "Fichier anormal, refusé"
-                    ImportError.NO_SPACE -> "Pas assez de place sur le téléphone"
-                    ImportError.IO_ERROR -> "Erreur de lecture, réessaie"
-                }
-            }
-            snackbar.showSnackbar(msg)
-        }
+        if (uri != null) backupSession.start(BackupTask.IMPORT) { backupImporter.import(uri).message() }
+    }
+    // Acquitté APRÈS l'affichage : quitter l'écran pendant le message le
+    // rejoue au retour.
+    LaunchedEffect(backupState) {
+        val finished = backupState as? BackupState.Finished ?: return@LaunchedEffect
+        snackbar.showSnackbar(finished.message)
+        backupSession.acknowledge(finished)
     }
 
     val firstCaptureTs by captureRepo.firstCaptureTimestamp()
@@ -342,8 +314,8 @@ fun ProfileScreen(
                 BackupActionCard(
                     title = "Exporter mes captures",
                     icon = Icons.Outlined.Upload,
-                    busy = backupBusy is BackupBusy.Exporting,
-                    enabled = backupBusy is BackupBusy.Idle,
+                    busy = backupState == BackupState.Running(BackupTask.EXPORT),
+                    enabled = backupState !is BackupState.Running,
                     progressLabel = "Export en cours…",
                     onClick = { exportLauncher.launch(defaultExportFilename()) },
                 )
@@ -352,8 +324,8 @@ fun ProfileScreen(
                 BackupActionCard(
                     title = "Importer un backup",
                     icon = Icons.Outlined.Download,
-                    busy = backupBusy is BackupBusy.Importing,
-                    enabled = backupBusy is BackupBusy.Idle,
+                    busy = backupState == BackupState.Running(BackupTask.IMPORT),
+                    enabled = backupState !is BackupState.Running,
                     progressLabel = "Import en cours…",
                     onClick = {
                         importLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
@@ -437,12 +409,6 @@ private fun AboutEntry(onClick: () -> Unit) {
             )
         }
     }
-}
-
-private sealed class BackupBusy {
-    object Idle : BackupBusy()
-    object Exporting : BackupBusy()
-    object Importing : BackupBusy()
 }
 
 @Composable

@@ -7,6 +7,7 @@ import androidx.compose.ui.platform.LocalContext
 import app.arbre.ArbresApp
 import app.arbre.backup.BackupExporter
 import app.arbre.backup.BackupImporter
+import app.arbre.backup.BackupSession
 import app.arbre.hunt.HuntSession
 
 private fun Context.app(): ArbresApp = applicationContext as ArbresApp
@@ -111,6 +112,12 @@ fun rememberBackupExporter(): BackupExporter {
 fun rememberBackupImporter(): BackupImporter {
     val ctx = LocalContext.current
     return remember(ctx) { ctx.app().backupImporter }
+}
+
+@Composable
+fun rememberBackupSession(): BackupSession {
+    val ctx = LocalContext.current
+    return remember(ctx) { ctx.app().backupSession }
 }
 
 fun Context.arbreRepository(): ArbreRepository = app().arbreRepository

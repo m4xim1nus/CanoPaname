@@ -309,8 +309,9 @@ private suspend fun prepareCapture(
     // Décision « célébration » (voile de transition + nav fiche espèce) figée
     // AVANT le launch caméra : le snapshot précède strictement l'insert —
     // sinon le set contiendrait déjà la nouvelle espèce et on raterait la
-    // transition « 1re capture » — et rien ne peut insérer une capture pendant
-    // l'intent caméra (modal, single-player, l'import backup vit sur Profil).
+    // transition « 1re capture ». Seul un import de sauvegarde encore en cours
+    // peut insérer pendant l'intent caméra ; au pire, on célèbre une espèce
+    // qu'il vient de ramener.
     // Toutes saisons confondues : le voile annonce « NOUVELLE ESPÈCE », une
     // espèce déjà capturée l'été dernier ne l'est plus au printemps. Les
     // remarquables sont exclus : ils ne débloquent pas l'espèce, qui le sera
