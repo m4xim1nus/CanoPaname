@@ -101,7 +101,7 @@ Tous lazy permanents, gitignore. Pour invalider, supprimer le dossier :
 |---|---|---|
 | `.wikidata-cache/{sk}.json` | `qid`, `wp`, `summary`, `vernacularNames` | `rm -rf tools/.wikidata-cache` |
 | `.wikipedia-aliases-cache/{sk}.json` | redirects bruts vers l'article binôme ; le choix du nom est refait à chaque build | `rm -rf tools/.wikipedia-aliases-cache` |
-| `.wikipedia-genre-cache/{slug}.json` | summary Wikipedia FR du genre (sprint 8) | `rm -rf tools/.wikipedia-genre-cache` |
+| `.wikipedia-genre-cache/{slug}.json` | summary Wikipedia FR du genre, nom latin d'abord (champ `v` = version du format) | `rm -rf tools/.wikipedia-genre-cache` |
 | `.remarquables-cache/` | API V2 paginated remarquables | `rm -rf tools/.remarquables-cache` |
 | `.essences-cache/` | API V2 paginated fiches essences PDF | `rm -rf tools/.essences-cache` |
 

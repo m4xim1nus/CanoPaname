@@ -1916,6 +1916,75 @@ def _genre_slug(genre: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-") or "_"
 
 
+# Format du cache genre : une entrée sans ce numéro date de la cascade « nom
+# français d'abord » et n'est plus relue.
+WIKIPEDIA_GENRE_CACHE_VERSION = 2
+
+# Titres essayés avant tout autre, quand ni le nom latin ni le nom français
+# n'aboutissent. Pour un genre à espèce unique sans article propre, l'article de
+# l'espèce convient à condition de le dire (cf. `_summary_describes_genus`).
+GENRE_WIKI_TITLES: dict[str, str] = {
+    "Cryptomeria": "Cryptomeria japonica",
+    "Eucommia": "Eucommia ulmoides",
+    "Phoenix": "Phoenix (palmier)",
+}
+
+# Genres réduits à une seule espèce actuelle, dont l'article ne le précise pas :
+# décrire l'espèce, c'est décrire le genre.
+MONOTYPIC_GENERA = frozenset({
+    "Chamaerops", "Davidia", "Metasequoia", "Platycladus", "Pseudocydonia",
+    "Pteroceltis", "Wollemia",
+})
+
+_PLANT_WORD_RE = re.compile(
+    r"plante|arbre|arbuste|arbrisseau|conifère|palmier|végéta|botanique|aubépine"
+    r"|\w{3}ac(?:eae|ées)\b",
+    re.IGNORECASE,
+)
+_HATNOTE_RE = re.compile(r"^Pour (?:le|la|les|l')[^.]*\bvoir\b[^.]*\.\s*")
+
+
+def _genre_title_candidates(genre: str, fr_name: str | None) -> list[str]:
+    """Titres Wikipédia à essayer : nom latin d'abord, nom français ensuite.
+
+    Le nom français seul mène souvent à autre chose que le genre : « Gainier »
+    (la gainerie), « Fusain » (à dessin), « Marronnier » (une seule espèce).
+    """
+    nu = _strip_hybrid(genre)
+    out = [GENRE_WIKI_TITLES.get(genre)]
+    if nu != genre:
+        out.append(f"×{nu}")
+    out += [nu, f"{nu} (genre)", f"{nu} (plante)"]
+    if fr_name:
+        out += [fr_name, f"{fr_name} (plante)"]
+    return list(dict.fromkeys(t for t in out if t))
+
+
+def _summary_describes_genus(
+    genre: str, title: str, canonical: str, summary: str,
+) -> bool:
+    """Le texte parle-t-il bien du genre botanique `genre` ?
+
+    Refuse ce qui n'est pas une plante, les textes d'homonymie, et l'article
+    d'une espèce, sauf s'il dit qu'elle est la seule du genre (ou si le genre est
+    dans `MONOTYPIC_GENERA`). Un titre qui n'est pas le nom latin doit en plus
+    citer ce nom. Mieux vaut pas de texte qu'un texte faux.
+    """
+    nu = _strip_hybrid(genre)
+    first = re.split(r"(?<=\w\w)\.\s", summary, maxsplit=1)[0]
+    if not _PLANT_WORD_RE.search(summary) or re.search(r"peu(?:t|vent) (?:désigner|se référer|correspondre)", first):
+        return False
+    is_species = (
+        re.search(r"\b(?:est|sont) une (?:\w+ )?espèce\b", first) is not None
+        or re.match(rf"{re.escape(nu)}[ _](?:×|x )?[a-z]", canonical) is not None
+    )
+    if is_species:
+        return genre in MONOTYPIC_GENERA or re.search(
+            rf"\b(?:seule?|unique)\b[^.]*\bgenre {re.escape(nu)}\b", summary,
+        ) is not None
+    return nu in title or nu in summary
+
+
 def _fetch_wikipedia_genre_payload(
     genre_latin: str,
     genre_fr_name: str | None,
@@ -1923,28 +1992,24 @@ def _fetch_wikipedia_genre_payload(
 ) -> dict:
     """Fetch summary REST pour un genre. Cache hits + misses sur disque.
 
-    Cascade des titres tentés : `genre_fr_name` (« Chêne ») d'abord si dispo,
-    puis `genre_latin` (« Quercus »). On accepte le premier qui rend un summary
-    non vide non-disambiguation. Renvoie `{"miss": True}` (mis en cache) si
-    aucun candidat ne donne rien. En cas d'erreur transient (429/5xx/timeout
-    épuisé), on n'écrit pas de cache et le prochain run réessaiera.
+    Essaie les titres de `_genre_title_candidates` dans l'ordre et garde le
+    premier dont le texte parle du genre (`_summary_describes_genus`). Renvoie
+    `{"miss": True}` (mis en cache) si aucun ne convient. En cas d'erreur
+    transient (429/5xx/timeout épuisé) avant un résultat, on n'écrit pas de
+    cache et le prochain run réessaiera.
     """
     if cache_path.exists():
         try:
             with cache_path.open("r", encoding="utf-8") as f:
-                return json.load(f)
+                cached = json.load(f)
+            if cached.get("v") == WIKIPEDIA_GENRE_CACHE_VERSION:
+                return cached
         except (json.JSONDecodeError, OSError):
             pass
 
-    candidates: list[str] = []
-    if genre_fr_name:
-        candidates.append(genre_fr_name)
-    if genre_latin and genre_latin not in candidates:
-        candidates.append(genre_latin)
-
     result: dict = {"miss": True}
     transient = False
-    for title in candidates:
+    for title in _genre_title_candidates(genre_latin, genre_fr_name):
         time.sleep(WIKI_GENRE_THROTTLE_S)
         try:
             data = _wiki_fetch_summary_by_title(title)
@@ -1952,22 +2017,23 @@ def _fetch_wikipedia_genre_payload(
             print(f"[wpg] transient sur '{title}' : {e}")
             transient = True
             continue
-        if data is None:
+        if data is None or data.get("type") == "disambiguation":
             continue
-        summary = (data.get("extract") or "").strip()
-        if not summary or data.get("type") == "disambiguation":
+        summary = _HATNOTE_RE.sub("", (data.get("extract") or "").strip())
+        canonical = (data.get("titles", {}).get("canonical")
+                     or data.get("title")
+                     or title.replace(" ", "_"))
+        if not summary or not _summary_describes_genus(
+                genre_latin, title, canonical, summary):
             continue
-        result = {
-            "wp": data.get("titles", {}).get("canonical")
-                  or data.get("title")
-                  or title.replace(" ", "_"),
-            "summary": summary,
-        }
+        result = {"wp": canonical, "summary": summary}
         break
 
-    if result.get("miss") and transient:
-        return {"miss": True, "_transient": True}
+    # Un transient peut avoir masqué un meilleur titre : ne rien figer.
+    if transient:
+        return {**result, "_transient": True}
 
+    result["v"] = WIKIPEDIA_GENRE_CACHE_VERSION
     cache_path.parent.mkdir(parents=True, exist_ok=True)
     with cache_path.open("w", encoding="utf-8") as f:
         json.dump(result, f, ensure_ascii=False)
@@ -1988,8 +2054,8 @@ def compute_genre_info(
 
     Pour chaque genre :
     - `g` : nom latin, `fr` : `GENRE_FR[g]` ou absent (rapport HTML pointe).
-    - `wp` / `summary` : article Wikipedia FR du genre (titre `fr` d'abord,
-      fallback latin), absent si miss.
+    - `wp` / `summary` : article Wikipedia FR du genre (nom latin d'abord, puis
+      `fr`), absent si aucun article ne parle bien du genre.
     - `stats` : count cumulé Paris, nb d'espèces identifiées, top 3 espèces
       du genre (`sk`, `nv`, `count`), top 3 arrondissements Paris (counts
       absolus + sur-représentation), médianes hauteur / circonférence,

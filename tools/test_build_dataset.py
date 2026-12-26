@@ -1325,6 +1325,76 @@ class DisambiguateEmptyEntriesTest(unittest.TestCase):
         self.assertEqual(len({e["nv"] for e in entries}), 2)
 
 
+class GenreSummaryTest(unittest.TestCase):
+    """Texte de genre : nom latin d'abord, et seulement s'il parle du genre."""
+
+    PAGES = {
+        "Cercis": "Cercis est un genre de plantes à fleurs de la famille des Fabaceae.",
+        "Gainier": "La gainerie est l'art de fabriquer des gaines.",
+        "Fusain": "Le fusain est une branche de fusain carbonisée, un outil d'arbre.",
+        "Marronnier": "Le marronnier commun est un arbre. C'est une espèce connue.",
+    }
+
+    def _fetch(self, genre, fr, pages, cached=None):
+        def fake(title):
+            text = pages.get(title)
+            if isinstance(text, Exception):
+                raise text
+            return text and {"titles": {"canonical": title.replace(" ", "_")}, "extract": text}
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(build_dataset, "WIKI_GENRE_THROTTLE_S", 0), \
+                mock.patch.object(build_dataset, "_wiki_fetch_summary_by_title", side_effect=fake):
+            path = Path(tmp) / "g.json"
+            if cached is not None:
+                path.write_text(json.dumps(cached), encoding="utf-8")
+            out = build_dataset._fetch_wikipedia_genre_payload(genre, fr, path)
+            return out, json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+    def test_latin_avant_francais(self):
+        out, _ = self._fetch("Cercis", "Gainier", self.PAGES)
+        self.assertEqual(out["wp"], "Cercis")
+
+    def test_homonyme_francais_refuse(self):
+        self.assertTrue(self._fetch("Cercis", "Gainier", {"Gainier": self.PAGES["Gainier"]})[0]["miss"])
+        self.assertTrue(self._fetch("Euonymus", "Fusain", self.PAGES)[0]["miss"])
+
+    def test_ancien_cache_non_relu_nouveau_relu(self):
+        old = {"wp": "Gainerie", "summary": "La gainerie est un art."}
+        self.assertEqual(self._fetch("Cercis", "Gainier", self.PAGES, old)[0]["wp"], "Cercis")
+        new = {"miss": True, "v": build_dataset.WIKIPEDIA_GENRE_CACHE_VERSION}
+        self.assertTrue(self._fetch("Cercis", "Gainier", self.PAGES, new)[0]["miss"])
+
+    def test_erreur_reseau_non_figee(self):
+        pages = {"Cercis": build_dataset.WikiTransient("503")}
+        out, cache = self._fetch("Cercis", "Gainier", pages)
+        self.assertTrue(out["miss"])
+        self.assertIsNone(cache)
+
+    def test_note_d_homonymie_retiree(self):
+        pages = {"Stewartia": "Pour le genre de mollusques décrit en 1953, voir Stewartia (bivalve)."}
+        self.assertTrue(self._fetch("Stewartia", None, pages)[0]["miss"])
+
+    def test_describes_genus(self):
+        ok = build_dataset._summary_describes_genus
+        for genre, title, canonical, text, attendu in (
+            ("Asimina", "Asiminier", "Asiminier_trilobé",
+             "L'asiminier trilobé est une espèce de plantes du genre Asimina.", False),
+            ("Kalopanax", "Kalopanax", "Kalopanax_septemlobus",
+             "Kalopanax septemlobus est une espèce de plantes. C'est la seule espèce du genre Kalopanax.", True),
+            ("Poncirus", "Poncirus", "Poncirus_trifoliata",
+             "Poncirus trifoliata est une espèce de plantes à fleurs.", False),
+            ("Davidia", "Davidia involucrata", "Davidia_involucrata",
+             "Davidia involucrata est un arbre de Chine.", True),
+            ("Morus", "Morus", "Morus_(oiseau)",
+             "Le genre Morus regroupe trois espèces d'oiseaux de la famille des Sulidae.", False),
+            ("Schinus", "Schinus", "Schinus",
+             "Schinus est un genre de la famille des Anacardiaceae.", True),
+            ("Abies", "Sapin", "Sapin",
+             "Le mot sapin peut désigner diverses espèces d'arbres.", False),
+        ):
+            self.assertEqual(ok(genre, title, canonical, text), attendu, genre)
+
+
 class DisambiguateVernacularsZombieFormatTest(unittest.TestCase):
     """S6 v2 : suffixe court `(Genre)` pour les zombies en collision."""
 
