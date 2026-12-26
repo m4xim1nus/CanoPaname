@@ -20,6 +20,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -71,7 +73,10 @@ fun ReconnaitreBlock(
             // En-tête des 12 lettres de mois (mois courant en évidence), dès qu'une
             // frise (floraison ou fructification) sera rendue.
             if (floraison != null || fructification != null) {
-                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    modifier = Modifier.clearAndSetSemantics {}, // la frise dit ses mois
+                ) {
                     MONTH_LETTERS.forEachIndexed { i, letter ->
                         val isCurrent = i + 1 == currentMonth
                         Box(modifier = Modifier.weight(1f)) {
@@ -145,7 +150,12 @@ private fun SeasonGroup(
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         LabelledLine(label, desc)
         if (bits != null) {
-            MonthStripCells(bits, activeColor, currentMonth)
+            MonthStripCells(
+                bits,
+                activeColor,
+                currentMonth,
+                Modifier.clearAndSetSemantics { contentDescription = "$label : ${periodeParlee(bits)}" },
+            )
         }
     }
 }
@@ -172,11 +182,11 @@ private fun LabelledLine(label: String, text: String?) {
 
 /** Les 12 cases de la frise sans label interne (le label vit dans [LabelledLine]). */
 @Composable
-private fun MonthStripCells(bits: Int, activeColor: Color, currentMonth: Int) {
+private fun MonthStripCells(bits: Int, activeColor: Color, currentMonth: Int, modifier: Modifier = Modifier) {
     val cellShape = RoundedCornerShape(4.dp)
-    val inactiveColor = MaterialTheme.colorScheme.surfaceVariant
+    val inactiveColor = MaterialTheme.colorScheme.outlineVariant
     val currentBorder = MaterialTheme.colorScheme.primary
-    Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = modifier) {
         for (month in 1..12) {
             val active = isMonthInBitfield(bits, month)
             val isCurrent = month == currentMonth

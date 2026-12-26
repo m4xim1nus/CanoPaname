@@ -7,6 +7,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +36,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import app.arbre.data.rememberOnboardingStore
@@ -123,6 +125,12 @@ fun ArbresNavHost() {
         }
     }
 
+    IconesBarreStatut(
+        route = nav.currentBackStackEntryAsState().value?.destination?.route,
+        cartePrete = mapHost.pinsRendered,
+        voile = mapHost.captureTransitionSk != null,
+    )
+
     // `startDestination` est une CONSTANTE — surtout PAS dérivé de `onboardingDone`.
     // S'il l'était, chaque changement de valeur (sur un install frais :
     // null → false → true via `markDone()`) reconstruirait le graphe via le
@@ -134,7 +142,9 @@ fun ArbresNavHost() {
     // passe donc par un `LaunchedEffect` (en fin de fonction), pas
     // par le `startDestination` ; le splash overlay du MapScreen couvre la
     // transition, donc pas de flicker.
-    Box(modifier = Modifier.fillMaxSize()) {
+    // Fond posé ici : sinon la fenêtre, toujours blanche, transparaît pendant les
+    // fondus entre écrans en mode sombre.
+    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         NavHost(navController = nav, startDestination = Routes.map()) {
             composable(Routes.WELCOME) {
                 WelcomeScreen(
@@ -376,7 +386,7 @@ fun ArbresNavHost() {
         ) {
             CaptureTransitionSplash(speciesIndex = lastTransitionSk)
         }
-        VariantesApresPhoto(voileLeve = transitionSk == null)
+        ApresPhoto(voileLeve = transitionSk == null)
     }
 
     // Redirection one-shot vers l'onboarding. Tant que `onboardingDone == null`

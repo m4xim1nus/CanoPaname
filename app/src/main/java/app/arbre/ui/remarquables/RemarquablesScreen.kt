@@ -53,6 +53,7 @@ import app.arbre.data.rememberArbreRepository
 import app.arbre.data.rememberCaptureRepository
 import app.arbre.data.resolvedFile
 import app.arbre.R
+import app.arbre.ui.common.CocheOnglet
 import app.arbre.ui.common.EmptyState
 import app.arbre.ui.common.PhotoThumbnail
 import app.arbre.ui.theme.arbresColors
@@ -73,15 +74,17 @@ fun RemarquablesScreen(
     val captureRepo = rememberCaptureRepository()
 
     // Liste statique côté DB — pas de Flow, le set ne change pas au runtime.
-    var tousRemarquables by remember { mutableStateOf<List<Arbre>>(emptyList()) }
+    // Partout ici, `null` = pas encore lu : rien n'est composé avant, sinon l'état
+    // vide clignote et la position de défilement se perd au retour.
+    var remarquablesLus by remember { mutableStateOf<List<Arbre>?>(null) }
     LaunchedEffect(Unit) {
-        tousRemarquables = arbreRepo.arbresRemarquables()
+        remarquablesLus = arbreRepo.arbresRemarquables()
     }
 
-    val capturesRemarquables by captureRepo.capturesRemarquables()
-        .collectAsState(initial = emptyList())
-    val capturedIds by captureRepo.capturedRemarquableIds()
-        .collectAsState(initial = emptySet())
+    val capturesLues by captureRepo.capturesRemarquables().collectAsState(initial = null)
+    val tousRemarquables = remarquablesLus.orEmpty()
+    val capturesRemarquables = capturesLues.orEmpty()
+    val capturedIds = remember(capturesRemarquables) { capturesRemarquables.mapTo(HashSet()) { it.arbreId } }
 
     val ctx = LocalContext.current
     val firstPhotoByArbreId: Map<Long, File> = remember(capturesRemarquables, ctx) {
@@ -113,6 +116,7 @@ fun RemarquablesScreen(
             )
         },
     ) { padding ->
+        if (remarquablesLus == null || capturesLues == null) return@Scaffold
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -137,7 +141,7 @@ fun RemarquablesScreen(
                     firstPhotoByArbreId = firstPhotoByArbreId,
                     onRemarquableClick = onRemarquableClick,
                 )
-                RemarquablesViewMode.HISTORIQUE -> HistoriqueView(
+                RemarquablesViewMode.MES_CAPTURES -> MesCapturesView(
                     tousRemarquables = tousRemarquables,
                     capturedIds = capturedIds,
                     firstPhotoByArbreId = firstPhotoByArbreId,
@@ -149,7 +153,7 @@ fun RemarquablesScreen(
     }
 }
 
-private enum class RemarquablesViewMode { CATALOGUE, HISTORIQUE }
+private enum class RemarquablesViewMode { CATALOGUE, MES_CAPTURES }
 
 @Composable
 private fun ViewModeSelector(
@@ -162,17 +166,19 @@ private fun ViewModeSelector(
             selected = current == RemarquablesViewMode.CATALOGUE,
             onClick = { onSelect(RemarquablesViewMode.CATALOGUE) },
             shape = SegmentedButtonDefaults.itemShape(0, 2),
+            icon = { CocheOnglet(current == RemarquablesViewMode.CATALOGUE) },
         ) { Text(stringResource(R.string.segment_catalogue)) }
         SegmentedButton(
-            selected = current == RemarquablesViewMode.HISTORIQUE,
-            onClick = { onSelect(RemarquablesViewMode.HISTORIQUE) },
+            selected = current == RemarquablesViewMode.MES_CAPTURES,
+            onClick = { onSelect(RemarquablesViewMode.MES_CAPTURES) },
             shape = SegmentedButtonDefaults.itemShape(1, 2),
-        ) { Text(stringResource(R.string.segment_historique)) }
+            icon = { CocheOnglet(current == RemarquablesViewMode.MES_CAPTURES) },
+        ) { Text(stringResource(R.string.segment_mes_captures)) }
     }
 }
 
 @Composable
-private fun HistoriqueView(
+private fun MesCapturesView(
     tousRemarquables: List<Arbre>,
     capturedIds: Set<Long>,
     firstPhotoByArbreId: Map<Long, File>,
@@ -199,8 +205,6 @@ private fun HistoriqueView(
                     onClick = { onRemarquableClick(arbre.id) },
                 )
             }
-        } else if (tousRemarquables.isEmpty()) {
-            item { LoadingState() }
         } else {
             item { RemarquablesEmptyState() }
         }
@@ -334,7 +338,7 @@ private fun LockedRemarquableCard() {
                     Text(
                         "Remarquable",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.arbresColors.remarquableOrange,
+                        color = MaterialTheme.arbresColors.remarquableTexte,
                     )
                 }
             }
@@ -356,11 +360,7 @@ private fun HeaderCard(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                if (total > 0) {
-                    "$nbDecouverts / $total remarquables découverts"
-                } else {
-                    "Chargement…"
-                },
+                "$nbDecouverts / $total remarquables découverts",
                 style = MaterialTheme.typography.titleLarge,
             )
         }
@@ -423,7 +423,7 @@ private fun DiscoveredCard(
                     Text(
                         "Remarquable",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.arbresColors.remarquableOrange,
+                        color = MaterialTheme.arbresColors.remarquableTexte,
                     )
                 }
                 arbre.adresse?.let {
@@ -454,15 +454,6 @@ private fun PlaceholderThumbnail(modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.outline,
         )
-    }
-}
-
-@Composable
-private fun LoadingState() {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(24.dp)) {
-            Text("Chargement des arbres remarquables…")
-        }
     }
 }
 

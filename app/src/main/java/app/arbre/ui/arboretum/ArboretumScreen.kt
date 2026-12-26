@@ -41,6 +41,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import app.arbre.data.Capture
@@ -57,6 +59,9 @@ import app.arbre.data.rememberSpeciesInfoRepository
 import app.arbre.data.rememberSpeciesPhotoRepository
 import app.arbre.data.resolvedFile
 import app.arbre.R
+import app.arbre.ui.common.CocheOnglet
+import app.arbre.ui.common.colonnesGrille
+import app.arbre.ui.common.formatTreeCount
 import app.arbre.ui.common.rememberEtatVariantes
 import app.arbre.ui.common.CatalogueCell
 import app.arbre.ui.common.EmptyState
@@ -82,7 +87,10 @@ fun ArboretumScreen(
     val speciesInfoRepo = rememberSpeciesInfoRepository()
     val genreInfoRepo = rememberGenreInfoRepository()
 
-    val captures by captureRepo.toutesLesCaptures().collectAsState(initial = emptyList())
+    // `null` = pas encore lues : on n'affiche rien, ni zéros ni liste. Une liste
+    // composée trop tôt perdrait aussi la position de défilement au retour.
+    val capturesLues by captureRepo.toutesLesCaptures().collectAsState(initial = null)
+    val captures = capturesLues.orEmpty()
 
     // Les remarquables ont leur écran dédié — on agrège les autres captures
     // par espèce, toutes saisons confondues.
@@ -100,12 +108,14 @@ fun ArboretumScreen(
     // genre-based des cards Catalogue + le compteur de genres découverts.
     val capturedSks: Set<Int> = speciesGroups.map { it.entry.index }.toSet()
     val nbIdentifiees = speciesGroups.count { it.entry.isActive }
-    val nbGenresDecouverts = remember(speciesIndex, capturedSks) {
-        speciesIndex.allGenres().count { g -> speciesIndex.genreHasAnyCapture(g, capturedSks) }
+    val genresRecenses = remember(speciesIndex, genreInfoRepo) {
+        speciesIndex.allGenres().filter(genreInfoRepo::estRecense)
     }
-    val totalGenres = remember(speciesIndex) { speciesIndex.allGenres().size }
+    val nbGenresDecouverts = remember(genresRecenses, capturedSks) {
+        genresRecenses.count { g -> speciesIndex.genreHasAnyCapture(g, capturedSks) }
+    }
 
-    // 2 niveaux de navigation. Niveau 1 = Catalogue (annuaire) vs Historique
+    // 2 niveaux de navigation. Niveau 1 = Catalogue (annuaire) vs Mes captures
     // (timeline des captures). Niveau 2 sous Catalogue = tri par fréquence
     // (Pokédex stable) ou par genre. Deux `rememberSaveable` distincts pour
     // que le sous-tri persiste indépendamment du toggle haut.
@@ -124,6 +134,7 @@ fun ArboretumScreen(
             )
         },
     ) { padding ->
+        if (capturesLues == null) return@Scaffold
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -133,7 +144,7 @@ fun ArboretumScreen(
                 nbIdentifiees = nbIdentifiees,
                 totalEspecesIdentifiees = stats.totalEspecesIdentifiees,
                 nbGenresDecouverts = nbGenresDecouverts,
-                totalGenres = totalGenres,
+                totalGenres = genresRecenses.size,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
             )
             TabSelector(
@@ -160,7 +171,7 @@ fun ArboretumScreen(
             // avec le dénominateur certifié.
             val speciesGroupsIdentifiees = speciesGroups.filter { it.entry.isActive }
             when (tab) {
-                ArboretumTab.HISTORIQUE -> DecouverteView(
+                ArboretumTab.MES_CAPTURES -> DecouverteView(
                     speciesGroups = speciesGroupsIdentifiees,
                     totalEspecesIdentifiees = stats.totalEspecesIdentifiees,
                     speciesInfoRepo = speciesInfoRepo,
@@ -187,7 +198,7 @@ fun ArboretumScreen(
     }
 }
 
-private enum class ArboretumTab { CATALOGUE, HISTORIQUE }
+private enum class ArboretumTab { CATALOGUE, MES_CAPTURES }
 
 private enum class CatalogueSort { PAR_FREQUENCE, PAR_GENRE }
 
@@ -204,10 +215,11 @@ private fun TabSelector(
                 selected = current == tab,
                 onClick = { onSelect(tab) },
                 shape = SegmentedButtonDefaults.itemShape(idx, tabs.size),
+                icon = { CocheOnglet(current == tab) },
             ) {
                 Text(stringResource(when (tab) {
                     ArboretumTab.CATALOGUE -> R.string.segment_catalogue
-                    ArboretumTab.HISTORIQUE -> R.string.segment_historique
+                    ArboretumTab.MES_CAPTURES -> R.string.segment_mes_captures
                 }))
             }
         }
@@ -227,6 +239,7 @@ private fun CatalogueSortSelector(
                 selected = current == sort,
                 onClick = { onSelect(sort) },
                 shape = SegmentedButtonDefaults.itemShape(idx, sorts.size),
+                icon = { CocheOnglet(current == sort) },
             ) {
                 Text(stringResource(when (sort) {
                     CatalogueSort.PAR_FREQUENCE -> R.string.segment_par_frequence
@@ -299,7 +312,7 @@ private fun FrequenceView(
             .sortedBy { it.pokedexNumber!! }
     }
     LazyVerticalGrid(
-        columns = GridCells.Fixed(3),
+        columns = GridCells.Fixed(colonnesGrille()),
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -385,7 +398,7 @@ private fun CatalogueView(
     }
 
     LazyVerticalGrid(
-        columns = GridCells.Fixed(3),
+        columns = GridCells.Fixed(colonnesGrille()),
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -442,6 +455,13 @@ private fun GenreChapterHeader(
         .fillMaxWidth()
         .let { if (onClick != null) it.clickable(onClick = onClick) else it }
         .padding(top = 16.dp, bottom = 4.dp)
+        .then(
+            if (chapter.discovered) {
+                Modifier
+            } else {
+                Modifier.clearAndSetSemantics { contentDescription = "Genre à découvrir, ${chapter.total} espèce${if (chapter.total > 1) "s" else ""}" }
+            },
+        )
     Row(
         modifier = baseModifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -576,7 +596,7 @@ private fun SpeciesCard(
                 }
                 if (countInDataset > 0) {
                     Text(
-                        "$countInDataset arbre${if (countInDataset > 1) "s" else ""} dans Paris",
+                        "${formatTreeCount(countInDataset)} dans Paris",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

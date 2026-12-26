@@ -104,13 +104,13 @@ fun rememberBadgeRepository(): BadgeRepository {
     return remember(ctx) { ctx.app().badgeRepository }
 }
 
-/** Les badges à montrer au joueur. Vide le temps du premier calcul. */
+/** Les badges à montrer au joueur. `null` le temps du premier calcul. */
 @Composable
-fun rememberBadges(): List<BadgeState> {
+fun rememberBadges(): List<BadgeState>? {
     val repo = rememberBadgeRepository()
     val store = rememberOnboardingStore()
     val badges by remember(repo, store) { repo.badges(store.variantesPresentees) }
-        .collectAsState(initial = emptyList())
+        .collectAsState(initial = null)
     return badges
 }
 

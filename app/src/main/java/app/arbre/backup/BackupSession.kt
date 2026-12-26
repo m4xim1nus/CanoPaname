@@ -72,7 +72,7 @@ internal fun ImportResult.message(): String = when (this) {
         ImportError.CORRUPT_ZIP -> "Fichier illisible"
         ImportError.META_MISSING -> "meta.json absent — fichier non reconnu"
         ImportError.CAPTURES_MISSING -> "captures.json absent — fichier non reconnu"
-        ImportError.SCHEMA_TOO_NEW -> "Backup créé avec une version plus récente de l'app"
+        ImportError.SCHEMA_TOO_NEW -> "Sauvegarde créée avec une version plus récente de l'app"
         ImportError.TOO_LARGE -> "Fichier anormal, refusé"
         ImportError.NO_SPACE -> "Pas assez de place sur le téléphone"
         ImportError.IO_ERROR -> "Erreur de lecture, réessaie"

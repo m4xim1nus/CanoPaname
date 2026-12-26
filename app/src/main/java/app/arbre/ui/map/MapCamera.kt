@@ -1,6 +1,7 @@
 package app.arbre.ui.map
 
 import android.content.Context
+import android.content.res.Resources
 import android.graphics.RectF
 import android.location.Location
 import androidx.compose.material3.SnackbarHostState
@@ -16,6 +17,7 @@ import app.arbre.data.OnboardingStore
 import app.arbre.ui.common.showSnackbarFor
 import app.arbre.util.LocationProvider
 import app.arbre.util.isRecentFix
+import kotlin.math.hypot
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -24,6 +26,8 @@ import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.geojson.Feature
+import org.maplibre.geojson.Point
 
 private val PARIS = LatLng(48.8566, 2.3522)
 private const val PARIS_ZOOM = 13.0
@@ -72,8 +76,26 @@ internal fun MapLibreMap.flyToUser(loc: Location) {
     animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(loc.latitude, loc.longitude), USER_ZOOM))
 }
 
-// Hit-test partagé entre les deux modes : clusters d'abord (tap → zoom
-// + 2), puis pins (tap → fiche). Closure sur l'état du mount
+/** Tolérance autour du doigt : la zone fait 40 dp, un pin seulement 10. */
+private const val TOUCH_SLOP_DP = 20f
+
+/** Rayons dessinés par `PinLayers`, contour compris. */
+private const val CLUSTER_RADIUS_DP = 22f
+private const val PIN_RADIUS_DP = 6f
+
+/**
+ * Le plus proche du doigt parmi [candidats], mesuré au bord et pas au centre : un
+ * gros cluster ne vole pas le tap posé sur un pin voisin, ni l'inverse.
+ */
+internal fun <T> plusProcheDuDoigt(candidats: List<T>, distanceAuCentre: (T) -> Float, rayon: (T) -> Float): T? =
+    candidats.minWithOrNull(
+        compareBy<T> { (distanceAuCentre(it) - rayon(it)).coerceAtLeast(0f) }.thenBy { distanceAuCentre(it) },
+    )
+
+private fun Feature.position(): LatLng? = (geometry() as? Point)?.let { LatLng(it.latitude(), it.longitude()) }
+
+// Hit-test partagé entre les deux modes : cluster (tap → zoom + 2) ou pin (tap →
+// fiche), le plus proche du doigt. Closure sur l'état du mount
 // courant (`userMovedCamera`, `viewModel`).
 internal fun handleMapClick(
     map: MapLibreMap,
@@ -82,20 +104,29 @@ internal fun handleMapClick(
     viewModel: MapViewModel,
 ): Boolean {
     val pixel = map.projection.toScreenLocation(latLng)
-    val touch = RectF(pixel.x - 20f, pixel.y - 20f, pixel.x + 20f, pixel.y + 20f)
+    val density = Resources.getSystem().displayMetrics.density
+    val slop = TOUCH_SLOP_DP * density
+    val touch = RectF(pixel.x - slop, pixel.y - slop, pixel.x + slop, pixel.y + slop)
 
     // Une seule requête : chacune attend le render thread.
     val layers = PinLayers.entries.flatMap { listOf(it.clustersId, it.pointsId) }
-    val (clusters, points) = map.queryRenderedFeatures(touch, *layers.toTypedArray())
-        .partition { it.hasProperty("point_count") }
-    if (clusters.isNotEmpty()) {
+    val touche = plusProcheDuDoigt(
+        candidats = map.queryRenderedFeatures(touch, *layers.toTypedArray()),
+        distanceAuCentre = { feature ->
+            feature.position()?.let(map.projection::toScreenLocation)
+                ?.let { centre -> hypot(centre.x - pixel.x, centre.y - pixel.y) }
+                ?: Float.MAX_VALUE
+        },
+        rayon = { (if (it.hasProperty("point_count")) CLUSTER_RADIUS_DP else PIN_RADIUS_DP) * density },
+    ) ?: return false
+    if (touche.hasProperty("point_count")) {
         camera.userMoved = true
         val zoom = zoomAfterClusterTap(map.cameraPosition.zoom, map.maxZoomLevel)
-        map.animateCamera(CameraUpdateFactory.newLatLngZoom(latLng, zoom))
+        map.animateCamera(CameraUpdateFactory.newLatLngZoom(touche.position() ?: latLng, zoom))
         return true
     }
 
-    val id = points.firstOrNull()?.getNumberProperty("id")?.toLong()
+    val id = touche.getNumberProperty("id")?.toLong()
     return if (id != null) {
         viewModel.openDetail(id)
         true

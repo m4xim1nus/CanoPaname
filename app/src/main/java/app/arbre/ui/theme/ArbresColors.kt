@@ -16,6 +16,15 @@ data class ArbresColors(
     val feuilleSombre: Color,
     val ecorce: Color,
     val remarquableOrange: Color,
+    /** L'or et l'orange, lisibles en texte sur une carte. */
+    val orTexte: Color,
+    val remarquableTexte: Color,
+    /**
+     * Boutons posés sur la carte. Identiques en sombre : le fond de carte, lui, reste
+     * toujours clair.
+     */
+    val boutonCarte: Color = Creme,
+    val surBoutonCarte: Color = Ecorce,
 )
 
 internal val LightArbresColors = ArbresColors(
@@ -24,6 +33,8 @@ internal val LightArbresColors = ArbresColors(
     feuilleSombre = FeuilleSombre,
     ecorce = Ecorce,
     remarquableOrange = RemarquableOrange,
+    orTexte = Color(0xFF6E5600),
+    remarquableTexte = Color(0xFF964A00),
 )
 
 internal val DarkArbresColors = ArbresColors(
@@ -32,6 +43,8 @@ internal val DarkArbresColors = ArbresColors(
     feuilleSombre = FeuilleSombre,
     ecorce = EcorceClaire,
     remarquableOrange = RemarquableOrange,
+    orTexte = Color(0xFFE3C35A),
+    remarquableTexte = Color(0xFFFFA437),
 )
 
 internal val LocalArbresColors = staticCompositionLocalOf {

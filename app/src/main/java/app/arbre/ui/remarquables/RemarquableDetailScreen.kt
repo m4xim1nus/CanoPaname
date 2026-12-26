@@ -69,9 +69,10 @@ fun RemarquableDetailScreen(
         arbre = arbreRepo.arbreParId(arbreId)
     }
 
-    val captures by remember(arbreId) {
+    val capturesLues by remember(arbreId) {
         captureRepo.capturesPourArbre(arbreId)
-    }.collectAsState(initial = emptyList())
+    }.collectAsState(initial = null)
+    val captures = capturesLues.orEmpty()
 
     // Gating : pivot vers la fiche-espèce seulement si l'espèce basique a
     // été capturée (toutes saisons), cohérent avec le langage « ??? ».
@@ -99,7 +100,7 @@ fun RemarquableDetailScreen(
         },
     ) { padding ->
         val current = arbre
-        if (current == null) {
+        if (current == null || capturesLues == null) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()

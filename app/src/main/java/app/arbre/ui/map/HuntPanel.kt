@@ -496,7 +496,7 @@ private fun HuntTargetText(
 
 @Composable
 private fun HuntDistanceLabel(distanceM: Float) {
-    val accent = MaterialTheme.arbresColors.remarquableOrange
+    val accent = MaterialTheme.arbresColors.remarquableTexte
     if (distanceM < NEAR_THRESHOLD_M) {
         Text(
             "tout près !",

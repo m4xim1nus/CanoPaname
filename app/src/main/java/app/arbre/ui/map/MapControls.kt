@@ -38,6 +38,7 @@ import app.arbre.data.moisCourant
 import app.arbre.data.rememberSpeciesIndex
 import app.arbre.data.rememberSpeciesInfoRepository
 import app.arbre.ui.common.enToutesLettres
+import app.arbre.ui.common.formatTreeCount
 import app.arbre.ui.common.rememberFramePingPong
 import app.arbre.ui.theme.arbresColors
 import org.maplibre.android.style.expressions.Expression.get
@@ -147,7 +148,7 @@ private fun quickFilterSubtitle(
 ): String? = when (filter) {
     is FiltreEspeces -> filter.sks.sumOf { speciesInfoRepo.get(it)?.stats?.count ?: 0 }
         .takeIf { it > 0 }
-        ?.let { "$it arbre${if (it > 1) "s" else ""} dans Paris" }
+        ?.let { "${formatTreeCount(it)} dans Paris" }
     is FiltreVariantes -> variantes?.run {
         if (filter.sk == null) aPrendre(moisCourant()) else aPrendre(moisCourant(), setOf(filter.sk))
     }?.variantes?.takeIf { it.isNotEmpty() }?.enToutesLettres()?.replaceFirstChar(Char::uppercase)
@@ -167,23 +168,23 @@ internal fun BoxScope.NavigationFabs(actions: MapActions, bottomShift: Dp) {
             .padding(bottom = bottomShift),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        FloatingActionButton(onClick = actions.onRemarquablesClick) {
+        BoutonCarte(onClick = actions.onRemarquablesClick) {
             // Tint Unspecified pour préserver la bichromie orange/crème
             // de l'asset — la couleur *est* le sens, alignée sur le pin.
             Icon(
                 painter = painterResource(R.drawable.ic_remarquable_badge),
                 contentDescription = "Remarquables",
-                tint = androidx.compose.ui.graphics.Color.Unspecified,
+                tint = Color.Unspecified,
             )
         }
-        FloatingActionButton(onClick = actions.onArboretumClick) {
+        BoutonCarte(onClick = actions.onArboretumClick) {
             Icon(
                 Icons.AutoMirrored.Outlined.MenuBook,
                 contentDescription = "Arboretum",
                 tint = MaterialTheme.arbresColors.feuilleSombre,
             )
         }
-        FloatingActionButton(onClick = actions.onProfileClick) {
+        BoutonCarte(onClick = actions.onProfileClick) {
             Icon(Icons.Outlined.Person, contentDescription = "Profil")
         }
     }
@@ -191,7 +192,7 @@ internal fun BoxScope.NavigationFabs(actions: MapActions, bottomShift: Dp) {
 
 @Composable
 internal fun BoxScope.HuntFab(onClick: () -> Unit) {
-    FloatingActionButton(
+    BoutonCarte(
         onClick = onClick,
         modifier = Modifier
             .align(Alignment.BottomStart)
@@ -228,6 +229,18 @@ internal fun BoxScope.LocateFab(awaitingFix: Boolean, onClick: () -> Unit) {
     ) {
         Icon(Icons.Outlined.MyLocation, contentDescription = "Me localiser")
     }
+}
+
+/** Bouton de jeu : crème opaque, là où les utilitaires ([UtilityFab]) sont translucides. */
+@Composable
+internal fun BoutonCarte(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    FloatingActionButton(
+        onClick = onClick,
+        modifier = modifier,
+        containerColor = MaterialTheme.arbresColors.boutonCarte,
+        contentColor = MaterialTheme.arbresColors.surBoutonCarte,
+        content = content,
+    )
 }
 
 // Palette verre dépoli des FAB utilitaires, figée hors du thème (cf. commentaire

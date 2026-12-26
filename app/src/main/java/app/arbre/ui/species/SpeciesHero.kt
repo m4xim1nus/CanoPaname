@@ -71,7 +71,7 @@ fun SpeciesHero(
  * principale pleine largeur ; N≥2 → principale `weight(2f)` à gauche + colonne
  * `weight(1f)` de 1-3 détails à droite. Pas de coins arrondis par tuile — la
  * Card parente clippe déjà. contentDescription : nom de l'espèce sur la
- * principale, `null` sur les détails (décoratifs).
+ * principale, numérotée sur les détails : chacun est un bouton.
  */
 @Composable
 private fun PhotoMosaic(
@@ -104,7 +104,7 @@ private fun PhotoMosaic(
                     photos.details.forEachIndexed { i, detail ->
                         MosaicTile(
                             detail.assetPath,
-                            contentDescription = null,
+                            contentDescription = "$speciesName, photo ${i + 2}",
                             index = i + 1,
                             onPhotoClick = onPhotoClick,
                             modifier = Modifier
@@ -130,8 +130,9 @@ private fun MosaicTile(
         assetPath = assetPath,
         contentDescription = contentDescription,
         contentScale = ContentScale.Crop,
-        sampleSize = 2,
-        modifier = modifier.clickable { onPhotoClick(index) },
+        // Photos déjà petites (~530 px de large) : les réduire se voit sur la principale.
+        sampleSize = 1,
+        modifier = modifier.clickable(onClickLabel = "Agrandir") { onPhotoClick(index) },
     )
 }
 

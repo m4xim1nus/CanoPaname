@@ -18,6 +18,8 @@ import kotlinx.coroutines.withContext
  */
 data class CaptureEvent(
     val captureId: Long,
+    /** Celui de la photo : la date des badges qu'elle fait gagner. */
+    val timestamp: Long,
     val arbreId: Long,
     val speciesIndex: Int,
     val remarquable: Boolean,
@@ -96,6 +98,7 @@ class CaptureRepository(
         _captureConfirmed.tryEmit(
             CaptureEvent(
                 captureId = rowId,
+                timestamp = timestamp,
                 arbreId = arbreId,
                 speciesIndex = speciesIndex,
                 remarquable = remarquable,

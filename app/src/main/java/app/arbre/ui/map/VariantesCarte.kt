@@ -9,8 +9,9 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,6 +35,7 @@ import app.arbre.data.Variante
 import app.arbre.data.moisCourant
 import app.arbre.data.rememberOnboardingStore
 import app.arbre.ui.common.icone
+import app.arbre.ui.theme.arbresColors
 
 private const val LABEL_TOUTES = "Variantes à prendre"
 
@@ -46,7 +48,7 @@ private const val LABEL_TOUTES = "Variantes à prendre"
 internal fun BoxScope.VariantesFab(host: MapHost, etat: EtatVariantes?) {
     if (host.quickFilter != null || host.appliedQuickFilter != null) return
     if (etat == null || etat.aPrendre(moisCourant()).rien) return
-    FloatingActionButton(
+    BoutonCarte(
         onClick = { host.chercherVariantes(FiltreVariantes(null, LABEL_TOUTES)) },
         modifier = Modifier
             .align(Alignment.BottomStart)
@@ -57,7 +59,7 @@ internal fun BoxScope.VariantesFab(host: MapHost, etat: EtatVariantes?) {
         Icon(
             painterResource(R.drawable.ic_variante_fleur),
             contentDescription = LABEL_TOUTES,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = MaterialTheme.arbresColors.feuilleSombre,
         )
     }
 }
@@ -85,7 +87,10 @@ internal fun VariantesPresentation(app: ArbresApp, libre: Boolean) {
         properties = DialogProperties(dismissOnClickOutside = false),
         title = { Text("Un arbre, plusieurs visages") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+            ) {
                 Text(
                     "Déjà $nbEspeces espèces ! Chacune a maintenant des variantes à collectionner : " +
                         "en fleur, en fruits, aux couleurs d'automne, tout nu, bébé ou géant.",

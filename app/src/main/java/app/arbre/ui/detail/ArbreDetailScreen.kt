@@ -4,6 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,6 +38,7 @@ import app.arbre.data.isEmpty
 import app.arbre.ui.common.PhotoGallery
 import app.arbre.ui.common.enToutesLettres
 import app.arbre.ui.common.icone
+import app.arbre.ui.common.policeGrande
 import app.arbre.ui.map.CaptureAvailability
 import app.arbre.ui.theme.arbresColors
 import java.io.File
@@ -89,10 +92,11 @@ data class ArbreDetailActions(
 @Composable
 fun ArbreDetailContent(
     state: ArbreDetailState,
+    modifier: Modifier = Modifier,
     actions: ArbreDetailActions = ArbreDetailActions(),
 ) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .padding(bottom = 24.dp),
@@ -130,7 +134,7 @@ private fun DiscoveredContent(
             Text(
                 "Arbre remarquable",
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.arbresColors.remarquableOrange,
+                color = MaterialTheme.arbresColors.remarquableTexte,
             )
         }
         state.remarquableInfo?.let { RemarquableBlock(it) }
@@ -200,6 +204,7 @@ private fun VariantesAPrendreLigne(variantes: Set<Variante>) {
  * espèce) puis filtres rapides carte. Tout est conditionnel aux callbacks
  * non-null des [ArbreDetailActions].
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DetailActionButtons(actions: ArbreDetailActions) {
     val onRemarquableClick = actions.onRemarquableClick
@@ -243,7 +248,11 @@ private fun DetailActionButtons(actions: ArbreDetailActions) {
     }
     val onFilterSpecies = actions.onFilterSpecies
     if (onFilterSpecies != null) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            maxItemsInEachRow = if (policeGrande()) 1 else 2,
+        ) {
             QuickFilterButton(
                 label = "Toute l'espèce",
                 onClick = onFilterSpecies,

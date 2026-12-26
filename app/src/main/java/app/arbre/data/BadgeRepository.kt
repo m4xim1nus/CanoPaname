@@ -1,7 +1,9 @@
 package app.arbre.data
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 
 /**
  * Source unique du `Flow<List<BadgeState>>` consommé par `ProfileScreen`
@@ -54,5 +56,5 @@ class BadgeRepository(
             }
             (visibles + retires.filter { it.id in unlocks })
                 .map { def -> BadgeState(def = def, unlockedAt = unlocks[def.id]) }
-        }
+        }.flowOn(Dispatchers.Default)
 }

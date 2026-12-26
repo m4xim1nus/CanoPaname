@@ -62,6 +62,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -71,6 +74,7 @@ import androidx.core.view.WindowCompat
 import app.arbre.ArbresApp
 import app.arbre.data.Capture
 import app.arbre.data.ReferencePhoto
+import app.arbre.ui.enAnnoncantLesBadges
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -114,15 +118,15 @@ fun PhotoLightbox(
             CaptureLightboxOverlay(pagerState, onDismiss, onDeleteAt, onJumpToMapAt)
             captures.getOrNull(pagerState.currentPage)?.let { VariantesDeLaPhoto(it) }
         },
-    ) { page, onScaleChange ->
+    ) { page ->
         ZoomablePage(
+            page = page,
             key = photoFiles[page],
             loader = {
                 runCatching {
                     BitmapFactory.decodeFile(photoFiles[page].absolutePath)?.asImageBitmap()
                 }.getOrNull()
             },
-            onScaleChange = onScaleChange,
             onTap = onDismiss,
         )
     }
@@ -160,11 +164,11 @@ fun ReferencePhotoLightbox(
                 onOpenSource = onOpenSource,
             )
         },
-    ) { page, onScaleChange ->
+    ) { page ->
         ZoomablePage(
+            page = page,
             key = photos[page].file,
             loader = { decodeAssetBitmap(context, photos[page].assetPath, sampleSize = 1) },
-            onScaleChange = onScaleChange,
             onTap = onDismiss,
         )
     }
@@ -172,8 +176,7 @@ fun ReferencePhotoLightbox(
 
 /**
  * Squelette commun : Dialog plein écran + HorizontalPager (gelé quand on zoome)
- * + chevrons prev/next. `pageContent` rend une page (typiquement `ZoomablePage`) ;
- * son `onScaleChange` ne remonte que pour la page courante (gate du pager).
+ * + chevrons prev/next. `pageContent` rend une page (typiquement `ZoomablePage`).
  * `overlay` place les commandes propres à chaque visionneuse (delete/jump ou
  * caption) et reçoit le `PagerState` pour refléter la page courante.
  */
@@ -183,7 +186,7 @@ private fun LightboxScaffold(
     initialPage: Int,
     onDismiss: () -> Unit,
     overlay: @Composable BoxScope.(PagerState) -> Unit,
-    pageContent: @Composable (page: Int, onScaleChange: (Float) -> Unit) -> Unit,
+    pageContent: @Composable ZoomScope.(page: Int) -> Unit,
 ) {
     Dialog(
         onDismissRequest = onDismiss,
@@ -198,7 +201,7 @@ private fun LightboxScaffold(
         PleinEcran()
         val pagerState = rememberPagerState(initialPage = initialPage) { pageCount }
         val scope = rememberCoroutineScope()
-        var currentScale by remember { mutableStateOf(1f) }
+        val zoom = remember(pagerState) { ZoomScope(pagerState) }
 
         Box(
             modifier = Modifier
@@ -207,12 +210,10 @@ private fun LightboxScaffold(
         ) {
             HorizontalPager(
                 state = pagerState,
-                userScrollEnabled = currentScale == 1f,
+                userScrollEnabled = zoom.pageZoomee != pagerState.currentPage,
                 modifier = Modifier.fillMaxSize(),
             ) { page ->
-                pageContent(page) {
-                    if (page == pagerState.currentPage) currentScale = it
-                }
+                zoom.pageContent(page)
             }
 
             if (pageCount > 1) {
@@ -221,6 +222,19 @@ private fun LightboxScaffold(
 
             overlay(pagerState)
         }
+    }
+}
+
+/**
+ * Quelle page est zoomée : tant que c'est la courante, le pager ne balaie plus. Suivi
+ * par page, parce que les chevrons changent de page sans dézoomer.
+ */
+private class ZoomScope(val pager: PagerState) {
+    var pageZoomee by mutableStateOf<Int?>(null)
+        private set
+
+    fun signaler(page: Int, zoomee: Boolean) {
+        if (zoomee) pageZoomee = page else if (pageZoomee == page) pageZoomee = null
     }
 }
 
@@ -387,7 +401,9 @@ private fun BoxScope.VariantesDeLaPhoto(capture: Capture) {
             actuelles = capture.variantes,
             onConfirm = { choisies ->
                 edition = false
-                app.enregistrer { app.captureRepository.corrigerSaisons(capture.id, choisies) }
+                app.enregistrer {
+                    app.enAnnoncantLesBadges { app.captureRepository.corrigerSaisons(capture.id, choisies) }
+                }
             },
             onDismiss = { edition = false },
         )
@@ -441,16 +457,19 @@ private fun BoxScope.ReferenceAttributionCaption(
     }
 }
 
+private const val ZOOM_MIN = 1.1f
+
 /**
  * Page zoomable générique : le chargement du bitmap est délégué à `loader`
  * (fichier local ou asset), re-clé sur `key`. La logique de gestes (pinch
  * 1×→5×, pan clampé, double-tap reset) est identique quelle que soit la source.
+ * Une page quittée se dézoome.
  */
 @Composable
-private fun ZoomablePage(
+private fun ZoomScope.ZoomablePage(
+    page: Int,
     key: Any,
     loader: suspend () -> ImageBitmap?,
-    onScaleChange: (Float) -> Unit,
     onTap: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -462,6 +481,16 @@ private fun ZoomablePage(
     var scale by remember(key) { mutableStateOf(1f) }
     var offset by remember(key) { mutableStateOf(Offset.Zero) }
     var boxSize by remember { mutableStateOf(IntSize.Zero) }
+
+    fun zoomer(nouveau: Float, position: Offset) {
+        scale = nouveau
+        offset = position
+        signaler(page, zoomee = nouveau > 1f)
+    }
+    val courante = page == pager.currentPage
+    LaunchedEffect(key, courante) {
+        if (courante) signaler(page, zoomee = scale > 1f) else zoomer(1f, Offset.Zero)
+    }
 
     fun clampOffset(candidate: Offset, atScale: Float): Offset {
         val bm = bitmap ?: return Offset.Zero
@@ -485,6 +514,13 @@ private fun ZoomablePage(
         modifier = modifier
             .fillMaxSize()
             .onSizeChanged { boxSize = it }
+            .semantics {
+                contentDescription = "Photo ${page + 1} sur ${pager.pageCount}"
+                onClick(label = "Fermer") {
+                    onTap()
+                    true
+                }
+            }
             .pointerInput(key) {
                 // Détecteur custom : consomme le pinch (multi-touch) toujours,
                 // et le pan 1-doigt seulement si scale > 1f. À scale=1f + 1 doigt
@@ -498,9 +534,7 @@ private fun ZoomablePage(
                             val zoomChange = event.calculateZoom()
                             val panChange = event.calculatePan()
                             val newScale = (scale * zoomChange).coerceIn(1f, 5f)
-                            scale = newScale
-                            offset = clampOffset(offset + panChange, newScale)
-                            onScaleChange(newScale)
+                            zoomer(newScale, clampOffset(offset + panChange, newScale))
                             event.changes.forEach { if (it.positionChanged()) it.consume() }
                         } else if (pressedCount == 1 && scale > 1f) {
                             val panChange = event.calculatePan()
@@ -508,15 +542,16 @@ private fun ZoomablePage(
                             event.changes.forEach { if (it.positionChanged()) it.consume() }
                         }
                     } while (event.changes.any { it.pressed })
+                    // Un dézoom au pincement s'arrête rarement pile à 1 : le balayage
+                    // resterait bloqué sur une photo qui a l'air entière.
+                    if (scale > 1f && scale < ZOOM_MIN) zoomer(1f, Offset.Zero)
                 }
             }
             .pointerInput(key) {
                 detectTapGestures(
                     onTap = { onTap() },
                     onDoubleTap = {
-                        scale = 1f
-                        offset = Offset.Zero
-                        onScaleChange(1f)
+                        zoomer(1f, Offset.Zero)
                     },
                 )
             },

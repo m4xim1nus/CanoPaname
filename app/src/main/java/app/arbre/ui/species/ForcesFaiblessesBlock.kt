@@ -39,7 +39,7 @@ fun ForcesFaiblessesBlock(atouts: List<String>, limites: List<String>) {
         ) {
             Text("Forces & faiblesses", style = MaterialTheme.typography.titleMedium)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                atouts.forEach { GlyphRow("+", arbresColors.feuilleClaire, it) }
+                atouts.forEach { GlyphRow("+", MaterialTheme.colorScheme.primary, it) }
                 limites.forEach { GlyphRow("−", arbresColors.ecorce, it) }
             }
         }

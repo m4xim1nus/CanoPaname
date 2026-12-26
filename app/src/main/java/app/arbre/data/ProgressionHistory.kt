@@ -8,7 +8,7 @@ import java.time.temporal.WeekFields
 
 /**
  * Pipeline de séries temporelles hebdomadaires pour les 7 barres de
- * `ProfileScreen.ProgressionCard`. Déclenché par un long-press sur une barre,
+ * `ProfileScreen.ProgressionCard`. Ouvert en touchant une barre,
  * affiché dans `ProgressionHistorySheet`. Pur Kotlin, testable JVM, aucune
  * dépendance Compose ni Room.
  *

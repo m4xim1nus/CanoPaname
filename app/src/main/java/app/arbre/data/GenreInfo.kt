@@ -55,6 +55,12 @@ class GenreInfoRepository(private val byGenre: Map<String, GenreInfo>) {
 
     val total: Int get() = byGenre.size
 
+    /**
+     * Le genre a-t-il encore un arbre à Paris ? Faux pour ceux dont le dernier a
+     * disparu d'OpenData : les compter rendrait « tous les genres » inatteignable.
+     */
+    fun estRecense(genre: String): Boolean = (byGenre[genre]?.stats?.count ?: 0) > 0
+
     companion object {
         /**
          * Asset absent → repo vide. `GenreDetailScreen` reste fonctionnel via

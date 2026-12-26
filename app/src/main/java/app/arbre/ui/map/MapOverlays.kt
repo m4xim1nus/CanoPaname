@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -59,10 +60,12 @@ import app.arbre.data.rememberDatasetStats
 import app.arbre.data.rememberOnboardingStore
 import app.arbre.data.rememberSpeciesIndex
 import app.arbre.data.rememberSplashTipsRepository
+import app.arbre.ui.common.formatTreeCount
 import app.arbre.ui.common.rememberFrameMillis
 import app.arbre.ui.common.rememberFramePingPong
 import app.arbre.ui.common.rememberFrameProgress
 import app.arbre.ui.theme.ArbresMotion
+import app.arbre.ui.theme.Creme
 import app.arbre.ui.theme.arbresColors
 import app.arbre.ui.theme.arbresMotion
 import java.text.NumberFormat
@@ -72,9 +75,6 @@ import kotlin.math.sin
 
 /** Période de rotation du mini-platane « filtrage en cours » du [QuickFilterBanner]. */
 private const val SPIN_PERIOD_MS = 1400L
-
-/** Crème des textes secondaires et mini-platanes sur le fond vert des splashes. */
-private val SplashCream = Color(0xFFF5F1E6)
 
 /** Bandeau retour + label espèce, affiché en mode `MAP_FILTERED` à la place
  *  des FABs Profil/Arboretum/Remarquables.
@@ -132,7 +132,7 @@ internal fun FilterBanner(
                 }
                 if (count != null) {
                     Text(
-                        "$count arbre${if (count > 1) "s" else ""} dans Paris",
+                        "${formatTreeCount(count)} dans Paris",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -245,7 +245,7 @@ private fun SpinningMiniArbre(
 
 /**
  * Squelette commun aux deux splash plein écran (cold start global + mode filtré) :
- * fond vert `colorScheme.primary` (à garder en sync avec `@color/ic_launcher_background`,
+ * fond vert `feuilleSombre`, le même en sombre (à garder en sync avec `@color/ic_launcher_background`,
  * sans quoi la transition depuis le splash natif flashe), hero platane qui se balance,
  * fondu d'entrée, couronne décorative de mini-platanes flottants par-dessus.
  *
@@ -259,7 +259,7 @@ private fun SpinningMiniArbre(
  */
 @Composable
 internal fun SplashScaffold(content: @Composable ColumnScope.(introDone: Boolean) -> Unit) {
-    val splashGreen = MaterialTheme.colorScheme.primary
+    val splashGreen = MaterialTheme.arbresColors.feuilleSombre
     val motion = MaterialTheme.arbresMotion
 
     val swayP by rememberFramePingPong(periodMs = motion.sway * 2, easing = motion.swayEasing)
@@ -300,7 +300,7 @@ internal fun SplashScaffold(content: @Composable ColumnScope.(introDone: Boolean
         }
         // Posée après la Column pour que les platanes passent au-dessus
         // du hero (z-order).
-        MiniArbreCrown(motion = motion, cream = SplashCream)
+        MiniArbreCrown(motion = motion, cream = Creme)
     }
 }
 
@@ -356,7 +356,7 @@ private fun ColumnScope.CelebrationReveal(entry: SpeciesEntry) {
     }
     Text(
         text = "NOUVELLE ESPÈCE",
-        color = SplashCream.copy(alpha = 0.9f),
+        color = Creme.copy(alpha = 0.9f),
         style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 2.sp),
         modifier = Modifier.graphicsLayer {
             val p = window(350L, 850L)
@@ -386,7 +386,7 @@ private fun ColumnScope.CelebrationReveal(entry: SpeciesEntry) {
         Spacer(Modifier.height(6.dp))
         Text(
             text = entry.displayName,
-            color = SplashCream.copy(alpha = 0.85f),
+            color = Creme.copy(alpha = 0.85f),
             style = MaterialTheme.typography.titleMedium.copy(fontStyle = FontStyle.Italic),
             textAlign = TextAlign.Center,
             modifier = Modifier
@@ -443,6 +443,8 @@ internal fun ColdStartSplash() {
             text = "Réveil des $totalFormatted arbres parisiens",
             color = Color.White.copy(alpha = 0.85f),
             style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 28.dp),
         )
         // Hauteur fixe pour éviter les sauts de layout entre une phrase
         // courte et une longue.
@@ -450,7 +452,7 @@ internal fun ColdStartSplash() {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(84.dp)
+                .height(84.dp * LocalDensity.current.fontScale)
                 .padding(horizontal = 28.dp),
             contentAlignment = Alignment.Center,
         ) {

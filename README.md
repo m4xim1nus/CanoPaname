@@ -19,7 +19,7 @@ App Android pour partir à la chasse aux arbres remarquables de Paris, collectio
 
 ## Ce que c'est
 
-Près de 220 000 arbres parisiens géolocalisés sur une carte plein écran, près de 800 espèces identifiées, 200 genres, environ 180 arbres remarquables à dénicher. Capture par proximité (< 30 m) avec une photo prise depuis l'app. La carte se colore au fil de tes découvertes. Mode chasse ★ pour pister le remarquable le plus proche, avec un guidage vocal écran éteint (prochaine version), Catalogue à 2 niveaux *Catalogue* / *Historique*, fiches genre, badges (dont familles « Familier » par genre et par arrondissement), suivi de progression sur le Profil, export ZIP. Pensé family & friends, pas de classement, pas de social.
+Près de 220 000 arbres parisiens géolocalisés sur une carte plein écran, près de 800 espèces identifiées, 200 genres, environ 180 arbres remarquables à dénicher. Capture par proximité (< 30 m) avec une photo prise depuis l'app. La carte se colore au fil de tes découvertes. Mode chasse ★ pour pister le remarquable le plus proche, avec un guidage vocal écran éteint (prochaine version), Catalogue à 2 niveaux *Catalogue* / *Mes captures*, fiches genre, badges (dont familles « Familier » par genre et par arrondissement), suivi de progression sur le Profil, export ZIP. Pensé family & friends, pas de classement, pas de social.
 
 ## Pourquoi
 

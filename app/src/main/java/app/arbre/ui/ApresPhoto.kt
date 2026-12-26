@@ -3,6 +3,8 @@ package app.arbre.ui
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -12,9 +14,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.arbre.ArbresApp
+import app.arbre.data.BadgeDef
 import app.arbre.data.QuestionVariante
 import app.arbre.data.Variante
 import app.arbre.data.rememberCaptureRepository
@@ -37,7 +41,7 @@ private val Variante.question: String
     }
 
 /**
- * Ce qui suit une photo, côté variantes : annonce d'un bébé ou d'un géant, puis
+ * Ce qui suit une photo : annonce d'un bébé ou d'un géant, des badges gagnés, puis
  * la question sur la saison, quand une case manquante est plausible.
  *
  * Vit à côté du NavHost et pas dans `MapScreen` : la première photo d'une espèce
@@ -48,7 +52,7 @@ private val Variante.question: String
  * fiche de l'arbre, qui vit dans sa propre fenêtre.
  */
 @Composable
-internal fun VariantesApresPhoto(voileLeve: Boolean) {
+internal fun ApresPhoto(voileLeve: Boolean) {
     val ctx = LocalContext.current
     val app = ctx.applicationContext as ArbresApp
     val captureRepo = rememberCaptureRepository()
@@ -56,6 +60,7 @@ internal fun VariantesApresPhoto(voileLeve: Boolean) {
     val speciesIndex = rememberSpeciesIndex()
     val onboardingStore = rememberOnboardingStore()
     var taille by remember { mutableStateOf<Pair<Int, Variante>?>(null) }
+    var badges by remember { mutableStateOf<List<BadgeDef>>(emptyList()) }
     var question by remember { mutableStateOf<QuestionVariante?>(null) }
 
     suspend fun annoncer(sk: Int, gagnees: Set<Variante>) {
@@ -76,10 +81,23 @@ internal fun VariantesApresPhoto(voileLeve: Boolean) {
             question = apres.question
         }
     }
+    LaunchedEffect(Unit) {
+        captureRepo.captureConfirmed.collect { event ->
+            // Calculé avant de relire `badges`, que l'annonce a pu vider entre-temps.
+            val gagnes = app.badgesGagnesPar(event)
+            badges = badges + gagnes
+        }
+    }
     LaunchedEffect(taille, voileLeve) {
         val (sk, gagnee) = taille?.takeIf { voileLeve } ?: return@LaunchedEffect
         annoncer(sk, setOf(gagnee))
         taille = null
+    }
+
+    LaunchedEffect(badges, voileLeve) {
+        if (!voileLeve || badges.isEmpty()) return@LaunchedEffect
+        annoncerBadges(ctx, badges)
+        badges = emptyList()
     }
 
     val posee = question?.takeIf { voileLeve } ?: return
@@ -89,8 +107,10 @@ internal fun VariantesApresPhoto(voileLeve: Boolean) {
         onReponse = { saisons ->
             question = null
             if (saisons.isNotEmpty()) app.enregistrer {
-                captureRepo.ajouterSaisons(posee.captureId, saisons)
-                withContext(Dispatchers.Main) { annoncer(posee.speciesIndex, saisons) }
+                app.enAnnoncantLesBadges {
+                    captureRepo.ajouterSaisons(posee.captureId, saisons)
+                    withContext(Dispatchers.Main) { annoncer(posee.speciesIndex, saisons) }
+                }
             }
         },
     )
@@ -109,7 +129,10 @@ private fun QuestionDialog(
         onDismissRequest = { onReponse(emptySet()) },
         title = { Text(seule?.question ?: "Comment était-il ?") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+            ) {
                 Text(
                     if (seule != null) {
                         "Cette variante manque à ta fiche « $nomEspece »."

@@ -19,7 +19,7 @@
 
     <!-- Arboretum / Remarquables : segmented control -->
     <string name="segment_catalogue">Catalogue</string>
-    <string name="segment_historique">Historique</string>
+    <string name="segment_mes_captures">Mes captures</string>
     <string name="segment_par_frequence">Par fréquence</string>
     <string name="segment_par_genre">Par genre</string>
 </resources>

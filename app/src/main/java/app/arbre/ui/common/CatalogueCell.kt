@@ -19,6 +19,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -36,7 +38,7 @@ import app.arbre.ui.theme.arbresColors
  * en sous-titre (si `nv` a enrichi).
  *
  * Réutilisé par :
- * - `ArboretumScreen.CatalogueView` : grille 3 colonnes, partition
+ * - `ArboretumScreen.CatalogueView` : grille de [colonnesGrille], partition
  *   identifiées / `unknownSpecies`.
  * - `GenreDetailScreen` mini-catalogue genre : section « espèces du genre »
  *   — donne la vue « j'ai 3/55 chênes » sans quitter l'écran.
@@ -59,11 +61,13 @@ fun CatalogueCell(
     modifier: Modifier = Modifier,
 ) {
     val obtenues = variantes?.obtenues(entry.index).orEmpty()
+    val aDecouvrir = listOfNotNull("Espèce à découvrir", entry.pokedexNumber?.let { "numéro $it" }).joinToString(", ")
     val complete = variantes?.complete(entry.index) == true
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .let { if (onClick != null) it.clickable(onClick = onClick) else it },
+            .let { if (onClick != null) it.clickable(onClick = onClick) else it }
+            .then(if (discovered) Modifier else Modifier.clearAndSetSemantics { contentDescription = aDecouvrir }),
         colors = CardDefaults.cardColors(
             containerColor = if (discovered) {
                 MaterialTheme.colorScheme.surfaceVariant

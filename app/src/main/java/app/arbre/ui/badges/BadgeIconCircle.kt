@@ -13,10 +13,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -30,6 +33,14 @@ import app.arbre.ui.theme.ArbresFraunces
  */
 @Composable
 fun BadgeIconCircle(state: BadgeState, size: Dp = 48.dp) {
+    // Un logo, pas un texte : il ne grossit pas avec la police, le cercle non plus.
+    CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 1f)) {
+        Logo(state, size)
+    }
+}
+
+@Composable
+private fun Logo(state: BadgeState, size: Dp) {
     val unlocked = state.unlocked
     Box(
         modifier = Modifier

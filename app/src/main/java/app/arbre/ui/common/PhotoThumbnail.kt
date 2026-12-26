@@ -51,6 +51,6 @@ fun PhotoThumbnail(
             modifier = modifier,
         )
     } else {
-        Box(modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant))
+        Box(modifier = modifier.background(MaterialTheme.colorScheme.outlineVariant))
     }
 }

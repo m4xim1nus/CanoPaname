@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -47,16 +49,23 @@ val Variante.icone: Int
 /** « en fleur, bébé » : pour le milieu d'une phrase. */
 fun Iterable<Variante>.enToutesLettres(): String = joinToString(", ") { it.label.replaceFirstChar(Char::lowercase) }
 
+/** L'état des variantes une fois calculé ; [etat] `null` = pas encore présentées au joueur. */
+class VariantesLues(val etat: EtatVariantes?)
+
 /**
  * `null` tant qu'il n'est pas calculé, et tant que les variantes n'ont pas été
  * présentées au joueur (cf. `VariantesPresentation`) : dans les deux cas, ne rien afficher.
  */
 @Composable
-fun rememberEtatVariantes(): EtatVariantes? {
+fun rememberEtatVariantes(): EtatVariantes? = rememberVariantesLues()?.etat
+
+/** Pour un écran qui attend ses données avant de composer sa liste : `null` = pas encore calculé. */
+@Composable
+fun rememberVariantesLues(): VariantesLues? {
     val repo = rememberVariantesRepository()
     val store = rememberOnboardingStore()
     val etat by remember(repo, store) {
-        combine(repo.etat(), store.variantesPresentees) { etat, presentees -> etat.takeIf { presentees } }
+        combine(repo.etat(), store.variantesPresentees) { etat, presentees -> VariantesLues(etat.takeIf { presentees }) }
     }.collectAsState(initial = null)
     return etat
 }
@@ -123,7 +132,10 @@ fun EtiquettesDialog(
         onDismissRequest = onDismiss,
         title = { Text("Qu'est-ce qu'on y voit ?") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+            ) {
                 // Une étiquette déjà posée reste décochable, même si l'espèce n'est plus censée la porter.
                 ChoixSaisons(saisons + cochees, cochees) { cochees = it }
                 val taille = actuelles.firstOrNull { !it.saison }

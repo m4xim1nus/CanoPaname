@@ -39,7 +39,7 @@ internal fun decodeAssetBitmap(context: Context, assetPath: String, sampleSize: 
 /**
  * Affiche une image embarquée en asset (photos de référence des espèces),
  * décodée en IO avec `inSampleSize`. Calqué sur `PhotoThumbnail` : placeholder
- * `surfaceVariant` tant que le bitmap n'est pas prêt — jamais de spinner
+ * `outlineVariant` tant que le bitmap n'est pas prêt — jamais de spinner
  * (animations gelées sur le device de Max, échelle d'animation 0).
  */
 @Composable
@@ -66,6 +66,6 @@ fun AssetImage(
             modifier = modifier,
         )
     } else {
-        Box(modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant))
+        Box(modifier = modifier.background(MaterialTheme.colorScheme.outlineVariant))
     }
 }

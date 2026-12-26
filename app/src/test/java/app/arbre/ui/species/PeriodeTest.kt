@@ -16,4 +16,10 @@ class PeriodeTest {
         assertEquals("toute l'année", periode(0xFFF))
         assertEquals("", periode(0))
     }
+
+    @Test
+    fun `periodes lues a voix haute`() {
+        assertEquals("avril à mai", periodeParlee(bits(4, 5)))
+        assertEquals("mars, septembre à octobre", periodeParlee(bits(3, 9, 10)))
+    }
 }

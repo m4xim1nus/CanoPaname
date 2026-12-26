@@ -36,14 +36,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import app.arbre.R
 import app.arbre.data.Arbre
 import app.arbre.data.ArbreRepository
 import app.arbre.data.Capture
 import app.arbre.data.EtatVariantes
+import app.arbre.data.GenreInfoRepository
 import app.arbre.data.HeroPhotos
+import app.arbre.data.SpeciesEntry
 import app.arbre.data.SpeciesIndex
+import app.arbre.data.SpeciesInfo
 import app.arbre.data.Variante
 import app.arbre.data.catalogueRank
 import app.arbre.data.label
@@ -63,7 +68,7 @@ import app.arbre.ui.common.PhotoLightbox
 import app.arbre.ui.common.ReferencePhotoLightbox
 import app.arbre.ui.common.ShowOnMapButton
 import app.arbre.ui.common.WikipediaBlock
-import app.arbre.ui.common.rememberEtatVariantes
+import app.arbre.ui.common.rememberVariantesLues
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
@@ -107,25 +112,8 @@ fun SpeciesDetailScreen(
         arbreSample = arbreRepo.unArbreParEspece(entry.genre, entry.espece)
     }
 
-    val captures by remember(speciesIndex) {
-        captureRepo.toutesLesCaptures()
-            .map { all -> all.filter { it.speciesIndex == speciesIndex } }
-    }.collectAsState(initial = emptyList())
-
-    // ~200 remarquables au total — chargés en mémoire et filtrés Kotlin.
-    var remarquablesEspece by remember(speciesIndex) {
-        mutableStateOf<List<Arbre>>(emptyList())
-    }
-    LaunchedEffect(speciesIndex) {
-        remarquablesEspece = loadRemarquablesPourEspece(arbreRepo, speciesIndexRepo, speciesIndex)
-    }
-
-    // Toutes saisons confondues : décide ligne par ligne entre adresse
-    // dévoilée + cliquable et silhouette « ??? + arrondissement ».
-    val capturedRemarquables by captureRepo.capturedRemarquableIds()
-        .collectAsState(initial = emptySet())
-
-    val variantes = rememberEtatVariantes()
+    val lu = rememberContenuLu(speciesIndex)
+    val captures = lu?.captures.orEmpty()
 
     var lightboxIndex by remember(speciesIndex) { mutableStateOf<Int?>(null) }
     var pendingDeleteId by remember(speciesIndex) { mutableStateOf<Long?>(null) }
@@ -156,6 +144,7 @@ fun SpeciesDetailScreen(
     Scaffold(
         topBar = { SpeciesDetailTopBar(onBack = onBack) },
     ) { padding ->
+        if (lu == null) return@Scaffold
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -185,7 +174,7 @@ fun SpeciesDetailScreen(
                 }
             }
 
-            if (variantes != null) {
+            lu.variantes?.let { variantes ->
                 variantesItem(
                     speciesIndex = speciesIndex,
                     etat = variantes,
@@ -228,40 +217,14 @@ fun SpeciesDetailScreen(
             }
 
             item {
-                // Espèces sans page Wikipedia dédiée (~32 % des identifiées, surtout
-                // hybrides/cultivars/sous-espèces) : repli sur le résumé du GENRE,
-                // étiqueté explicitement pour ne pas faire passer le texte du genre
-                // pour celui de l'espèce. Le lien « Lire sur Wikipedia » et
-                // l'attribution du bloc pointent alors l'article du genre.
-                val genreFallback = remember(entry.genre, info?.summary) {
-                    if (info?.summary.isNullOrBlank()) {
-                        genreInfoRepo.get(entry.genre)?.takeIf { !it.summary.isNullOrBlank() }
-                    } else {
-                        null
-                    }
-                }
-                if (genreFallback != null) {
-                    WikipediaBlock(
-                        summary = genreFallback.summary,
-                        wikipediaTitle = genreFallback.wikipediaTitle,
-                        title = "À propos du genre ${genreFallback.nomFr ?: entry.genre}",
-                        collapsedLines = 5,
-                    )
-                } else {
-                    WikipediaBlock(
-                        summary = info?.summary,
-                        wikipediaTitle = info?.wikipediaTitle,
-                        emptyMessage = "Pas d'info encyclopédique disponible pour cette espèce.",
-                        collapsedLines = 5,
-                    )
-                }
+                EncyclopedieBlock(entry, info, genreInfoRepo)
             }
 
-            if (remarquablesEspece.isNotEmpty()) {
+            if (lu.remarquables.isNotEmpty()) {
                 item {
                     RemarquablesDeCetteEspece(
-                        remarquables = remarquablesEspece,
-                        capturedIds = capturedRemarquables,
+                        remarquables = lu.remarquables,
+                        capturedIds = lu.remarquablesCaptures,
                         onClick = onRemarquableClick,
                     )
                 }
@@ -336,6 +299,73 @@ private fun LazyListScope.variantesItem(
             photoDe = { v -> photoDe(v)?.let { captures[it].resolvedFile(ctx) } },
             onPhotoClick = { v -> photoDe(v)?.let(onOpenPhoto) },
             onChercher = onChercher.takeUnless { etat.aPrendre(moisCourant(), setOf(speciesIndex)).rien },
+        )
+    }
+}
+
+/**
+ * Espèces sans page Wikipedia dédiée (~32 % des identifiées, surtout
+ * hybrides/cultivars/sous-espèces) : repli sur le résumé du GENRE,
+ * étiqueté explicitement pour ne pas faire passer le texte du genre
+ * pour celui de l'espèce. Le lien « Lire sur Wikipedia » et
+ * l'attribution du bloc pointent alors l'article du genre.
+ */
+@Composable
+private fun EncyclopedieBlock(entry: SpeciesEntry, info: SpeciesInfo?, genreInfoRepo: GenreInfoRepository) {
+    val genreFallback = remember(entry.genre, info?.summary) {
+        if (info?.summary.isNullOrBlank()) {
+            genreInfoRepo.get(entry.genre)?.takeIf { !it.summary.isNullOrBlank() }
+        } else {
+            null
+        }
+    }
+    if (genreFallback != null) {
+        WikipediaBlock(
+            summary = genreFallback.summary,
+            wikipediaTitle = genreFallback.wikipediaTitle,
+            title = "À propos du genre ${genreFallback.nomFr ?: entry.genre}",
+            collapsedLines = 5,
+        )
+    } else {
+        WikipediaBlock(
+            summary = info?.summary,
+            wikipediaTitle = info?.wikipediaTitle,
+            emptyMessage = "Pas d'info encyclopédique disponible pour cette espèce.",
+            collapsedLines = 5,
+        )
+    }
+}
+
+private class ContenuLu(
+    val captures: List<Capture>,
+    /** Ceux de l'espèce, découverts ou non. */
+    val remarquables: List<Arbre>,
+    /** Décide ligne par ligne entre adresse dévoilée et « ??? + arrondissement ». */
+    val remarquablesCaptures: Set<Long>,
+    val variantes: EtatVariantes?,
+)
+
+/**
+ * Tout ce que la fiche lit en base, d'un seul tenant : `null` tant qu'il en manque.
+ * Des blocs insérés après coup décaleraient la page et perdraient la position au retour.
+ */
+@Composable
+private fun rememberContenuLu(speciesIndex: Int): ContenuLu? {
+    val arbreRepo = rememberArbreRepository()
+    val captureRepo = rememberCaptureRepository()
+    val speciesIndexRepo = rememberSpeciesIndex()
+    val toutes by remember(captureRepo) { captureRepo.toutesLesCaptures() }.collectAsState(initial = null)
+    var remarquables by remember(speciesIndex) { mutableStateOf<List<Arbre>?>(null) }
+    LaunchedEffect(speciesIndex) {
+        remarquables = loadRemarquablesPourEspece(arbreRepo, speciesIndexRepo, speciesIndex)
+    }
+    val variantes = rememberVariantesLues()
+    return remember(speciesIndex, toutes, remarquables, variantes) {
+        ContenuLu(
+            captures = toutes?.filter { it.speciesIndex == speciesIndex } ?: return@remember null,
+            remarquables = remarquables ?: return@remember null,
+            remarquablesCaptures = toutes.orEmpty().filter { it.remarquable }.mapTo(HashSet()) { it.arbreId },
+            variantes = (variantes ?: return@remember null).etat,
         )
     }
 }
@@ -421,8 +451,10 @@ private fun DiscoveredRemarquableRow(arbre: Arbre, onClick: (Long) -> Unit) {
 
 @Composable
 private fun LockedRemarquableRow(arbre: Arbre) {
+    val lieu = parseArrKey(arbre.adresse).label()
     Row(
         modifier = Modifier
+            .clearAndSetSemantics { contentDescription = "À découvrir, $lieu" }
             .fillMaxWidth()
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -435,7 +467,7 @@ private fun LockedRemarquableRow(arbre: Arbre) {
             modifier = Modifier.size(20.dp),
         )
         Text(
-            "??? · ${parseArrKey(arbre.adresse).label()}",
+            "??? · $lieu",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),

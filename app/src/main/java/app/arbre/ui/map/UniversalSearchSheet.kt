@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -163,12 +164,13 @@ private fun <T : Any> LazyListScope.searchSection(
     items(items = items, key = key) { row(it) }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SectionHeader(label: String, count: Int) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface),
+            .background(BottomSheetDefaults.ContainerColor),
     ) {
         Text(
             text = "$label ($count)",

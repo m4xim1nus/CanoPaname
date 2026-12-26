@@ -53,6 +53,7 @@ import app.arbre.ui.common.PhotoGallery
 import app.arbre.ui.common.PhotoLightbox
 import app.arbre.ui.common.ShowOnMapButton
 import app.arbre.ui.common.WikipediaBlock
+import app.arbre.ui.common.colonnesGrille
 import app.arbre.ui.common.formatCount
 import app.arbre.ui.common.formatRatio
 import app.arbre.ui.common.formatShare
@@ -157,22 +158,24 @@ fun GenreDetailScreen(
     }
 
     // Captures `(G, sp.)` du genre — alimentent la galerie photos sp.
-    val capturesSp by remember(spEntry) {
+    val capturesSpLues by remember(spEntry) {
         if (spEntry == null) flowOf(emptyList())
         else captureRepo.toutesLesCaptures()
             .map { all -> all.filter { it.speciesIndex == spEntry.index } }
-    }.collectAsState(initial = emptyList())
+    }.collectAsState(initial = null)
+    val capturesSp = capturesSpLues.orEmpty()
 
     // Captures de TOUTES les espèces identifiées du genre — alimentent la
     // mini-galerie photo des cards via `genrePhotosBySk`.
-    val capturesIdentifiedOfGenre by remember(identifiedEntries) {
+    val capturesIdentifiedLues by remember(identifiedEntries) {
         if (identifiedEntries.isEmpty()) flowOf(emptyList<Capture>())
         else {
             val sks = identifiedEntries.map { it.index }.toSet()
             captureRepo.toutesLesCaptures()
                 .map { all -> all.filter { !it.remarquable && it.speciesIndex in sks } }
         }
-    }.collectAsState(initial = emptyList())
+    }.collectAsState(initial = null)
+    val capturesIdentifiedOfGenre = capturesIdentifiedLues.orEmpty()
 
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -193,6 +196,7 @@ fun GenreDetailScreen(
 
     val titleText = info?.nomFr ?: genre
     val variantes = rememberEtatVariantes()
+    val colonnes = colonnesGrille()
 
     Scaffold(
         topBar = {
@@ -203,6 +207,8 @@ fun GenreDetailScreen(
             )
         },
     ) { padding ->
+        // Composée avant ses données, la liste perdrait sa position au retour.
+        if (capturesSpLues == null || capturesIdentifiedLues == null) return@Scaffold
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -236,9 +242,10 @@ fun GenreDetailScreen(
                         capturedSpecies = capturedSpecies,
                     )
                 }
-                items(identifiedEntries.chunked(3)) { row ->
+                items(identifiedEntries.chunked(colonnes)) { row ->
                     GenreCatalogueRow(
                         row = row,
+                        colonnes = colonnes,
                         speciesIndexRepo = speciesIndexRepo,
                         capturedSpecies = capturedSpecies,
                         variantes = variantes,
@@ -403,6 +410,7 @@ private fun GenreCatalogueHeader(
 @Composable
 private fun GenreCatalogueRow(
     row: List<SpeciesEntry>,
+    colonnes: Int,
     speciesIndexRepo: SpeciesIndex,
     capturedSpecies: Set<Int>,
     variantes: EtatVariantes?,
@@ -437,7 +445,7 @@ private fun GenreCatalogueRow(
                 modifier = Modifier.weight(1f),
             )
         }
-        repeat(3 - row.size) {
+        repeat(colonnes - row.size) {
             Spacer(modifier = Modifier.weight(1f))
         }
     }

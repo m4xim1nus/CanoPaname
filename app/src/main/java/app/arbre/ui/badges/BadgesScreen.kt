@@ -24,6 +24,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -33,17 +35,19 @@ import app.arbre.data.rememberBadges
 import app.arbre.ui.common.EmptyState
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
+import app.arbre.ui.common.colonnesGrille
 import java.text.DateFormat
 import java.util.Date
 
 /**
  * Vue d'ensemble des badges (débloqués au-dessus, verrouillés en dessous),
- * grille 3 colonnes. Tous les badges sont binaires.
+ * grille 3 colonnes (2 en grande police). Tous les badges sont binaires.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BadgesScreen(onBack: () -> Unit) {
-    val badges = rememberBadges()
+    val badgesLus = rememberBadges()
+    val badges = badgesLus.orEmpty()
     val unlocked = badges.filter { it.unlocked }.sortedByDescending { it.unlockedAt ?: Long.MIN_VALUE }
     val locked = badges.filter { !it.unlocked }
 
@@ -59,8 +63,9 @@ fun BadgesScreen(onBack: () -> Unit) {
             )
         },
     ) { padding ->
+        if (badgesLus == null) return@Scaffold
         LazyVerticalGrid(
-            columns = GridCells.Fixed(3),
+            columns = GridCells.Fixed(colonnesGrille()),
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
@@ -68,13 +73,11 @@ fun BadgesScreen(onBack: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (badges.isNotEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    Text(
-                        "${unlocked.size} / ${badges.size} débloqués",
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                }
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Text(
+                    "${unlocked.size} / ${badges.size} débloqués",
+                    style = MaterialTheme.typography.titleMedium,
+                )
             }
             if (unlocked.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
@@ -125,7 +128,11 @@ private fun SectionTitle(text: String) {
 private fun BadgeCard(state: BadgeState) {
     val unlocked = state.unlocked
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {
+                stateDescription = if (unlocked) "Débloqué" else "À débloquer"
+            },
         colors = CardDefaults.cardColors(
             containerColor = if (unlocked) {
                 MaterialTheme.colorScheme.tertiaryContainer
