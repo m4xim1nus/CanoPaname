@@ -4,9 +4,9 @@ CanoPaname est une application 100 % locale. Tout ce que tu fais — captures, p
 
 ## Ce qui est stocké, et où
 
-- **Captures** (arbre, espèce, date et position GPS du téléphone au moment de la photo) : base SQLite privée à l'app.
+- **Captures** (arbre, espèce, état de l'arbre, date et position GPS du téléphone au moment de la photo) : base SQLite privée à l'app.
 - **Photos** : `Android/data/app.arbre/files/captures/`, supprimées à la désinstallation. La position GPS et la signature de l'appareil sont retirées des métadonnées de l'image.
-- **Préférences** : DataStore privé (onboarding vu, intro splash vue, radar masqué, alerte « espèce nouvelle »).
+- **Préférences** : DataStore privé (onboarding vu, intro splash vue, message sur les variantes lu, radar masqué, alerte « espèce nouvelle »).
 
 La sauvegarde automatique d'Android est désactivée pour l'app : rien ne part vers un cloud à ton insu.
 

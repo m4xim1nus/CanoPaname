@@ -1,6 +1,8 @@
 package app.arbre.ui.common
 
 import android.graphics.BitmapFactory
+import android.os.Build
+import android.view.WindowManager
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -18,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
@@ -27,14 +30,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,10 +61,15 @@ import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
+import app.arbre.ArbresApp
+import app.arbre.data.Capture
 import app.arbre.data.ReferencePhoto
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -72,6 +84,9 @@ import kotlin.math.max
  * pour reset, tap simple pour fermer. Swipe horizontal et chevrons pour
  * naviguer entre photos d'une même galerie ; pager gelé dès qu'on zoome.
  *
+ * [captures] : les captures de [photoFiles], dans le même ordre ; porte leurs
+ * variantes, affichées et corrigeables ici.
+ *
  * `selectedIndex == null` → Dialog non monté, économise les recompositions.
  *
  * Le squelette (Dialog + pager + chevrons + gestes) est mutualisé avec
@@ -81,6 +96,7 @@ import kotlin.math.max
 @Composable
 fun PhotoLightbox(
     photoFiles: List<File>,
+    captures: List<Capture>,
     selectedIndex: Int?,
     onDismiss: () -> Unit,
     onDeleteAt: ((Int) -> Unit)? = null,
@@ -96,6 +112,7 @@ fun PhotoLightbox(
         onDismiss = onDismiss,
         overlay = { pagerState ->
             CaptureLightboxOverlay(pagerState, onDismiss, onDeleteAt, onJumpToMapAt)
+            captures.getOrNull(pagerState.currentPage)?.let { VariantesDeLaPhoto(it) }
         },
     ) { page, onScaleChange ->
         ZoomablePage(
@@ -171,11 +188,14 @@ private fun LightboxScaffold(
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
-            usePlatformDefaultWidth = false,
+            // `false` ferait redimensionner la fenêtre par Compose à chaque layout, cf. PleinEcran.
+            usePlatformDefaultWidth = true,
             dismissOnClickOutside = true,
             dismissOnBackPress = true,
+            decorFitsSystemWindows = false,
         ),
     ) {
+        PleinEcran()
         val pagerState = rememberPagerState(initialPage = initialPage) { pageCount }
         val scope = rememberCoroutineScope()
         var currentScale by remember { mutableStateOf(1f) }
@@ -201,6 +221,31 @@ private fun LightboxScaffold(
 
             overlay(pagerState)
         }
+    }
+}
+
+/**
+ * Étend la fenêtre du Dialog à tout l'écran. Par défaut elle s'arrête avant les
+ * barres système alors que son contenu fait la taille de l'écran : le bas (crédit,
+ * variantes) passait sous la barre de navigation, caché et intouchable.
+ */
+@Composable
+private fun PleinEcran() {
+    val window = (LocalView.current.parent as? DialogWindowProvider)?.window ?: return
+    DisposableEffect(window) {
+        window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window.attributes = window.attributes.apply {
+                fitInsetsTypes = 0
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            }
+        }
+        // Fond noir : icônes système claires.
+        WindowCompat.getInsetsController(window, window.decorView).run {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
+        onDispose {}
     }
 }
 
@@ -295,6 +340,57 @@ private fun BoxScope.CaptureLightboxOverlay(
                 contentDescription = "Supprimer cette photo",
             )
         }
+    }
+}
+
+/**
+ * Bas de la lightbox : ce que montre la photo, et de quoi le corriger. Absent tant
+ * que les variantes sont cachées, ou que l'espèce n'est pas capturée (remarquable).
+ */
+@Composable
+private fun BoxScope.VariantesDeLaPhoto(capture: Capture) {
+    val app = LocalContext.current.applicationContext as ArbresApp
+    val saisons = rememberEtatVariantes()?.saisonsDeclarables(capture.speciesIndex).orEmpty()
+    var edition by remember(capture.id) { mutableStateOf(false) }
+    if (saisons.isEmpty()) return
+    val navBarPadding = WindowInsets.navigationBars.asPaddingValues()
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .fillMaxWidth()
+            .background(Color.Black.copy(alpha = 0.5f))
+            .padding(bottom = navBarPadding.calculateBottomPadding())
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+    ) {
+        Text(
+            capture.variantes.enToutesLettres().replaceFirstChar(Char::uppercase),
+            style = MaterialTheme.typography.bodyMedium,
+            color = Color.White,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(
+            onClick = { edition = true },
+            colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
+        ) {
+            Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text(
+                if (capture.variantes.any { it.saison }) "Corriger" else "Qu'est-ce qu'on y voit ?",
+                modifier = Modifier.padding(start = 8.dp),
+            )
+        }
+    }
+    if (edition) {
+        EtiquettesDialog(
+            saisons = saisons,
+            actuelles = capture.variantes,
+            onConfirm = { choisies ->
+                edition = false
+                app.enregistrer { app.captureRepository.corrigerSaisons(capture.id, choisies) }
+            },
+            onDismiss = { edition = false },
+        )
     }
 }
 

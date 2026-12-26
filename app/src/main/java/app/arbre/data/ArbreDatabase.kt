@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [ArbreEntity::class, CaptureEntity::class],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class ArbreDatabase : RoomDatabase() {
@@ -79,7 +79,15 @@ abstract class ArbreDatabase : RoomDatabase() {
             }
         }
 
-        internal val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+        // Variantes (cf. `Variante`) : 0 pour les photos d'avant. Leur taille est
+        // inscrite ensuite par `CaptureRepository.reconnaitreTailles`.
+        internal val MIGRATION_3_4: Migration = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `capture` ADD COLUMN `variants` INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        internal val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
 
         fun get(context: Context): ArbreDatabase = INSTANCE ?: synchronized(this) {
             INSTANCE ?: build(context.applicationContext, "arbres-paris.db")

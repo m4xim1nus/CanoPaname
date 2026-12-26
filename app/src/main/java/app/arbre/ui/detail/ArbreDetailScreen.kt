@@ -31,8 +31,11 @@ import androidx.compose.ui.unit.dp
 import app.arbre.R
 import app.arbre.data.Arbre
 import app.arbre.data.RemarquableInfo
+import app.arbre.data.Variante
 import app.arbre.data.isEmpty
 import app.arbre.ui.common.PhotoGallery
+import app.arbre.ui.common.enToutesLettres
+import app.arbre.ui.common.icone
 import app.arbre.ui.map.CaptureAvailability
 import app.arbre.ui.theme.arbresColors
 import java.io.File
@@ -52,6 +55,8 @@ data class ArbreDetailState(
     val medianCircCm: Int? = null,
     val remarquableInfo: RemarquableInfo? = null,
     val captureAvailability: CaptureAvailability? = null,
+    /** Ce qu'une photo de cet arbre ajouterait aujourd'hui à la fiche espèce. */
+    val variantesAPrendre: Set<Variante> = emptySet(),
 )
 
 /**
@@ -149,6 +154,7 @@ private fun DiscoveredContent(
         Text("Circonférence : $c cm" + medianComparison(c, state.medianCircCm))
     }
     arbre.adresse?.let { Text("Adresse : $it") }
+    if (state.variantesAPrendre.isNotEmpty()) VariantesAPrendreLigne(state.variantesAPrendre)
     if (state.photoFiles.isNotEmpty()) {
         Spacer(Modifier.height(4.dp))
         PhotoGallery(
@@ -166,6 +172,25 @@ private fun DiscoveredContent(
             defaultLabel = "Recapturer",
             onCapturer = capturer,
             availability = state.captureAvailability,
+        )
+    }
+}
+
+@Composable
+private fun VariantesAPrendreLigne(variantes: Set<Variante>) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(
+            painterResource(variantes.first().icone),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(20.dp),
+        )
+        Text(
+            "Variante${if (variantes.size > 1) "s" else ""} à prendre : ${variantes.enToutesLettres()}",
+            style = MaterialTheme.typography.titleSmall,
         )
     }
 }

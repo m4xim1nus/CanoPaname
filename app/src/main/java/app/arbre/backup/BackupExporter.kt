@@ -95,4 +95,5 @@ private fun CaptureExport.toJson(): JSONObject = JSONObject().apply {
     put("longitudeDevice", longitudeDevice)
     put("photoFilename", photoFilename)
     put("season", season)
+    put("variants", variants)
 }

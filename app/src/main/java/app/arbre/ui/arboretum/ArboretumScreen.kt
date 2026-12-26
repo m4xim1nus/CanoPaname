@@ -57,6 +57,7 @@ import app.arbre.data.rememberSpeciesInfoRepository
 import app.arbre.data.rememberSpeciesPhotoRepository
 import app.arbre.data.resolvedFile
 import app.arbre.R
+import app.arbre.ui.common.rememberEtatVariantes
 import app.arbre.ui.common.CatalogueCell
 import app.arbre.ui.common.EmptyState
 import app.arbre.ui.common.PhotoThumbnail
@@ -291,6 +292,7 @@ private fun FrequenceView(
         speciesGroups.associate { it.entry.index to it.captures.first().resolvedFile(ctx) }
     }
     val photoRepo = rememberSpeciesPhotoRepository()
+    val variantes = rememberEtatVariantes()
     val ordered = remember(speciesIndex) {
         speciesIndex.entries()
             .filter { it.isActive }
@@ -307,10 +309,10 @@ private fun FrequenceView(
             val discovered = entry.index in capturedSks
             val photoFile = if (discovered) firstPhotoBySk[entry.index] else null
             CatalogueCell(
-                displayLabel = "#%03d".format(entry.pokedexNumber!!),
                 entry = entry,
                 photos = cellPhotos(photoRepo, entry.index, discovered, photoFile),
                 discovered = discovered,
+                variantes = variantes,
                 onClick = if (discovered) {
                     { onSpeciesClick(entry.index) }
                 } else null,
@@ -363,6 +365,7 @@ private fun CatalogueView(
         speciesGroups.associate { it.entry.index to it.captures.first().resolvedFile(ctx) }
     }
     val photoRepo = rememberSpeciesPhotoRepository()
+    val variantes = rememberEtatVariantes()
     // Pré-calcul des chapitres. Memoisé sur (speciesIndex, capturedSks) :
     // recompute uniquement à la capture. Le filtre `isActive` masque
     // `unknownSpecies` et zombies count=0.
@@ -408,10 +411,10 @@ private fun CatalogueView(
                 val discovered = entry.index in capturedSks
                 val photoFile = if (discovered) firstPhotoBySk[entry.index] else null
                 CatalogueCell(
-                    displayLabel = "#%03d".format(entry.pokedexNumber!!),
                     entry = entry,
                     photos = cellPhotos(photoRepo, entry.index, discovered, photoFile),
                     discovered = discovered,
+                    variantes = variantes,
                     onClick = if (discovered) {
                         { onSpeciesClick(entry.index) }
                     } else null,

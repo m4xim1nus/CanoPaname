@@ -1,6 +1,7 @@
 package app.arbre.data
 
 import android.content.Context
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -23,6 +24,8 @@ data class CaptureEntity(
     val longitudeDevice: Double,
     val photoPath: String,
     val season: Int,
+    /** Masque de [Variante.bit] : ce que cette photo montre. Une taille inscrite ne change plus. */
+    @ColumnInfo(defaultValue = "0") val variants: Int = 0,
 ) {
     fun toCapture(): Capture = Capture(
         id = id,
@@ -34,6 +37,7 @@ data class CaptureEntity(
         longitudeDevice = longitudeDevice,
         photoPath = photoPath,
         season = Season.fromStored(season),
+        variants = variants,
     )
 }
 
@@ -47,7 +51,10 @@ data class Capture(
     val longitudeDevice: Double,
     val photoPath: String,
     val season: Season,
-)
+    val variants: Int = 0,
+) {
+    val variantes: Set<Variante> get() = variants.versVariantes()
+}
 
 // Depuis v3, `photoPath` est un basename (UUID.jpg). Les fichiers vivent
 // tous sous `<externalFilesDir>/captures/`.

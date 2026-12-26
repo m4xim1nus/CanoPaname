@@ -2,6 +2,8 @@ package app.arbre.data
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import app.arbre.ArbresApp
@@ -102,6 +104,16 @@ fun rememberBadgeRepository(): BadgeRepository {
     return remember(ctx) { ctx.app().badgeRepository }
 }
 
+/** Les badges à montrer au joueur. Vide le temps du premier calcul. */
+@Composable
+fun rememberBadges(): List<BadgeState> {
+    val repo = rememberBadgeRepository()
+    val store = rememberOnboardingStore()
+    val badges by remember(repo, store) { repo.badges(store.variantesPresentees) }
+        .collectAsState(initial = emptyList())
+    return badges
+}
+
 @Composable
 fun rememberBackupExporter(): BackupExporter {
     val ctx = LocalContext.current
@@ -118,6 +130,12 @@ fun rememberBackupImporter(): BackupImporter {
 fun rememberBackupSession(): BackupSession {
     val ctx = LocalContext.current
     return remember(ctx) { ctx.app().backupSession }
+}
+
+@Composable
+fun rememberVariantesRepository(): VariantesRepository {
+    val ctx = LocalContext.current
+    return remember(ctx) { ctx.app().variantesRepository }
 }
 
 fun Context.arbreRepository(): ArbreRepository = app().arbreRepository

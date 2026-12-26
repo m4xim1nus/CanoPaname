@@ -43,5 +43,7 @@ fun BadgeDef.visual(): BadgeVisual = when {
         val threshold = id.removePrefix(BadgeCatalog.POKEDEX_PREFIX)
         BadgeVisual.VectorWithBadge(icon(), threshold)
     }
+    id.startsWith(BadgeCatalog.VARIANTES_PREFIX) ->
+        BadgeVisual.VectorWithBadge(icon(), id.removePrefix(BadgeCatalog.VARIANTES_PREFIX))
     else -> BadgeVisual.Vector(icon())
 }

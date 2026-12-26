@@ -1,5 +1,8 @@
 package app.arbre.ui.map
 
+import app.arbre.data.FiltreArbres
+import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.text.Charsets.US_ASCII
 
 internal const val EMPTY_GEOJSON = "{\"type\":\"FeatureCollection\",\"features\":[]}"
@@ -17,7 +20,7 @@ private val DISCOVERED_REMARQUABLE = ",\"discovered_remarquable\":1".toByteArray
 /**
  * Réécrit l'asset [raw] pour une source d'arbres, en un seul passage :
  *
- * - **Filtre** — avec [onlySks], ne garde que ces espèces, et retire les
+ * - **Filtre** — avec [filtre], ne garde que ces arbres, et retire les
  *   remarquables pas encore capturés : isolés sur une carte filtrée, même gris,
  *   ils trahiraient leur position. `null` = corpus complet, où tous restent.
  * - **Découverte** — pose `discovered: 1` sur les arbres débloqués (espèce
@@ -42,9 +45,9 @@ internal fun buildArbresGeoJson(
     raw: ByteArray,
     unlockedSks: Set<Int>,
     capturedRemarquables: Set<Long>,
-    onlySks: Set<Int>? = null,
+    filtre: FiltreArbres? = null,
 ): String {
-    val out = AsciiBuffer(if (onlySks == null) raw.size else 64 * 1024)
+    val out = AsciiBuffer(if (filtre == null) raw.size else 64 * 1024)
     out.append(HEADER)
     var first = true
     val cursor = AsciiCursor(raw)
@@ -67,7 +70,7 @@ internal fun buildArbresGeoJson(
         if (!more) cursor.expect(COLLECTION_END)
 
         val remarquableCaptured = remarquable && id in capturedRemarquables
-        if (onlySks != null && (sk !in onlySks || (remarquable && !remarquableCaptured))) continue
+        if (filtre != null && ((remarquable && !remarquableCaptured) || !filtre.garde(id, sk))) continue
 
         if (!first) out.append(',')
         first = false
@@ -82,6 +85,31 @@ internal fun buildArbresGeoJson(
     out.append(']')
     out.append('}')
     return out.toString()
+}
+
+private const val COORDINATES = "\"coordinates\":["
+
+/** Position `(latitude, longitude)` de l'arbre de [geoJson] le plus proche du point donné ; `null` s'il est vide. */
+internal fun arbreLePlusProche(geoJson: String, latitude: Double, longitude: Double): Pair<Double, Double>? {
+    // Un degré de longitude est plus court qu'un degré de latitude.
+    val echelleLon = cos(Math.toRadians(latitude))
+    var meilleur: Pair<Double, Double>? = null
+    var meilleureDistance = Double.MAX_VALUE
+    var at = geoJson.indexOf(COORDINATES)
+    while (at >= 0) {
+        val debut = at + COORDINATES.length
+        val virgule = geoJson.indexOf(',', debut)
+        val fin = geoJson.indexOf(']', virgule)
+        val lon = geoJson.substring(debut, virgule).toDouble()
+        val lat = geoJson.substring(virgule + 1, fin).toDouble()
+        val distance = hypot(lat - latitude, (lon - longitude) * echelleLon)
+        if (distance < meilleureDistance) {
+            meilleureDistance = distance
+            meilleur = lat to lon
+        }
+        at = geoJson.indexOf(COORDINATES, fin)
+    }
+    return meilleur
 }
 
 private class AsciiCursor(private val bytes: ByteArray) {

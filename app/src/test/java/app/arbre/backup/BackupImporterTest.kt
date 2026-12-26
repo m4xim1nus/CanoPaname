@@ -2,6 +2,7 @@ package app.arbre.backup
 
 import app.arbre.data.CaptureDao
 import app.arbre.data.CaptureEntity
+import app.arbre.data.VariantesPhoto
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
@@ -70,6 +71,39 @@ class BackupImporterTest {
         val second = importStream(ByteArrayInputStream(zip), photosDir, dao, stagingDir)
         assertEquals(ImportResult.Success(imported = 0, skipped = 1, photosMissing = 0), second)
         assertEquals(1, dao.inserts.size)
+    }
+
+    // ---------- Variantes (format v2) ----------
+
+    private fun zipVariantes(meta: String, champ: String) = buildZip(
+        meta = meta,
+        captures = """[{"arbreId":1,"speciesIndex":5,"remarquable":false,"timestamp":1000,""" +
+            """"latitudeDevice":48.8,"longitudeDevice":2.3,"photoFilename":"a.jpg","season":1$champ}]""",
+        photos = mapOf("a.jpg" to jpegBytes("AAA")),
+    )
+
+    private val metaV2 = META_V1.replace("\"schemaVersion\": 1", "\"schemaVersion\": 2")
+
+    @Test fun `v1 has no variants, v2 restores them`() = runBlocking {
+        assertTrue(metaV2 != META_V1)
+        importStream(ByteArrayInputStream(zipVariantes(META_V1, "")), photosDir, dao, stagingDir)
+        assertEquals(0, dao.inserts.single().variants)
+
+        val neuf = FakeCaptureDao()
+        // 64 : une variante qui n'existe pas, écartée.
+        importStream(ByteArrayInputStream(zipVariantes(metaV2, ""","variants":81""")), photosDir, neuf, stagingDir)
+        assertEquals(17, neuf.inserts.single().variants)
+    }
+
+    @Test fun `re-import adds missing variants without removing any`() = runBlocking {
+        importStream(ByteArrayInputStream(zipVariantes(metaV2, ""","variants":1""")), photosDir, dao, stagingDir)
+        val second = importStream(
+            ByteArrayInputStream(zipVariantes(metaV2, ""","variants":2""")), photosDir, dao, stagingDir,
+        )
+        assertEquals(ImportResult.Success(imported = 0, skipped = 1, photosMissing = 0), second)
+        assertEquals(3, dao.inserts.single().variants)
+        importStream(ByteArrayInputStream(zipVariantes(META_V1, "")), photosDir, dao, stagingDir)
+        assertEquals(3, dao.inserts.single().variants)
     }
 
     // ---------- Photo manquante ----------
@@ -314,4 +348,13 @@ private class FakeCaptureDao : CaptureDao {
     override suspend fun allCapturesSnapshot(): List<CaptureEntity> = emptyList()
     override suspend fun speciesAlreadyCaptured(speciesIndex: Int): Boolean = false
     override suspend fun deleteById(captureId: Long) {}
+    override fun variantesPhotos(): Flow<List<VariantesPhoto>> = flowOf(emptyList())
+    override suspend fun ajouterVariantes(captureId: Long, bits: Int) {}
+    override suspend fun ajouterVariantes(captureIds: List<Long>, bits: Int) {}
+    override suspend fun remplacerVariantes(captureId: Long, masque: Int, bits: Int) {}
+    override suspend fun fusionnerVariantes(arbreId: Long, timestamp: Long, bits: Int) {
+        inserts.replaceAll {
+            if (it.arbreId == arbreId && it.timestamp == timestamp) it.copy(variants = it.variants or bits) else it
+        }
+    }
 }

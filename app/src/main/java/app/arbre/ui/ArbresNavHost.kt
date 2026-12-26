@@ -44,6 +44,7 @@ import app.arbre.ui.arboretum.ArboretumScreen
 import app.arbre.ui.badges.BadgesScreen
 import app.arbre.ui.genre.GenreActions
 import app.arbre.ui.genre.GenreDetailScreen
+import app.arbre.ui.map.FiltreVariantes
 import app.arbre.ui.map.CAPTURE_CELEBRATION_HAPTIC_MS
 import app.arbre.ui.map.CAPTURE_CELEBRATION_SEQUENCE_MS
 import app.arbre.ui.map.CaptureTransitionSplash
@@ -108,6 +109,14 @@ fun ArbresNavHost() {
     // un appui back « fantôme » entre deux cartes identiques.
     val showArbreOnMap: (Long) -> Unit = { id ->
         mapHost.pendingPulseArbreId = id
+        nav.navigate(Routes.map()) {
+            popUpTo(Routes.MAP) { inclusive = false }
+            launchSingleTop = true
+        }
+    }
+
+    val chercherVariantes: (Int, String) -> Unit = { sk, nom ->
+        mapHost.chercherVariantes(FiltreVariantes(sk, nom))
         nav.navigate(Routes.map()) {
             popUpTo(Routes.MAP) { inclusive = false }
             launchSingleTop = true
@@ -217,6 +226,7 @@ fun ArbresNavHost() {
                     actions = SpeciesActions(
                         onBack = { nav.popEntry(entry) },
                         onShowOnMap = { sks -> nav.navigate(Routes.mapFiltered(sks)) },
+                        onChercherVariantes = chercherVariantes,
                         onShowArbreOnMap = showArbreOnMap,
                         onRemarquableClick = { id -> nav.navigate(Routes.remarquableDetail(id)) },
                         onUnlockLost = { nav.popBackStack(Routes.MAP, inclusive = false) },
@@ -366,6 +376,7 @@ fun ArbresNavHost() {
         ) {
             CaptureTransitionSplash(speciesIndex = lastTransitionSk)
         }
+        VariantesApresPhoto(voileLeve = transitionSk == null)
     }
 
     // Redirection one-shot vers l'onboarding. Tant que `onboardingDone == null`

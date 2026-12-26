@@ -5,6 +5,9 @@ import androidx.room.Insert
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
+/** Une photo étiquetée : son espèce et le masque de ses variantes. */
+data class VariantesPhoto(val speciesIndex: Int, val variants: Int)
+
 @Dao
 interface CaptureDao {
 
@@ -41,6 +44,23 @@ interface CaptureDao {
 
     @Query("SELECT EXISTS(SELECT 1 FROM capture WHERE speciesIndex = :speciesIndex AND remarquable = 0)")
     suspend fun speciesAlreadyCaptured(speciesIndex: Int): Boolean
+
+    @Query("SELECT speciesIndex, variants FROM capture WHERE variants != 0")
+    fun variantesPhotos(): Flow<List<VariantesPhoto>>
+
+    @Query("UPDATE capture SET variants = variants | :bits WHERE id = :captureId")
+    suspend fun ajouterVariantes(captureId: Long, bits: Int)
+
+    @Query("UPDATE capture SET variants = variants | :bits WHERE id IN (:captureIds)")
+    suspend fun ajouterVariantes(captureIds: List<Long>, bits: Int)
+
+    /** Remplace les seules variantes de [masque] par [bits]. */
+    @Query("UPDATE capture SET variants = (variants & ~:masque) | :bits WHERE id = :captureId")
+    suspend fun remplacerVariantes(captureId: Long, masque: Int, bits: Int)
+
+    /** Import : la capture est déjà là, on ne fait qu'y ajouter des étiquettes. */
+    @Query("UPDATE capture SET variants = variants | :bits WHERE arbreId = :arbreId AND timestamp = :timestamp")
+    suspend fun fusionnerVariantes(arbreId: Long, timestamp: Long, bits: Int)
 
     @Query("DELETE FROM capture WHERE id = :captureId")
     suspend fun deleteById(captureId: Long)

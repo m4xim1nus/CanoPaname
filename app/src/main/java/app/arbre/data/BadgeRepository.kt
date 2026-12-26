@@ -1,7 +1,7 @@
 package app.arbre.data
 
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 
 /**
  * Source unique du `Flow<List<BadgeState>>` consommé par `ProfileScreen`
@@ -24,7 +24,7 @@ class BadgeRepository(
     private val classementsPasses: List<Classement>,
 ) {
     /** Catalogue complet, constant pour un dataset donné. */
-    val catalog: List<BadgeDef> by lazy {
+    private val catalog: List<BadgeDef> by lazy {
         BadgeCatalog.full(speciesIndex, genreInfo, arrSpecies)
     }
 
@@ -36,13 +36,23 @@ class BadgeRepository(
         classementsPasses + Classement.courant(speciesIndex, speciesInfoRepo, arrSpecies)
     }
 
-    /** Catalogue courant, suivi des badges retirés du catalogue mais acquis. */
-    fun badges(): Flow<List<BadgeState>> = captureRepo.toutesLesCaptures()
-        .map { captures ->
+    /**
+     * Catalogue courant, suivi des badges retirés du catalogue mais acquis. Ceux
+     * des variantes n'y figurent qu'une fois les variantes dévoilées au joueur.
+     */
+    fun badges(variantesPresentees: Flow<Boolean>): Flow<List<BadgeState>> =
+        combine(captureRepo.toutesLesCaptures(), variantesPresentees) { captures, presentees ->
             val arbreIds = captures.map { it.arbreId }.toSet()
             val arbresById = arbreRepo.arbresParIds(arbreIds)
-            val unlocks = BadgeEvaluator.evaluateAll(captures, arbresById, classements)
-            (catalog + retires.filter { it.id in unlocks })
+            val identifiee = { sk: Int -> speciesIndex.get(sk)?.unknownSpecies == false }
+            val unlocks = BadgeEvaluator.evaluateAll(captures, arbresById, classements) +
+                BadgeEvaluator.evaluateVariantes(captures, identifiee)
+            val especes = captures.filter { !it.remarquable && identifiee(it.speciesIndex) }
+                .distinctBy { it.speciesIndex }.size
+            val visibles = catalog.filter {
+                it.category != BadgeCategory.VARIANTES || (presentees && especes >= VARIANTES_MIN_ESPECES)
+            }
+            (visibles + retires.filter { it.id in unlocks })
                 .map { def -> BadgeState(def = def, unlockedAt = unlocks[def.id]) }
         }
 }

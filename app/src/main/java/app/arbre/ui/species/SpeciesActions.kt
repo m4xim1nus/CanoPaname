@@ -10,6 +10,8 @@ package app.arbre.ui.species
 data class SpeciesActions(
     val onBack: () -> Unit,
     val onShowOnMap: (Set<Int>) -> Unit = {},
+    /** Montre sur la carte principale les arbres qui apporteraient une variante manquante. */
+    val onChercherVariantes: (sk: Int, label: String) -> Unit = { _, _ -> },
     val onShowArbreOnMap: (Long) -> Unit = {},
     val onRemarquableClick: (Long) -> Unit = {},
     val onUnlockLost: () -> Unit = {},

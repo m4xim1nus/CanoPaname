@@ -150,8 +150,7 @@ internal fun FilterBanner(
 }
 
 /**
- * Bandeau du filtre rapide (boutons sheet « Toute l'espèce » / « Tout le
- * genre ») sur la carte principale : ✕ de défiltrage + label figé au tap.
+ * Bandeau du filtre rapide (cf. [QuickFilter]) sur la carte principale : ✕ de défiltrage + label figé au tap.
  * Même habillage que [FilterBanner], mais le ✕ retire le filtre in-place
  * (pas de navigation) et le label est une string libre (nv espèce ou nom de
  * genre). Prend le slot TopStart du FAB Recherche tant que le filtre est actif.
@@ -165,7 +164,7 @@ internal fun FilterBanner(
 @Composable
 internal fun QuickFilterBanner(
     label: String,
-    count: Int?,
+    subtitle: String?,
     busy: Boolean,
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
@@ -208,9 +207,9 @@ internal fun QuickFilterBanner(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (count != null) {
+                if (subtitle != null) {
                     Text(
-                        "$count arbre${if (count > 1) "s" else ""} dans Paris",
+                        subtitle,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

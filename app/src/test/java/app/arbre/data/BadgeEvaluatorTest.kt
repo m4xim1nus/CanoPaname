@@ -1,5 +1,6 @@
 package app.arbre.data
 
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -467,6 +468,55 @@ class BadgeEvaluatorTest {
         }
         val states = eval(captures = captures, arbresById = arbres, speciesIndex = idx)
         assertNull(binaryUnlockedAt(states, BadgeCatalog.pokedexBadgeId(10)))
+    }
+
+    // ---------- variantes ----------
+
+    private fun neufEspeces() = (1..9).map { capture(it.toLong(), ts = it * 100L, speciesIndex = it) }
+
+    private fun variantes(captures: List<Capture>) = BadgeEvaluator.evaluateVariantes(captures) { it != 99 }
+
+    @Test
+    fun `aucun badge de variante avant dix especes, puis tout ce qui etait acquis`() {
+        val neuf = neufEspeces().map { it.copy(variants = Variante.BEBE.bit) }
+        assertTrue(variantes(neuf).isEmpty())
+        // Une espèce indéterminée et un remarquable ne font pas la dixième.
+        val pasDix = neuf + capture(50, ts = 5_000, speciesIndex = 99) +
+            capture(51, ts = 5_100, speciesIndex = 10, remarquable = true)
+        assertTrue(variantes(pasDix).isEmpty())
+        val dix = neuf + capture(10, ts = 9_000, speciesIndex = 10)
+        assertEquals(mapOf(BadgeCatalog.VARIANTE_PREMIERE.id to 9_000L), variantes(dix))
+    }
+
+    @Test
+    fun `quatre saisons et six variantes se jouent sur une meme espece`() {
+        val dix = neufEspeces() + capture(10, ts = 1_000, speciesIndex = 10)
+        val eparpillees = dix + Variante.SAISONS.mapIndexed { i, v ->
+            capture(20L + i, ts = 2_000L + i, speciesIndex = i + 1).copy(variants = v.bit)
+        }
+        assertEquals(setOf(BadgeCatalog.VARIANTE_PREMIERE.id), variantes(eparpillees).keys)
+
+        val reunies = dix + Variante.entries.mapIndexed { i, v ->
+            capture(20L + i, ts = 2_000L + i, speciesIndex = 1).copy(variants = v.bit)
+        }
+        val unlocks = variantes(reunies)
+        assertEquals(2_000L, unlocks[BadgeCatalog.VARIANTE_PREMIERE.id])
+        assertEquals(2_003L, unlocks[BadgeCatalog.VARIANTE_QUATRE_SAISONS.id])
+        assertEquals(2_005L, unlocks[BadgeCatalog.VARIANTE_BEBE_GEANT.id])
+        assertEquals(2_005L, unlocks[BadgeCatalog.VARIANTE_TOUTES.id])
+    }
+
+    @Test
+    fun `les paliers comptent les variantes par espece, sans doublon`() {
+        val captures = (1..13).flatMap { sk ->
+            listOf(1, 1, 2).mapIndexed { i, bits ->
+                capture(sk * 10L + i, ts = sk * 100L + i, speciesIndex = sk).copy(variants = bits)
+            }
+        }
+        val unlocks = variantes(captures)
+        // 2 par espèce : la 25e est la première de la treizième espèce.
+        assertEquals(1_300L, unlocks["variantes_25"])
+        assertFalse("variantes_100" in unlocks)
     }
 
     // ---------- helpers ----------

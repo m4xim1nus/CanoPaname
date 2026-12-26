@@ -17,3 +17,8 @@ data class Arbre(
     val nomAffichage: String
         get() = nomCommun ?: "$genre $espece"
 }
+
+/** Quels arbres montrer sur une carte filtrée. `fun interface` : appelé 220 000 fois, sans boxing. */
+fun interface FiltreArbres {
+    fun garde(arbreId: Long, sk: Int): Boolean
+}

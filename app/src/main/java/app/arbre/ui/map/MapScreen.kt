@@ -40,6 +40,7 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import app.arbre.ArbresApp
 import app.arbre.data.rememberArbreRepository
 import app.arbre.data.rememberArrSpeciesIndex
 import app.arbre.data.rememberCaptureRepository
@@ -49,6 +50,7 @@ import app.arbre.data.rememberOnboardingStore
 import app.arbre.data.rememberRemarquableInfoRepository
 import app.arbre.data.rememberSpeciesIndex
 import app.arbre.hunt.VoiceStatus
+import app.arbre.ui.common.rememberEtatVariantes
 import app.arbre.ui.theme.arbresMotion
 import app.arbre.util.LocationProvider
 import app.arbre.util.isRecentFix
@@ -118,6 +120,9 @@ fun MapScreen(
         .collectAsState(initial = emptySet())
     val capturedRemarquables by captureRepo.capturedRemarquableIds()
         .collectAsState(initial = emptySet())
+
+    // Lu ici et pas dans la sheet : il est prêt quand elle s'ouvre.
+    val variantes = rememberEtatVariantes()
 
     // Mode chasse. `huntRequested` est `remember`-é ici (pas dans le VM) pour
     // que le mode se ferme tout seul quand on quitte l'écran — sauf chasse
@@ -268,6 +273,7 @@ fun MapScreen(
             if (host != null) {
                 SearchOrQuickFilter(
                     host = host,
+                    variantes = variantes,
                     onSearch = {
                         viewModel.openSearch(
                             speciesIndex = speciesIndex,
@@ -279,7 +285,10 @@ fun MapScreen(
                 )
             }
             NavigationFabs(actions, bottomShift = bottomShiftForHunt)
-            if (!huntActive) HuntFab(onClick = { huntRequested = true })
+            if (!huntActive) {
+                HuntFab(onClick = { huntRequested = true })
+                if (host != null) VariantesFab(host, variantes)
+            }
         }
         LocateFab(
             awaitingFix = camera.awaitingFirstFix,
@@ -348,6 +357,14 @@ fun MapScreen(
             }
         }
 
+        if (host != null) {
+            VariantesPresentation(
+                app = ctx.applicationContext as ArbresApp,
+                libre = host.pinsRendered && host.captureTransitionSk == null && !huntActive &&
+                    viewModel.openedArbre == null && viewModel.searchData == null,
+            )
+        }
+
         val capturer = rememberCaptureController(
             viewModel = viewModel,
             captureRepo = captureRepo,
@@ -381,6 +398,7 @@ fun MapScreen(
                 arbre = arbre,
                 captured = Captured(capturedSpecies, capturedRemarquables),
                 hasPreciseLocation = hasPreciseLocation,
+                variantes = variantes,
                 actions = ArbreSheetActions(
                     onCapturer = capturer,
                     onRequestLocation = { permissionLauncher.launch(LocationProvider.LOCATION_PERMISSIONS) },

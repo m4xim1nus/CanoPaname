@@ -47,7 +47,7 @@ class ArbresGeoJsonTest {
     }
 
     private fun filterGeoJsonBySpecies(json: String, sks: Set<Int>, capturedRemarquables: Set<Long>) =
-        buildArbresGeoJson(json.toByteArray(), emptySet(), capturedRemarquables, onlySks = sks)
+        buildArbresGeoJson(json.toByteArray(), emptySet(), capturedRemarquables) { _, sk -> sk in sks }
 
     private fun enrichGeoJsonWithDiscovery(json: String, species: Set<Int>, capturedRemarquables: Set<Long>) =
         buildArbresGeoJson(json.toByteArray(), species, capturedRemarquables)
@@ -107,10 +107,16 @@ class ArbresGeoJsonTest {
 
     @Test
     fun filtre_puis_enrichi() {
-        val out = pins(buildArbresGeoJson(corpus.toByteArray(), setOf(7), setOf(4L), onlySks = setOf(7)))
+        val out = pins(buildArbresGeoJson(corpus.toByteArray(), setOf(7), setOf(4L), { _, sk -> sk == 7 }))
         assertEquals(listOf(1L, 4L), out.map { it.id })
         assertEquals(listOf(1, 1), out.map { it.discovered })
         assertEquals(listOf(0, 1), out.map { it.discoveredRemarquable })
+    }
+
+    @Test
+    fun filtre_par_arbre_sans_devoiler_de_remarquable() {
+        val out = pins(buildArbresGeoJson(corpus.toByteArray(), emptySet(), setOf(4L)) { id, _ -> id >= 3 })
+        assertEquals(listOf(4L, 5L), out.map { it.id })
     }
 
     @Test(expected = IllegalArgumentException::class)
@@ -143,5 +149,13 @@ class ArbresGeoJsonTest {
         assertEquals(platanes.size, Regex("\"discovered\":1[,}]").findAll(enriched).count())
         assertTrue(platanes.size > 30_000)
         assertFalse(platanes.any { it.remarquable || it.sk != 7 })
+    }
+
+    @Test
+    fun arbre_le_plus_proche() {
+        val json = buildArbresGeoJson(corpus.toByteArray(), emptySet(), emptySet()) { _, sk -> sk != 77 }
+        assertEquals(48.85 to 2.1, arbreLePlusProche(json, 48.86, 2.19))
+        assertEquals(48.85 to 2.5, arbreLePlusProche(json, 48.8, 2.9))
+        assertEquals(null, arbreLePlusProche(EMPTY_GEOJSON, 48.86, 2.19))
     }
 }

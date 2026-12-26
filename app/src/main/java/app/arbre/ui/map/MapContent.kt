@@ -10,6 +10,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleStartEffect
 import app.arbre.ArbresApp
+import app.arbre.data.FiltreArbres
+import app.arbre.data.VariantesAPrendre
+import app.arbre.data.moisCourant
 import app.arbre.util.LocationProvider
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.coroutines.resume
@@ -19,12 +22,15 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
@@ -165,6 +171,7 @@ internal fun PersistentMapEffect(
             val moveListener = MapLibreMap.OnCameraMoveStartedListener { reason ->
                 if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) {
                     camera.userMoved = true
+                    host.oublierRecadrage()
                 }
             }
             map.addOnMapClickListener(clickListener)
@@ -267,8 +274,8 @@ internal suspend fun buildCorpus(app: ArbresApp): Corpus {
     return Corpus(buildPins(app, captured ?: NOTHING_CAPTURED), captured)
 }
 
-/** GeoJSON des arbres (tous, ou seulement [onlySks]) avec l'état de découverte de [captured]. */
-internal suspend fun buildPins(app: ArbresApp, captured: Captured, onlySks: Set<Int>? = null): String {
+/** GeoJSON des arbres (tous, ou seulement ceux de [filtre]) avec l'état de découverte de [captured]. */
+internal suspend fun buildPins(app: ArbresApp, captured: Captured, filtre: FiltreArbres? = null): String {
     val raw = app.arbresGeoJson()
     return withContext(Dispatchers.Default) {
         buildArbresGeoJson(
@@ -277,7 +284,7 @@ internal suspend fun buildPins(app: ArbresApp, captured: Captured, onlySks: Set<
             // (G, sp.) du même genre — cohérent avec l'Arboretum.
             unlockedSks = app.speciesIndex.effectivelyCapturedSpecies(captured.species),
             capturedRemarquables = captured.remarquables,
-            onlySks = onlySks,
+            filtre = filtre,
         )
     }
 }
@@ -316,31 +323,49 @@ private suspend fun observeCorpus(app: ArbresApp, style: Style, initial: Capture
     }
 }
 
+/** Ce que la source [PinLayers.FILTER] doit contenir. [aPrendre] : filtre de variantes seulement. */
+private data class SubsetVoulu(val filter: QuickFilter?, val captured: Captured, val aPrendre: VariantesAPrendre?)
+
 /**
  * Applique `host.quickFilter` : remplit la source [PinLayers.FILTER], attend
  * qu'elle soit dessinée, puis cache le corpus. Retirer le filtre ré-affiche le
- * corpus, resté en mémoire. Une capture pendant le filtre met le subset à jour.
+ * corpus, resté en mémoire. Une capture ou une étiquette pendant le filtre met le
+ * subset à jour, et retire le filtre de variantes quand il n'y a plus rien à prendre.
  */
 @OptIn(FlowPreview::class)
 private suspend fun observeQuickFilter(host: MapHost, app: ArbresApp, map: MapLibreMap, style: Style) {
     var subsetShown = false
     combine(
         app.captureRepository.captured().debounce(1_000),
+        app.variantesRepository.etat().debounce(1_000),
         snapshotFlow { host.quickFilter },
-        ::Pair,
-    ).collectLatest { (captured, filter) ->
+    ) { captured, etat, filter ->
+        val aPrendre = (filter as? FiltreVariantes)?.let { f ->
+            if (f.sk == null) etat.aPrendre(moisCourant()) else etat.aPrendre(moisCourant(), setOf(f.sk))
+        }
+        SubsetVoulu(filter, captured, aPrendre)
+    }.distinctUntilChanged().collectLatest { (filter, captured, aPrendre) ->
+        if (aPrendre?.rien == true) {
+            host.quickFilter = null
+            return@collectLatest
+        }
         val startedAtMs = SystemClock.elapsedRealtime()
         val ok = surviving("Filtre rapide") {
             if (filter != null) {
-                val json = buildPins(app, captured, filter.sks)
+                val garde = when (filter) {
+                    is FiltreEspeces -> FiltreArbres { _, sk -> sk in filter.sks }
+                    is FiltreVariantes -> app.variantesRepository.arbresPour(checkNotNull(aPrendre))
+                }
+                val json = buildPins(app, captured, garde)
                 subsetShown = true
                 PinLayers.FILTER.setVisible(style, true)
                 PinLayers.FILTER.setGeoJsonAndAwait(host.mapView, style, json)
+                if (filter is FiltreVariantes) montrerUnArbre(host, map, json)
                 // Borne courte : le subset peut n'avoir aucun arbre à l'écran.
                 awaitArbresRendered(host, map, SWAP_TIMEOUT_MS, PinLayers.FILTER)
                 PinLayers.CORPUS.setVisible(style, false)
                 host.appliedQuickFilter = filter
-                Log.i(TAG, "Filtre rapide ${filter.sks} (${SystemClock.elapsedRealtime() - startedAtMs} ms)")
+                Log.i(TAG, "Filtre rapide ${filter.label}, ${json.length / 1_000} ko (${SystemClock.elapsedRealtime() - startedAtMs} ms)")
             } else if (subsetShown) {
                 PinLayers.CORPUS.setVisible(style, true)
                 host.appliedQuickFilter = null
@@ -355,6 +380,28 @@ private suspend fun observeQuickFilter(host: MapHost, app: ArbresApp, map: MapLi
         // sinon le bandeau resterait bloqué sur son spinner.
         if (!ok && host.quickFilter == filter) host.quickFilter = host.appliedQuickFilter
     }
+}
+
+/**
+ * Les bébés et géants sont parfois très rares : si aucun arbre de [json] n'est à
+ * l'écran, dézoome juste assez pour montrer aussi le plus proche.
+ */
+private suspend fun montrerUnArbre(host: MapHost, map: MapLibreMap, json: String) {
+    if (!host.recadrageDemande) return
+    host.rendering.first { it }
+    val centre = map.cameraPosition.target ?: return
+    val (lat, lon) = withContext(Dispatchers.Default) {
+        arbreLePlusProche(json, centre.latitude, centre.longitude)
+    } ?: return
+    if (!host.recadrageDemande) return // geste pendant le calcul
+    host.oublierRecadrage()
+    val arbre = LatLng(lat, lon)
+    if (map.projection.visibleRegion.latLngBounds.contains(arbre)) return
+    host.cadreeAilleurs = true
+    val bounds = LatLngBounds.Builder().include(centre).include(arbre).build()
+    val cote = host.mapView.width / 6
+    val haut = host.mapView.height / 6 // l'arbre ne doit pas finir sous le bandeau du filtre
+    map.animateCamera(CameraUpdateFactory.newLatLngBounds(bounds, cote, haut, cote, haut), 700)
 }
 
 /** Un observer doit survivre à un échec (OOM possible) : la prochaine capture retentera. */

@@ -133,7 +133,7 @@ private suspend fun CoroutineScope.showFilteredPins(
 ) {
     try {
         val captured = withTimeoutOrNull(2_000) { app.captureRepository.captured().first() } ?: NOTHING_CAPTURED
-        val json = buildPins(app, captured, filterSpecies)
+        val json = buildPins(app, captured) { _, sk -> sk in filterSpecies }
         launch { observeDiscoveryColor(app, style) }
         PinLayers.CORPUS.setGeoJsonAndAwait(slot.mapView, style, json)
         Log.i(

@@ -26,6 +26,7 @@ python3 build_dataset.py
 | `remarquables-info.json` | Qualification + résumé + cultivar pour chaque arbre remarquable. |
 | `genre-info.json` | Résumé Wikipedia FR du genre + stats agrégées (count, top 3 espèces, top 3 arr) pour les 202 genres (sprint 8). |
 | `classements-passes.json` | Classements des datasets passés (rangs, espèces à 1..5 arbres, remarquables par arrondissement), pour que les badges restent acquis. `fin` = dernier jour dont les captures comptent avec ce classement, posé à la release par `clore_classements.py`. Le build y archive le classement sortant quand il change : à commiter, ne jamais en retirer une version publiée. |
+| `variantes.json` | Variantes possibles par espèce : feuillage, arbres « bébé » et « géant ». Écrit par `variantes.py`, relançable seul (ni réseau ni dépendance). |
 | `splash-tips.json` | Banque ~240 tips rotatifs du `ColdStartSplash` (fusion statique + dataset). |
 
 Le CSV brut OpenData (`les-arbres.csv`, ~80 Mo) est mis en cache dans `tools/`

@@ -29,12 +29,23 @@ import org.maplibre.android.maps.Style
 private const val HUNT_PENDING_TIMEOUT_MS = 5_000L
 
 /**
- * Filtre rapide posé depuis la sheet d'un arbre (« Toute l'espèce » / « Tout
- * le genre ») : seules les espèces `sks` sont affichées. `label` est figé au
- * moment du tap (nv espèce ou nom du genre) — il alimente le
- * `QuickFilterBanner`. Appliqué/retiré par `observeQuickFilter` (MapContent.kt).
+ * Ce que la carte principale montre à la place de tous les arbres. `label` est
+ * figé au moment du tap et alimente le `QuickFilterBanner`. Appliqué/retiré par
+ * `observeQuickFilter` (MapContent.kt), qui compare les filtres par égalité.
  */
-data class QuickFilter(val sks: Set<Int>, val label: String)
+sealed interface QuickFilter {
+    val label: String
+}
+
+/** « Toute l'espèce » / « Tout le genre », depuis la sheet d'un arbre. */
+data class FiltreEspeces(val sks: Set<Int>, override val label: String) : QuickFilter
+
+/**
+ * Les arbres qui donneraient une variante manquante en ce moment, de l'espèce
+ * [sk] ou de toutes (`null`). Se vide au fil des photos, et se retire tout seul.
+ * Pas une `data class` : redemander le même filtre doit recadrer la carte.
+ */
+class FiltreVariantes(val sk: Int?, override val label: String) : QuickFilter
 
 /**
  * Holder **Activity-scopé** de la MapView principale (mode normal de `MapScreen`).
@@ -133,18 +144,36 @@ class MapHost(private val context: Context) : MapSlot {
     var captureTransitionSk: Int? by mutableStateOf(null)
 
     /**
-     * Filtre rapide actif (boutons sheet « Toute l'espèce » / « Tout le
-     * genre »), `null` = carte entière. Survit aux navigations et
+     * Filtre rapide actif (cf. [QuickFilter]), `null` = carte entière. Survit aux navigations et
      * meurt avec l'Activity. Observé par `observeQuickFilter`.
      */
     var quickFilter: QuickFilter? by mutableStateOf(null)
+
+    /**
+     * Vrai du tap qui demande des variantes jusqu'à ce que la carte en montre une
+     * (cf. `montrerUnArbre`). Un geste sur la carte l'annule.
+     */
+    var recadrageDemande: Boolean = false
+        private set
+
+    fun chercherVariantes(filtre: FiltreVariantes) {
+        recadrageDemande = true
+        quickFilter = filtre
+    }
+
+    fun oublierRecadrage() {
+        recadrageDemande = false
+    }
+
+    /** La carte a été cadrée sur autre chose que l'utilisateur : le 1er fix GPS n'y touche plus. */
+    var cadreeAilleurs: Boolean = false
 
     /**
      * Filtre **réellement affiché** (`null` = corpus complet).
      * Posé par `observeQuickFilter` après la bascule effective des layers, car
      * `setGeoJson` rend la main avant que le contenu soit visible. Le couple désiré/appliqué pilote le spinner
      * du `QuickFilterBanner` : filtrage ou défiltrage en cours tant que
-     * [quickFilter]`.sks` ≠ `appliedQuickFilter.sks` — et au défiltrage, c'est
+     * [quickFilter] ≠ [appliedQuickFilter] — et au défiltrage, c'est
      * lui qui garde le banner (et son label) affiché jusqu'au retour du corpus.
      */
     var appliedQuickFilter: QuickFilter? by mutableStateOf(null)

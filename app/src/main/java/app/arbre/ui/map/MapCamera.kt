@@ -234,7 +234,7 @@ internal fun AutoRecenterEffect(
         if (host.autoRecenterDone) return@LaunchedEffect
         host.autoRecenterDone = true
         val fix = LocationProvider.currentLocation.filterNotNull().first { it.isRecentFix() }
-        if (camera.userMoved) return@LaunchedEffect
+        if (camera.userMoved || host.cadreeAilleurs) return@LaunchedEffect
         map.flyToUser(fix)
         map.style?.let { pin.enable(map, it) }
     }

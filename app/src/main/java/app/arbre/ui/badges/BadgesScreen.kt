@@ -22,8 +22,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -31,7 +29,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.arbre.R
 import app.arbre.data.BadgeState
-import app.arbre.data.rememberBadgeRepository
+import app.arbre.data.rememberBadges
 import app.arbre.ui.common.EmptyState
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
@@ -45,8 +43,7 @@ import java.util.Date
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BadgesScreen(onBack: () -> Unit) {
-    val badgeRepo = rememberBadgeRepository()
-    val badges by badgeRepo.badges().collectAsState(initial = emptyList())
+    val badges = rememberBadges()
     val unlocked = badges.filter { it.unlocked }.sortedByDescending { it.unlockedAt ?: Long.MIN_VALUE }
     val locked = badges.filter { !it.unlocked }
 
@@ -71,11 +68,13 @@ fun BadgesScreen(onBack: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Text(
-                    "${unlocked.size} / ${maxOf(badges.size, badgeRepo.catalog.size)} débloqués",
-                    style = MaterialTheme.typography.titleMedium,
-                )
+            if (badges.isNotEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Text(
+                        "${unlocked.size} / ${badges.size} débloqués",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
             }
             if (unlocked.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) {

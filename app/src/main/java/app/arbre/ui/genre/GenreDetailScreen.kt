@@ -37,11 +37,10 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import app.arbre.data.ArrCount
 import app.arbre.data.Capture
+import app.arbre.data.EtatVariantes
 import app.arbre.data.CataloguePhotos
 import app.arbre.data.SpeciesEntry
 import app.arbre.data.SpeciesIndex
-import app.arbre.data.SpeciesInfoRepository
-import app.arbre.data.SpeciesPhotoRepository
 import app.arbre.data.rememberCaptureRepository
 import app.arbre.data.rememberGenreInfoRepository
 import app.arbre.data.rememberSpeciesIndex
@@ -58,6 +57,7 @@ import app.arbre.ui.common.formatCount
 import app.arbre.ui.common.formatRatio
 import app.arbre.ui.common.formatShare
 import app.arbre.ui.common.formatTreeCount
+import app.arbre.ui.common.rememberEtatVariantes
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -88,7 +88,6 @@ fun GenreDetailScreen(
     val onUnlockLost = actions.onUnlockLost
     val speciesIndexRepo = rememberSpeciesIndex()
     val speciesInfoRepo = rememberSpeciesInfoRepository()
-    val speciesPhotoRepo = rememberSpeciesPhotoRepository()
     val genreInfoRepo = rememberGenreInfoRepository()
     val captureRepo = rememberCaptureRepository()
 
@@ -193,6 +192,7 @@ fun GenreDetailScreen(
     var pendingDeleteId by remember(spEntry?.index ?: -1) { mutableStateOf<Long?>(null) }
 
     val titleText = info?.nomFr ?: genre
+    val variantes = rememberEtatVariantes()
 
     Scaffold(
         topBar = {
@@ -240,9 +240,8 @@ fun GenreDetailScreen(
                     GenreCatalogueRow(
                         row = row,
                         speciesIndexRepo = speciesIndexRepo,
-                        speciesInfoRepo = speciesInfoRepo,
-                        speciesPhotoRepo = speciesPhotoRepo,
                         capturedSpecies = capturedSpecies,
+                        variantes = variantes,
                         photoBySk = genrePhotosBySk,
                         onSpeciesClick = onSpeciesClick,
                     )
@@ -275,6 +274,7 @@ fun GenreDetailScreen(
 
         PhotoLightbox(
             photoFiles = spPhotoFiles,
+            captures = capturesSp,
             selectedIndex = lightboxIndex,
             onDismiss = { lightboxIndex = null },
             onDeleteAt = { idx -> pendingDeleteId = capturesSp.getOrNull(idx)?.id },
@@ -404,12 +404,13 @@ private fun GenreCatalogueHeader(
 private fun GenreCatalogueRow(
     row: List<SpeciesEntry>,
     speciesIndexRepo: SpeciesIndex,
-    speciesInfoRepo: SpeciesInfoRepository,
-    speciesPhotoRepo: SpeciesPhotoRepository,
     capturedSpecies: Set<Int>,
+    variantes: EtatVariantes?,
     photoBySk: Map<Int, java.io.File>,
     onSpeciesClick: (Int) -> Unit,
 ) {
+    val speciesInfoRepo = rememberSpeciesInfoRepository()
+    val speciesPhotoRepo = rememberSpeciesPhotoRepository()
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -417,9 +418,7 @@ private fun GenreCatalogueRow(
         row.forEach { entry ->
             val discovered = speciesIndexRepo.isDiscovered(entry.index, capturedSpecies)
             val count = speciesInfoRepo.get(entry.index)?.stats?.count
-            val label = entry.pokedexNumber?.let { "#%03d".format(it) } ?: "—"
             CatalogueCell(
-                displayLabel = label,
                 entry = entry,
                 // Photo de référence prioritaire sur la 1re capture, jamais
                 // pour une cellule non découverte (la silhouette reste).
@@ -430,6 +429,7 @@ private fun GenreCatalogueRow(
                     captureFile = photoBySk[entry.index],
                 ),
                 discovered = discovered,
+                variantes = variantes,
                 onClick = if (discovered) {
                     { onSpeciesClick(entry.index) }
                 } else null,

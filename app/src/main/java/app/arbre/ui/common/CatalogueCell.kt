@@ -1,5 +1,6 @@
 package app.arbre.ui.common
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,10 +24,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.arbre.data.CataloguePhotos
+import app.arbre.data.EtatVariantes
 import app.arbre.data.SpeciesEntry
+import app.arbre.ui.theme.arbresColors
 
 /**
- * Card carrée affichant une entrée du Catalogue : numéro Pokédex (ou rang),
+ * Card carrée affichant une entrée du Catalogue : numéro Pokédex,
  * photo de référence de l'espèce si elle existe (`photos.referencePath`,
  * asset WebP — même visuel que le hero de la fiche), sinon photo 1re capture,
  * sinon silhouette « ? » ; nom commun (ou « ??? »), binôme latin italique
@@ -41,17 +44,22 @@ import app.arbre.data.SpeciesEntry
  * Le param `count` (count Paris) est optionnel : `null` côté Arboretum
  * (tri Pokédex/count décide déjà du contexte), affiché côté mini-catalogue
  * genre pour donner du grain.
+ *
+ * [variantes] : pastilles des variantes obtenues sur la photo, bord doré quand la
+ * carte est complète. Rien n'annonce ici celles qui manquent.
  */
 @Composable
 fun CatalogueCell(
-    displayLabel: String,
     entry: SpeciesEntry,
     photos: CataloguePhotos,
     discovered: Boolean,
     onClick: (() -> Unit)?,
+    variantes: EtatVariantes? = null,
     count: Int? = null,
     modifier: Modifier = Modifier,
 ) {
+    val obtenues = variantes?.obtenues(entry.index).orEmpty()
+    val complete = variantes?.complete(entry.index) == true
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -63,13 +71,14 @@ fun CatalogueCell(
                 MaterialTheme.colorScheme.surface
             },
         ),
+        border = if (complete) BorderStroke(2.dp, MaterialTheme.arbresColors.or) else null,
     ) {
         Column(
             modifier = Modifier.padding(8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
-                displayLabel,
+                entry.pokedexNumber?.let { "#%03d".format(it) } ?: "—",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -80,39 +89,13 @@ fun CatalogueCell(
                     .clip(RoundedCornerShape(8.dp)),
                 contentAlignment = Alignment.Center,
             ) {
-                // Garde anti-spoiler : la photo de référence n'est rendue que
-                // découverte, quoi que passe l'appelant — une espèce non
-                // capturée reste silhouette (décision produit, cf. ROADMAP
-                // Herbier ; les cellules « ??? » deviennent tappables en S12).
-                val referencePath = photos.referencePath.takeIf { discovered }
-                if (referencePath != null) {
-                    AssetImage(
-                        assetPath = referencePath,
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxSize(),
+                CellImage(photos, discovered)
+                if (obtenues.isNotEmpty()) {
+                    PastillesVariantes(
+                        obtenues,
+                        taille = 15.dp, // six de front dans un tiers d'écran
+                        modifier = Modifier.align(Alignment.BottomStart).padding(2.dp),
                     )
-                } else if (photos.captureFile != null) {
-                    PhotoThumbnail(
-                        photoFile = photos.captureFile,
-                        sampleSize = 4,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                } else {
-                    // Slot photo silhouette : couvre les non-découverts ET les
-                    // `unknownSpecies` débloqués genre-based (titre `nv` montré
-                    // mais photo seulement si capture explicite `sp.`).
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            "?",
-                            style = MaterialTheme.typography.displayMedium,
-                            color = MaterialTheme.colorScheme.outline,
-                        )
-                    }
                 }
             }
             Text(
@@ -149,6 +132,44 @@ fun CatalogueCell(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun CellImage(photos: CataloguePhotos, discovered: Boolean) {
+    // Garde anti-spoiler : la photo de référence n'est rendue que
+    // découverte, quoi que passe l'appelant — une espèce non
+    // capturée reste silhouette (décision produit, cf. ROADMAP
+    // Herbier ; les cellules « ??? » deviennent tappables en S12).
+    val referencePath = photos.referencePath.takeIf { discovered }
+    if (referencePath != null) {
+        AssetImage(
+            assetPath = referencePath,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+        )
+    } else if (photos.captureFile != null) {
+        PhotoThumbnail(
+            photoFile = photos.captureFile,
+            sampleSize = 4,
+            modifier = Modifier.fillMaxSize(),
+        )
+    } else {
+        // Slot photo silhouette : couvre les non-découverts ET les
+        // `unknownSpecies` débloqués genre-based (titre `nv` montré
+        // mais photo seulement si capture explicite `sp.`).
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                "?",
+                style = MaterialTheme.typography.displayMedium,
+                color = MaterialTheme.colorScheme.outline,
+            )
         }
     }
 }

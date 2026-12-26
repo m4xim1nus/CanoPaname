@@ -37,6 +37,12 @@ class CheckAssetsTest(unittest.TestCase):
             "totalArbres": 2, "totalEspeces": 2, "totalRemarquables": 1})
         self._json("species-photos.json", {"photos": {"0": [{"f": "0-0.webp"}]}})
         (self.assets / "species-photos" / "0-0.webp").write_bytes(b"RIFF")
+        self.variantes = {
+            "feuillage": {"c": [0], "m": [], "p": []},
+            "bebes": {"sks": [0], "ids": [2]},
+            "geants": {"sks": [], "ids": []},
+        }
+        self._json("variantes.json", self.variantes)
 
     def _json(self, name, data):
         (self.assets / name).write_text(json.dumps(data), encoding="utf-8")
@@ -56,6 +62,21 @@ class CheckAssetsTest(unittest.TestCase):
     def test_tree_missing_from_geojson(self):
         self._json("arbres-paris.geojson", {"features": self.features[1:]})
         self._assert_single_error("nombre d'arbres : DB 2, GeoJSON 1")
+
+    def test_variantes_of_missing_tree(self):
+        self.variantes["bebes"]["ids"] = [2, 99]
+        self._json("variantes.json", self.variantes)
+        self._assert_single_error("bebes absents du GeoJSON : 99")
+
+    def test_variantes_unsorted(self):
+        self.variantes["geants"]["ids"] = [2, 1]
+        self._json("variantes.json", self.variantes)
+        self._assert_single_error("ids de geants non triés")
+
+    def test_variantes_of_unknown_species(self):
+        self.variantes["feuillage"]["m"] = [7]
+        self._json("variantes.json", self.variantes)
+        self._assert_single_error("sk inconnus : 7")
 
     def test_stale_stats(self):
         self._json("dataset-stats.json", {

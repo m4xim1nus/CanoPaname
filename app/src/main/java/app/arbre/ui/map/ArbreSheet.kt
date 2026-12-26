@@ -15,9 +15,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import app.arbre.data.Arbre
 import app.arbre.data.Capture
+import app.arbre.data.EtatVariantes
 import app.arbre.data.GenreInfoRepository
 import app.arbre.data.SpeciesEntry
 import app.arbre.data.SpeciesIndex
+import app.arbre.data.moisCourant
 import app.arbre.data.rememberCaptureRepository
 import app.arbre.data.rememberGenreInfoRepository
 import app.arbre.data.rememberRemarquableInfoRepository
@@ -40,6 +42,7 @@ internal fun ArbreSheet(
     arbre: Arbre,
     captured: Captured,
     hasPreciseLocation: Boolean,
+    variantes: EtatVariantes?,
     actions: ArbreSheetActions,
     onDismiss: () -> Unit,
 ) {
@@ -71,9 +74,7 @@ internal fun ArbreSheet(
     }
     val capturesArbre by captureRepo.capturesPourArbre(arbre.id)
         .collectAsState(initial = emptyList())
-    val photoFiles = remember(capturesArbre) {
-        capturesArbre.map { it.resolvedFile(ctx) }
-    }
+    val photoFiles = remember(capturesArbre) { capturesArbre.map { it.resolvedFile(ctx) } }
     var lightboxIndex by remember(arbre.id) { mutableStateOf<Int?>(null) }
     var pendingDeleteId by remember(arbre.id) { mutableStateOf<Long?>(null) }
     // `captureAvailability` lit le flow `currentLocation` filtré sur
@@ -84,9 +85,7 @@ internal fun ArbreSheet(
         captureAvailability(arbre, hasPreciseLocation)
     }
     val info = sk?.let { speciesInfoRepo.get(it) }
-    val remarquableInfo = if (arbre.remarquable) {
-        remarquableInfoRepo.get(arbre.id)
-    } else null
+    val remarquableInfo = if (arbre.remarquable) remarquableInfoRepo.get(arbre.id) else null
     val filterable = actions.onQuickFilter != null && !arbre.remarquable && isDiscovered
     val filterEntry = if (filterable) sk?.let { speciesIndex.get(it) } else null
     val quickFilters = quickFiltersFor(filterEntry, speciesIndex, genreInfoRepo, captured.species)
@@ -115,6 +114,7 @@ internal fun ArbreSheet(
                 medianCircCm = info?.stats?.medianCircCm,
                 remarquableInfo = remarquableInfo,
                 captureAvailability = availability,
+                variantesAPrendre = sk?.let { variantes?.aPrendreSur(arbre, it, moisCourant()) }.orEmpty(),
             ),
             actions = ArbreDetailActions(
                 onPhotoClick = { idx -> lightboxIndex = idx },
@@ -148,6 +148,7 @@ internal fun ArbreSheet(
 
     PhotoLightbox(
         photoFiles = photoFiles,
+        captures = capturesArbre,
         selectedIndex = lightboxIndex,
         onDismiss = { lightboxIndex = null },
         onDeleteAt = { idx -> pendingDeleteId = capturesArbre.getOrNull(idx)?.id },
@@ -210,7 +211,7 @@ private fun quickFiltersFor(
     val genreSks = speciesIndex.genreFilterSet(entry.genre, capturedSpecies)
         .takeIf { it.isNotEmpty() && it != setOf(entry.index) }
     return QuickFilters(
-        species = QuickFilter(setOf(entry.index), entry.displayNomCommun),
-        genre = genreSks?.let { QuickFilter(it, genreInfoRepo.get(entry.genre)?.nomFr ?: entry.genre) },
+        species = FiltreEspeces(setOf(entry.index), entry.displayNomCommun),
+        genre = genreSks?.let { FiltreEspeces(it, genreInfoRepo.get(entry.genre)?.nomFr ?: entry.genre) },
     )
 }

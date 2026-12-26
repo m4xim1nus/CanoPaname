@@ -29,11 +29,15 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.arbre.R
+import app.arbre.data.EtatVariantes
 import app.arbre.data.GenreInfoRepository
 import app.arbre.data.SpeciesEntry
 import app.arbre.data.SpeciesIndex
+import app.arbre.data.SpeciesInfoRepository
+import app.arbre.data.moisCourant
 import app.arbre.data.rememberSpeciesIndex
 import app.arbre.data.rememberSpeciesInfoRepository
+import app.arbre.ui.common.enToutesLettres
 import app.arbre.ui.common.rememberFramePingPong
 import app.arbre.ui.theme.arbresColors
 import org.maplibre.android.style.expressions.Expression.get
@@ -101,23 +105,21 @@ internal fun BoxScope.FilteredMapBanner(entry: SpeciesEntry, filterSpecies: Set<
  * le maintient (avec spinner) jusqu'au re-push du corpus complet.
  */
 @Composable
-internal fun BoxScope.SearchOrQuickFilter(host: MapHost, onSearch: () -> Unit) {
+internal fun BoxScope.SearchOrQuickFilter(host: MapHost, variantes: EtatVariantes?, onSearch: () -> Unit) {
     val speciesInfoRepo = rememberSpeciesInfoRepository()
     val desiredQuickFilter = host.quickFilter
     val appliedQuickFilter = host.appliedQuickFilter
     val bannerQuickFilter = desiredQuickFilter ?: appliedQuickFilter
     if (bannerQuickFilter != null) {
-        val quickFilterCount = remember(bannerQuickFilter) {
-            bannerQuickFilter.sks
-                .sumOf { speciesInfoRepo.get(it)?.stats?.count ?: 0 }
-                .takeIf { it > 0 }
+        val subtitle = remember(bannerQuickFilter, variantes) {
+            quickFilterSubtitle(bannerQuickFilter, speciesInfoRepo, variantes)
         }
         QuickFilterBanner(
             label = bannerQuickFilter.label,
-            count = quickFilterCount,
+            subtitle = subtitle,
             // Filtrage ou défiltrage en cours : spinner à la place
             // du ✕ tant que la source ne contient pas le désiré.
-            busy = desiredQuickFilter?.sks != appliedQuickFilter?.sks,
+            busy = desiredQuickFilter != appliedQuickFilter,
             onClear = { host.quickFilter = null },
             modifier = Modifier
                 .align(Alignment.TopStart)
@@ -135,6 +137,20 @@ internal fun BoxScope.SearchOrQuickFilter(host: MapHost, onSearch: () -> Unit) {
             Icon(Icons.Outlined.Search, contentDescription = "Recherche")
         }
     }
+}
+
+/** Combien d'arbres pour un filtre d'espèces ; quels états chercher pour les variantes. */
+private fun quickFilterSubtitle(
+    filter: QuickFilter,
+    speciesInfoRepo: SpeciesInfoRepository,
+    variantes: EtatVariantes?,
+): String? = when (filter) {
+    is FiltreEspeces -> filter.sks.sumOf { speciesInfoRepo.get(it)?.stats?.count ?: 0 }
+        .takeIf { it > 0 }
+        ?.let { "$it arbre${if (it > 1) "s" else ""} dans Paris" }
+    is FiltreVariantes -> variantes?.run {
+        if (filter.sk == null) aPrendre(moisCourant()) else aPrendre(moisCourant(), setOf(filter.sk))
+    }?.variantes?.takeIf { it.isNotEmpty() }?.enToutesLettres()?.replaceFirstChar(Char::uppercase)
 }
 
 /**

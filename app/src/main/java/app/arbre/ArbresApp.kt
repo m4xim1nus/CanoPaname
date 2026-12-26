@@ -2,6 +2,8 @@ package app.arbre
 
 import android.app.Application
 import android.os.SystemClock
+import android.util.Log
+import android.widget.Toast
 import app.arbre.backup.BackupExporter
 import app.arbre.backup.BackupImporter
 import app.arbre.backup.BackupSession
@@ -21,9 +23,13 @@ import app.arbre.data.SpeciesIndex
 import app.arbre.data.SpeciesInfoRepository
 import app.arbre.data.SpeciesPhotoRepository
 import app.arbre.data.SplashTipsRepository
+import app.arbre.data.Variante
+import app.arbre.data.VariantesCatalogue
+import app.arbre.data.VariantesRepository
 import app.arbre.hunt.HuntSession
 import app.arbre.ui.map.Corpus
 import app.arbre.ui.map.buildCorpus
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -35,6 +41,7 @@ import org.maplibre.android.MapLibre
 import java.io.DataInputStream
 import java.util.concurrent.atomic.AtomicReference
 
+private const val TAG = "ArbresApp"
 private const val ARBRES_GEOJSON_ASSET = "arbres-paris.geojson"
 
 class ArbresApp : Application() {
@@ -46,7 +53,21 @@ class ArbresApp : Application() {
     }
 
     val captureRepository: CaptureRepository by lazy {
-        CaptureRepository(database.captureDao())
+        CaptureRepository(database.captureDao(), ::tailleReconnue)
+    }
+
+    private suspend fun tailleReconnue(arbreId: Long, sk: Int): Variante? {
+        if (variantesCatalogue.taille(arbreId) == null) return null
+        val arbre = arbreRepository.arbreParId(arbreId) ?: return null
+        return variantesCatalogue.tailleReconnue(arbre, speciesIndex.indexOf(arbre), sk)
+    }
+
+    private val variantesCatalogue: VariantesCatalogue by lazy {
+        VariantesCatalogue.load(this, speciesInfoRepository)
+    }
+
+    val variantesRepository: VariantesRepository by lazy {
+        VariantesRepository({ variantesCatalogue }, captureRepository, speciesIndex)
     }
 
     val speciesIndex: SpeciesIndex by lazy { SpeciesIndex.load(this) }
@@ -85,7 +106,7 @@ class ArbresApp : Application() {
     }
 
     val backupImporter: BackupImporter by lazy {
-        BackupImporter(this, database.captureDao())
+        BackupImporter(this, database.captureDao(), onImported = captureRepository::reconnaitreTailles)
     }
 
     val backupSession: BackupSession by lazy { BackupSession(appScope) }
@@ -98,6 +119,29 @@ class ArbresApp : Application() {
      * (préchargement du GeoJSON, enregistrement d'une capture, sauvegarde).
      */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /**
+     * Petite écriture demandée par le joueur, qui doit aboutir même si l'écran se
+     * ferme. Disque plein : un message, au lieu d'une exception qui fermerait l'app.
+     */
+    fun enregistrer(bloc: suspend () -> Unit) {
+        appScope.launch {
+            try {
+                bloc()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Enregistrement échoué", e)
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(
+                        this@ArbresApp,
+                        "Rien n'a été enregistré. Reste-t-il de la place sur le téléphone ?",
+                        Toast.LENGTH_LONG,
+                    ).show()
+                }
+            }
+        }
+    }
 
     /**
      * Arbres de la carte préparés dès `onCreate`, en parallèle de l'init MapLibre
@@ -122,7 +166,10 @@ class ArbresApp : Application() {
         preloadedCorpus.set(appScope.async { buildCorpus(this@ArbresApp) })
         // Ouvre la base au plus tôt et hors main : après une mise à jour du
         // dataset, l'ouverture dure quelques secondes (cf. `DatasetSync`).
-        appScope.launch { database.openHelper.writableDatabase }
+        appScope.launch {
+            database.openHelper.writableDatabase
+            captureRepository.reconnaitreTailles()
+        }
         // Lu dès la première composition de la carte : autant parser hors main.
         appScope.launch { speciesInfoRepository }
     }

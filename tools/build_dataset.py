@@ -44,6 +44,8 @@ import urllib.request
 from collections import defaultdict
 from pathlib import Path
 
+import variantes
+
 CSV_URL = (
     "https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/"
     "les-arbres/exports/csv?lang=fr&timezone=Europe%2FBerlin"
@@ -4632,6 +4634,8 @@ def build(csv_path: Path, db_path: Path, geojson_path: Path) -> None:
 
     retirer_classement_courant(
         lire_classement(ASSETS_DIR), version_sortante, OUT_CLASSEMENTS_PASSES)
+
+    variantes.ecrire_variantes(ASSETS_DIR, csv_path)
 
     db_mb = db_path.stat().st_size // 1_000_000
     gj_mb = geojson_path.stat().st_size // 1_000_000

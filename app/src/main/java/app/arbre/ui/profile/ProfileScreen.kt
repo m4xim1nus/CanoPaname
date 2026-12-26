@@ -70,7 +70,7 @@ import app.arbre.data.rememberArrSpeciesIndex
 import app.arbre.data.rememberBackupExporter
 import app.arbre.data.rememberBackupImporter
 import app.arbre.data.rememberBackupSession
-import app.arbre.data.rememberBadgeRepository
+import app.arbre.data.rememberBadges
 import app.arbre.data.rememberCaptureRepository
 import app.arbre.data.rememberDatasetStats
 import app.arbre.data.rememberRemarquableInfoRepository
@@ -101,7 +101,6 @@ fun ProfileScreen(
     val arbreRepo = rememberArbreRepository()
     val speciesInfoRepo = rememberSpeciesInfoRepository()
     val remarquableInfoRepo = rememberRemarquableInfoRepository()
-    val badgeRepo = rememberBadgeRepository()
     val datasetStats = rememberDatasetStats()
     val speciesIndex = rememberSpeciesIndex()
     val arrSpecies = rememberArrSpeciesIndex()
@@ -137,7 +136,7 @@ fun ProfileScreen(
     val capturedRemarquables by captureRepo.capturedRemarquableIds()
         .collectAsState(initial = emptySet())
     val toutesCaptures by captureRepo.toutesLesCaptures().collectAsState(initial = emptyList())
-    val allBadges by badgeRepo.badges().collectAsState(initial = emptyList())
+    val allBadges = rememberBadges()
 
     // Cycle Catalogue : split en sks identifiés (compteur principal) vs sks
     // `unknownSpecies` (« + N espèces indéterminées » — compte parallèle, pas

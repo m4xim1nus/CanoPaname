@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
@@ -39,10 +40,14 @@ import androidx.compose.ui.unit.dp
 import app.arbre.R
 import app.arbre.data.Arbre
 import app.arbre.data.ArbreRepository
+import app.arbre.data.Capture
+import app.arbre.data.EtatVariantes
 import app.arbre.data.HeroPhotos
 import app.arbre.data.SpeciesIndex
+import app.arbre.data.Variante
 import app.arbre.data.catalogueRank
 import app.arbre.data.label
+import app.arbre.data.moisCourant
 import app.arbre.data.parseArrKey
 import app.arbre.data.rememberArbreRepository
 import app.arbre.data.rememberCaptureRepository
@@ -58,6 +63,7 @@ import app.arbre.ui.common.PhotoLightbox
 import app.arbre.ui.common.ReferencePhotoLightbox
 import app.arbre.ui.common.ShowOnMapButton
 import app.arbre.ui.common.WikipediaBlock
+import app.arbre.ui.common.rememberEtatVariantes
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
@@ -119,6 +125,8 @@ fun SpeciesDetailScreen(
     val capturedRemarquables by captureRepo.capturedRemarquableIds()
         .collectAsState(initial = emptySet())
 
+    val variantes = rememberEtatVariantes()
+
     var lightboxIndex by remember(speciesIndex) { mutableStateOf<Int?>(null) }
     var pendingDeleteId by remember(speciesIndex) { mutableStateOf<Long?>(null) }
     val ctx = LocalContext.current
@@ -175,6 +183,16 @@ fun SpeciesDetailScreen(
                         onPhotoLongClick = { idx -> pendingDeleteId = captures.getOrNull(idx)?.id },
                     )
                 }
+            }
+
+            if (variantes != null) {
+                variantesItem(
+                    speciesIndex = speciesIndex,
+                    etat = variantes,
+                    captures = captures,
+                    onOpenPhoto = { lightboxIndex = it },
+                    onChercher = { actions.onChercherVariantes(speciesIndex, entry.displayNomCommun) },
+                )
             }
 
             info?.attributes?.let { attrs ->
@@ -257,6 +275,7 @@ fun SpeciesDetailScreen(
         }
         PhotoLightbox(
             photoFiles = photoFiles,
+            captures = captures,
             selectedIndex = lightboxIndex,
             onDismiss = { lightboxIndex = null },
             onDeleteAt = { idx -> pendingDeleteId = captures.getOrNull(idx)?.id },
@@ -294,6 +313,30 @@ fun SpeciesDetailScreen(
                 onDismiss = { pendingDeleteId = null },
             )
         }
+    }
+}
+
+private fun LazyListScope.variantesItem(
+    speciesIndex: Int,
+    etat: EtatVariantes,
+    captures: List<Capture>,
+    onOpenPhoto: (Int) -> Unit,
+    onChercher: () -> Unit,
+) {
+    if (etat.cases(speciesIndex).isEmpty()) return
+    item {
+        val ctx = LocalContext.current
+        // La photo la plus récente de chaque variante.
+        fun photoDe(v: Variante): Int? = captures.indices
+            .filter { v in captures[it].variantes }
+            .maxByOrNull { captures[it].timestamp }
+        VariantesBlock(
+            speciesIndex = speciesIndex,
+            etat = etat,
+            photoDe = { v -> photoDe(v)?.let { captures[it].resolvedFile(ctx) } },
+            onPhotoClick = { v -> photoDe(v)?.let(onOpenPhoto) },
+            onChercher = onChercher.takeUnless { etat.aPrendre(moisCourant(), setOf(speciesIndex)).rien },
+        )
     }
 }
 

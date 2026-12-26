@@ -27,6 +27,7 @@ enum class BadgeCategory(val label: String) {
     GEOGRAPHIE("Géographie"),
     REMARQUABLES("Remarquables"),
     DEMESURE("Démesure"),
+    VARIANTES("Variantes"),
 }
 
 /** État runtime d'un badge : déf + ts de déblocage figé, ou `null` si verrouillé. */
@@ -122,6 +123,55 @@ object BadgeCatalog {
         category = BadgeCategory.DEMESURE,
     )
 
+    // Variantes. Critères indépendants du dataset, pour qu'un refresh ne les
+    // reverrouille pas : « toutes » veut dire les six, pas les cases de l'espèce.
+    val VARIANTE_PREMIERE = BadgeDef(
+        id = "variante_premiere",
+        label = "Autre visage",
+        description = "Une première variante d'une espèce : en fleur, tout nu, bébé…",
+        category = BadgeCategory.VARIANTES,
+    )
+    val VARIANTE_QUATRE_SAISONS = BadgeDef(
+        id = "variante_quatre_saisons",
+        label = "Quatre saisons",
+        description = "Une même espèce en fleur, en fruits, en couleurs d'automne et toute nue.",
+        category = BadgeCategory.VARIANTES,
+    )
+    val VARIANTE_BEBE_GEANT = BadgeDef(
+        id = "variante_bebe_geant",
+        label = "Du gland au chêne",
+        description = "Un bébé et un géant de la même espèce.",
+        category = BadgeCategory.VARIANTES,
+    )
+    val VARIANTE_TOUTES = BadgeDef(
+        id = "variante_toutes",
+        label = "Sous toutes les coutures",
+        description = "Les six variantes d'une même espèce.",
+        category = BadgeCategory.VARIANTES,
+    )
+
+    const val VARIANTES_PREFIX = "variantes_"
+
+    /** Nombre total de variantes obtenues, toutes espèces confondues. */
+    val VARIANTES_PALIERS: Map<Int, BadgeDef> = mapOf(
+        25 to BadgeDef(
+            id = "variantes_25",
+            label = "Œil exercé",
+            description = "25 variantes, toutes espèces confondues.",
+            category = BadgeCategory.VARIANTES,
+        ),
+        100 to BadgeDef(
+            id = "variantes_100",
+            label = "Au fil des saisons",
+            description = "100 variantes, toutes espèces confondues.",
+            category = BadgeCategory.VARIANTES,
+        ),
+    )
+
+    val VARIANTES: List<BadgeDef> =
+        listOf(VARIANTE_PREMIERE, VARIANTE_QUATRE_SAISONS, VARIANTE_BEBE_GEANT, VARIANTE_TOUTES) +
+            VARIANTES_PALIERS.values
+
     const val POKEDEX_PREFIX = "pokedex_"
 
     /** Paliers Pokédex (binaires). Couvrir 1..N pour débloquer pokedex_N. */
@@ -161,7 +211,7 @@ object BadgeCatalog {
         BONSAI,
         VIEUX_SAGE,
         JEUNE_POUSSE,
-    ) + POKEDEX_THRESHOLDS.map(POKEDEX::getValue)
+    ) + POKEDEX_THRESHOLDS.map(POKEDEX::getValue) + VARIANTES
 
     /** Id stable d'un badge « Familier des … » à partir du genre latin. */
     fun genreBadgeId(genre: String): String =

@@ -63,7 +63,7 @@ sealed class ImportResult {
  * Photo absente mais capture présente : on insère quand même (compteur
  * `photosMissing` remonté à l'UI), on ne perd pas l'historique pour une
  * photo manquante. Réimporter ensuite un zip complet répare les photos
- * absentes des captures déjà présentes.
+ * absentes des captures déjà présentes, et complète leurs variantes.
  *
  * Les photos transitent par un dossier temporaire du même volume (l'ordre des
  * entrées du zip n'est pas garanti : `captures.json` peut arriver après) puis
@@ -72,6 +72,7 @@ sealed class ImportResult {
 class BackupImporter(
     private val context: Context,
     private val captureDao: CaptureDao,
+    private val onImported: suspend () -> Unit = {},
 ) {
     suspend fun import(source: Uri): ImportResult = withContext(Dispatchers.IO) {
         val inStream = context.contentResolver.openInputStream(source)
@@ -81,7 +82,9 @@ class BackupImporter(
         // ne doivent pas se mêler au suivant.
         val cacheDir = context.externalCacheDir ?: context.cacheDir
         val stagingDir = File(cacheDir, "import-${UUID.randomUUID()}")
-        importStream(inStream, photosDir, captureDao, stagingDir)
+        importStream(inStream, photosDir, captureDao, stagingDir).also { resultat ->
+            if (resultat is ImportResult.Success) onImported()
+        }
     }
 }
 
@@ -214,6 +217,11 @@ private suspend fun ingest(
     for (capture in captures) {
         val photoReady = placePhoto(capture.photoFilename, parsed.stagingDir, photosDir)
         if (captureDao.captureExists(capture.arbreId, capture.timestamp)) {
+            // Étiquettes posées depuis l'export : on les reprend, sans en retirer.
+            val entity = capture.toEntity()
+            if (entity.variants != 0) {
+                captureDao.fusionnerVariantes(entity.arbreId, entity.timestamp, entity.variants)
+            }
             skipped++
             continue
         }
@@ -297,6 +305,7 @@ private fun parseCaptures(json: String): List<CaptureExport> {
                     longitudeDevice = o.getDouble("longitudeDevice"),
                     photoFilename = o.getString("photoFilename"),
                     season = o.getInt("season"),
+                    variants = o.optInt("variants", 0),
                 )
             )
         }

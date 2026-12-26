@@ -101,6 +101,26 @@ def check_photos(assets: Path) -> list[str]:
     return errors
 
 
+def check_variantes(assets: Path, features: list[dict], index: list[dict]) -> list[str]:
+    """`variantes.json` doit parler des mêmes arbres et des mêmes espèces : oublié
+    lors d'un refresh, il proposerait des bébés disparus."""
+    variantes = _load(assets / "variantes.json")
+    ids = {f["properties"]["id"] for f in features}
+    sks = {e["i"] for e in index}
+    errors = []
+    for cle in ("bebes", "geants"):
+        trouves = variantes[cle]["ids"]
+        if trouves != sorted(set(trouves)):  # recherche dichotomique côté Kotlin
+            errors.append(f"variantes.json : ids de {cle} non triés ou en double")
+        if set(trouves) - ids:
+            errors.append(f"variantes.json : {cle} absents du GeoJSON : {_some(set(trouves) - ids)}")
+    cites = {sk for liste in (*variantes["feuillage"].values(), variantes["bebes"]["sks"],
+                              variantes["geants"]["sks"]) for sk in liste}
+    if cites - sks:
+        errors.append(f"variantes.json : sk inconnus : {_some(cites - sks)}")
+    return errors
+
+
 def check_classements_clos(assets: Path) -> list[str]:
     """À la release, chaque classement passé a sa `fin` : sinon il facilite
     encore les badges des captures futures."""
@@ -120,6 +140,7 @@ def check_all(assets: Path) -> list[str]:
         *check_counts(assets, features, index),
         *check_species(features, index),
         *check_photos(assets),
+        *check_variantes(assets, features, index),
     ]
 
 

@@ -155,6 +155,7 @@ fun RemarquableDetailScreen(
             }
             PhotoLightbox(
                 photoFiles = photoFiles,
+                captures = captures,
                 selectedIndex = lightboxIndex,
                 onDismiss = { lightboxIndex = null },
                 onDeleteAt = { idx -> pendingDeleteId = captures.getOrNull(idx)?.id },

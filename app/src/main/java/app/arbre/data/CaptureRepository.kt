@@ -1,10 +1,13 @@
 package app.arbre.data
 
+import android.database.sqlite.SQLiteException
+import android.util.Log
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
@@ -14,20 +17,29 @@ import kotlinx.coroutines.withContext
  * AVANT l'insert et reste valide *toutes saisons confondues*.
  */
 data class CaptureEvent(
+    val captureId: Long,
     val arbreId: Long,
     val speciesIndex: Int,
     val remarquable: Boolean,
     val isFirstOfSpecies: Boolean,
     val latitudeDevice: Double,
     val longitudeDevice: Double,
+    /** Bébé ou géant, si cette photo est la première de l'espèce à le montrer. */
+    val nouvelleTaille: Variante? = null,
 )
 
 /**
  * Toutes les écritures captures passent par ici. Les Flows Room ré-émettent
  * à chaque INSERT, ce qui propage la bascule gris → vert jusqu'à l'expression
  * `circleColor` de la layer MapLibre. `withContext(IO)` : cf. [ArbreRepository].
+ *
+ * [tailleDe] : cette photo d'un arbre de l'espèce `sk` montre-t-elle un bébé ou un
+ * géant ? Appelé hors main.
  */
-class CaptureRepository(private val dao: CaptureDao) {
+class CaptureRepository(
+    private val dao: CaptureDao,
+    private val tailleDe: suspend (arbreId: Long, sk: Int) -> Variante? = { _, _ -> null },
+) {
 
     private val _captureConfirmed = MutableSharedFlow<CaptureEvent>(extraBufferCapacity = 4)
     val captureConfirmed: SharedFlow<CaptureEvent> = _captureConfirmed
@@ -65,6 +77,9 @@ class CaptureRepository(private val dao: CaptureDao) {
         timestamp: Long = System.currentTimeMillis(),
     ): Long = withContext(Dispatchers.IO) {
         val isFirstOfSpecies = !remarquable && !dao.speciesAlreadyCaptured(speciesIndex)
+        // Reconnue à la capture et enregistrée : l'arbre aura grandi au prochain refresh.
+        val taille = tailleDe(arbreId, speciesIndex)
+        val nouvelleTaille = taille?.takeIf { it !in variantesParEspece().first()[speciesIndex].orZero().versVariantes() }
         val rowId = dao.insert(
             CaptureEntity(
                 arbreId = arbreId,
@@ -75,19 +90,65 @@ class CaptureRepository(private val dao: CaptureDao) {
                 longitudeDevice = longitudeDevice,
                 photoPath = photoPath,
                 season = Season.fromTimestamp(timestamp).storedValue,
+                variants = taille?.bit ?: 0,
             )
         )
         _captureConfirmed.tryEmit(
             CaptureEvent(
+                captureId = rowId,
                 arbreId = arbreId,
                 speciesIndex = speciesIndex,
                 remarquable = remarquable,
                 isFirstOfSpecies = isFirstOfSpecies,
                 latitudeDevice = latitudeDevice,
                 longitudeDevice = longitudeDevice,
+                nouvelleTaille = nouvelleTaille,
             )
         )
         rowId
+    }
+
+    /** Espèce → masque des variantes montrées par ses photos, remarquables compris. */
+    fun variantesParEspece(): Flow<Map<Int, Int>> = dao.variantesPhotos().map { photos ->
+        photos.groupingBy { it.speciesIndex }.fold(0) { bits, photo -> bits or photo.variants }
+    }
+
+    /** Réponse à la question posée après la photo. */
+    suspend fun ajouterSaisons(captureId: Long, saisons: Set<Variante>) = withContext(Dispatchers.IO) {
+        dao.ajouterVariantes(captureId, saisons.masque() and Variante.MASQUE_SAISONS)
+    }
+
+    /** Correction depuis la photo : [saisons] remplace ce qui était étiqueté, la taille reste. */
+    suspend fun corrigerSaisons(captureId: Long, saisons: Set<Variante>) = withContext(Dispatchers.IO) {
+        dao.remplacerVariantes(
+            captureId,
+            masque = Variante.MASQUE_SAISONS,
+            bits = saisons.masque() and Variante.MASQUE_SAISONS,
+        )
+    }
+
+    /**
+     * Inscrit bébé et géant sur les photos qui ne les portent pas encore : celles
+     * d'avant les variantes, et celles d'une sauvegarde ancienne. Une taille déjà
+     * inscrite ne change plus. Idempotent, lancé au démarrage et après un import. Un
+     * échec (disque plein) n'est que noté : on réessaiera au prochain démarrage.
+     */
+    suspend fun reconnaitreTailles() = withContext(Dispatchers.IO) {
+        try {
+            inscrireTailles()
+        } catch (e: SQLiteException) {
+            Log.e("CaptureRepository", "Tailles non inscrites", e)
+        }
+    }
+
+    private suspend fun inscrireTailles() {
+        val parTaille = dao.allCapturesSnapshot()
+            .filter { it.variants and Variante.MASQUE_TAILLES == 0 }
+            .groupBy({ tailleDe(it.arbreId, it.speciesIndex) }, { it.id })
+        // Écrites en lots : chaque écriture réveille tous les écrans.
+        for ((taille, ids) in parTaille) {
+            if (taille != null) ids.chunked(LOT_SQL).forEach { dao.ajouterVariantes(it, taille.bit) }
+        }
     }
 
     /**
@@ -102,3 +163,8 @@ class CaptureRepository(private val dao: CaptureDao) {
             .getOrDefault(false)
     }
 }
+
+/** SQLite plafonne à 999 paramètres par requête jusqu'à Android 10. */
+private const val LOT_SQL = 900
+
+private fun Int?.orZero(): Int = this ?: 0

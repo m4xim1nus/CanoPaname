@@ -31,6 +31,35 @@ object BadgeEvaluator {
         return unlocks
     }
 
+    /**
+     * Badges de variantes. Hors [Classement] : leurs critères ne dépendent pas du
+     * dataset, et la taille d'un arbre est figée sur la photo. Rien ne se débloque
+     * avant la [VARIANTES_MIN_ESPECES]e espèce ([identifiee], hors remarquables),
+     * puis tout ce qui était déjà acquis compte d'un coup.
+     */
+    fun evaluateVariantes(captures: List<Capture>, identifiee: (sk: Int) -> Boolean): Map<String, Long> {
+        val unlocks = HashMap<String, Long>()
+        val especes = HashSet<Int>()
+        val obtenues = HashMap<Int, Int>()
+        for (capture in captures.filter { identifiee(it.speciesIndex) }.sortedBy { it.timestamp }) {
+            val sk = capture.speciesIndex
+            if (!capture.remarquable) especes += sk
+            obtenues[sk] = (obtenues[sk] ?: 0) or capture.variants
+            if (especes.size < VARIANTES_MIN_ESPECES) continue
+
+            val parEspece = obtenues.filterKeys { it in especes }.values
+            fun unlock(def: BadgeDef, condition: Boolean) = unlockOnce(unlocks, def.id, condition, capture.timestamp)
+            fun uneEspeceA(masque: Int) = parEspece.any { it and masque == masque }
+            val total = parEspece.sumOf { it.countOneBits() }
+            unlock(BadgeCatalog.VARIANTE_PREMIERE, total > 0)
+            unlock(BadgeCatalog.VARIANTE_QUATRE_SAISONS, uneEspeceA(Variante.MASQUE_SAISONS))
+            unlock(BadgeCatalog.VARIANTE_BEBE_GEANT, uneEspeceA(Variante.BEBE.bit or Variante.GEANT.bit))
+            unlock(BadgeCatalog.VARIANTE_TOUTES, uneEspeceA(Variante.MASQUE_TOUTES))
+            for ((palier, def) in BadgeCatalog.VARIANTES_PALIERS) unlock(def, total >= palier)
+        }
+        return unlocks
+    }
+
     fun evaluate(
         captures: List<Capture>,
         arbresById: Map<Long, Arbre>,
