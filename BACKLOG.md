@@ -22,8 +22,7 @@ Triage en lot au début de chaque cycle. Process complet dans `CLAUDE.md` (*Work
 - [ ] Calendriers douteux laissés faute de source : fruits des Zelkova, Betula, Cercidiphyllum, Celtis occidentalis et Morus alba. À revoir avant Variantes (claude:Justesse, 2026-12-26)
 - [ ] 125 photos iNaturalist créditées « CC BY » sans version (93 sur 218 retrouvées) ; photo d'*Abies grandis* CC BY ou domaine public, à trancher (claude:Justesse, 2026-12-26)
 - [ ] `tools/requirements.txt` demande Pillow < 12, la 12.3 est installée et fonctionne (claude:Justesse, 2026-12-26)
-- [ ] Un arbre capturé comme remarquable puis déclassé par OpenData compte deux fois dans « Arbres déverrouillés » si son espèce est capturée (claude:relecture-Fluidité, 2026-12-26)
-- [ ] `MapView.onPause()` ne gèle rien dans MapLibre 11.11 (seuls le détachement et `onStop` arrêtent le rendu) : corriger les commentaires de `MapHost` et l'invariant de `CLAUDE.md` (claude:relecture-Fluidité, 2026-12-26)
+- [ ] `build_dataset.py` n'écrit pas de fiche pour un remarquable sans aucun texte, alors qu'`ArbresDecouverts` prend « sans fiche » pour « disparu » et le compterait en trop : écrire au moins `{"id": N}`, puis le vérifier dans `check_assets.py`. Aucun cas aujourd'hui (181 sur 181), à faire avant le prochain refresh (claude:relecture-Fluidité, 2026-12-26)
 - [ ] Le halo du point GPS, à lui seul, fait redessiner la carte sans fin (cadence plafonnée dans Fluidité) : le retirer économiserait plus encore, mais les positions GPS relancent aussi le rendu (claude:Fluidité, 2026-12-26)
 
 ## Cycle Variantes

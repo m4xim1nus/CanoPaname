@@ -28,7 +28,7 @@ interface MapSlot {
     /** Carte sur fond uni (cf. [runWithStyle]) et utilisateur pas encore prévenu. */
     var baseMapMissing: Boolean
 
-    /** Faux tant que la view est en pause : ses callbacks natifs sont gelés. */
+    /** Vrai si la carte est affichée et au premier plan ; sinon, aucune image garantie. */
     val rendering: StateFlow<Boolean>
 }
 

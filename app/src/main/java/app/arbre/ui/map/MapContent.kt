@@ -93,7 +93,7 @@ internal suspend fun awaitArbresRendered(
             if (map.queryRenderedFeatures(screen, pins.pointsId, pins.clustersId).isNotEmpty()) return
         }
         delay(RENDER_POLL_MS)
-        if (mapView.isAttachedToWindow) visibleElapsedMs += SystemClock.elapsedRealtime() - tickStart
+        if (slot.rendering.value) visibleElapsedMs += SystemClock.elapsedRealtime() - tickStart
     }
 }
 
@@ -128,7 +128,7 @@ internal fun PersistentMapEffect(
     val ctx = LocalContext.current
     val app = ctx.applicationContext as ArbresApp
 
-    // Rendu de la view persistante gelé pendant l'absence (cf. MapHost.screenAttached).
+    // Rendu de la view persistante arrêté pendant l'absence (cf. MapHost.screenAttached).
     DisposableEffect(Unit) {
         android.util.Log.i(
             "MapScreen",
@@ -180,7 +180,7 @@ internal fun PersistentMapEffect(
     // au premier plan, détachés sinon — pas de fix MapLibre consommé en arrière-plan sur les
     // autres écrans. Le LocationComponent est aussi désactivé :
     // son pulse (`pulseEnabled`) est un ValueAnimator infini main-thread
-    // qui continuerait d'invalider la carte gelée. `LocationPin.enable` le
+    // qui continuerait d'invalider la carte détachée. `LocationPin.enable` le
     // réactive au retour. Au 1er run le style n'est pas prêt au
     // mount : l'effet re-tire quand `host.style` se peuple, et quand la
     // permission arrive.

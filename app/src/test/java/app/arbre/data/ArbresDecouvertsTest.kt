@@ -22,6 +22,13 @@ class ArbresDecouvertsTest {
     }
 
     @Test
+    fun un_remarquable_declasse_ne_compte_pas_en_plus_de_son_espece() {
+        val declasse = ArbresDecouverts({ 100 }, remarquablesParSk = mapOf(1 to 3), declasses = mapOf(42L to 1))
+        assertEquals(97, declasse.compter(setOf(1), setOf(42L)))
+        assertEquals(1, declasse.compter(emptySet(), setOf(42L)))
+    }
+
+    @Test
     fun rien_de_capture_rien_de_deverrouille() {
         assertEquals(0, comptes.compter(emptySet(), emptySet()))
     }

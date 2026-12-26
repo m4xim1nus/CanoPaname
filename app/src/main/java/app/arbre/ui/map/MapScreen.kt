@@ -66,7 +66,7 @@ import org.maplibre.android.style.expressions.Expression.get
 //   qu'UNE FOIS par vie d'Activity, dans `host.scope`, et survit aux
 //   navigations ; les observers (couleur des pins, corpus, filtre rapide)
 //   y tournent aussi en continu. `MapScreen` ne gère per-mount que : l'attache
-//   de la view (`AndroidView` + vol de parent), le gel/dégel du rendu
+//   de la view (`AndroidView` + vol de parent), l'arrêt et la reprise du rendu
 //   (`screenAttached`/`screenDetached`), GPS + bridge MapLibre + pin user,
 //   les listeners d'interaction, et les effets caméra (pulse, fly-to arr,
 //   recadrage auto one-shot gated par `host.autoRecenterDone`).

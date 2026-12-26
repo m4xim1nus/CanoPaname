@@ -46,9 +46,9 @@ private class LoadedStyle(val style: Style, val isFallback: Boolean)
  * `setStyle` ne rappelle jamais en cas d'échec, l'app resterait sous le splash.
  * Les lancements suivants passent en général par le cache de MapLibre.
  *
- * Le délai ne court que si [isRendering] : le callback de `setStyle` est gelé
- * tant que la view est en pause (onboarding, nav pendant le cold start), une
- * attente qui courrait là basculerait en repli sans que le réseau soit en cause.
+ * Le délai ne court que si [isRendering] : app en arrière-plan, MapLibre suspend
+ * ses requêtes, une attente qui courrait là basculerait en repli sans que le
+ * réseau soit en cause.
  *
  * Les layers d'arbres [pins] arrivent avec le style (cf. [withPins]).
  * Main thread.

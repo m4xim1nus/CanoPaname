@@ -204,7 +204,7 @@ internal enum class PinLayers(prefix: String) {
     /**
      * Pousse [json] puis attend que la source l'ait **réellement intégré**, signalé
      * par `onSourceChanged`. Le listener est posé AVANT le push (aucun event raté) ;
-     * timeout de sécurité car une view en pause gèle les events du render thread.
+     * timeout de sécurité.
      */
     suspend fun setGeoJsonAndAwait(mapView: MapView, style: Style, json: String, timeoutMs: Long = 6_000L) {
         withTimeoutOrNull(timeoutMs) {

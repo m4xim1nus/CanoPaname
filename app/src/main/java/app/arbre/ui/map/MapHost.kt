@@ -237,14 +237,13 @@ class MapHost(private val context: Context) : MapSlot {
     private var attachedScreens = 0
 
     /**
-     * Gel de la carte pendant l'absence : la view n'est `onResume` que si
-     * l'Activity est resumed ET qu'un `MapScreen` l'affiche. Détachée, elle
-     * reste en pause — sinon le render loop MapLibre et le `ValueAnimator`
-     * infini du pulse GPS continuent d'invalider en boucle et saccadent les
-     * écrans affichés au-dessus. Effet de bord assumé : le render thread en
-     * pause gèle aussi le callback de `setStyle` — un pipeline d'init encore
-     * en cours au moment du detach (nav pendant le cold start, onboarding)
-     * reprend simplement au resume suivant, sous le splash.
+     * La carte ne travaille pas pendant l'absence : quitter l'écran la détache,
+     * ce qui termine son render thread, et `PersistentMapEffect` coupe le point
+     * GPS, dont les animations sans fin saccaderaient les écrans au-dessus.
+     * `MapView.onPause()` seul n'arrête rien (vide en 11.11) ; en arrière-plan,
+     * c'est `onStop` qui met le rendu en pause. [rendering] dit donc « affichée
+     * et au premier plan » : ce qui attend une image ou un délai doit le lire,
+     * aucune image n'est garantie tant qu'il est faux.
      */
     fun screenAttached() {
         attachedScreens++
@@ -281,7 +280,9 @@ class MapHost(private val context: Context) : MapSlot {
     private val memoryCallbacks = object : ComponentCallbacks {
         override fun onConfigurationChanged(newConfig: Configuration) = Unit
         override fun onLowMemory() {
-            mapViewLazy?.onLowMemory()
+            // Détachée, elle n'a plus de moteur de rendu : le message resterait dans
+            // la file du thread mort et figerait l'app à la requête suivante.
+            mapViewLazy?.takeIf { viewResumed && it.isAttachedToWindow }?.onLowMemory()
         }
     }
 

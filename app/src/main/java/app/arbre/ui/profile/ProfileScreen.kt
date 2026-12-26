@@ -41,7 +41,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -148,8 +147,9 @@ fun ProfileScreen(
     val nbIdentifiees = capturedSpecies.size - nbIndeterminees
     val nbRemarquables = capturedRemarquables.size
 
-    val comptesArbres by produceState<ArbresDecouverts?>(null) {
-        value = ArbresDecouverts.load(arbreRepo, speciesIndex, speciesInfoRepo, remarquableInfoRepo)
+    var comptesArbres by remember { mutableStateOf<ArbresDecouverts?>(null) }
+    LaunchedEffect(capturedRemarquables) { // relu après un import de sauvegarde
+        comptesArbres = ArbresDecouverts.load(arbreRepo, captureRepo, speciesIndex, speciesInfoRepo, remarquableInfoRepo)
     }
     val arbresDecouverts = comptesArbres?.compter(capturedSpecies, capturedRemarquables)
 
