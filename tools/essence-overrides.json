@@ -279,5 +279,98 @@
         "fructification": null
       }
     }
+  },
+  "be8687340a3cdead5262cda2f783c533": {
+    "nom_latin": "Celtis occidentalis",
+    "_motif": "Fruits dès juin sur la fiche ; ils mûrissent en septembre-octobre (USDA Silvics).",
+    "_ecraser": {
+      "fruct": [
+        9,
+        10
+      ]
+    }
+  },
+  "f8f861279424d66f75acb04cdceb61c0": {
+    "nom_latin": "Zelkova serrata",
+    "_motif": "Fruits en juillet sur la fiche ; drupe brune en septembre-octobre (KPU Plant Database).",
+    "_ecraser": {
+      "fruct": [
+        9,
+        10
+      ]
+    }
+  },
+  "7b4b7180b0e9e3ef5afa0439da4d72cb": {
+    "nom_latin": "Zelkova carpinifolia",
+    "_motif": "Fruits en juin sur la fiche, un mois après les fleurs ; aucune source trouvée pour l espèce, donc retirés.",
+    "_ecraser": {
+      "fruct": null
+    }
+  },
+  "8ce26455420c32e8b053b1647f1b82e2": {
+    "nom_latin": "Cercidiphyllum japonicum",
+    "_motif": "Fruits de mai à juillet sur la fiche ; les gousses mûrissent et s ouvrent en automne (NC State, Arnold Arboretum).",
+    "_ecraser": {
+      "fruct": [
+        9,
+        10,
+        11
+      ]
+    }
+  },
+  "2e0e0934a52d2826953f0a965a78efc7": {
+    "nom_latin": "Morus alba",
+    "_motif": "Fruits en août-septembre sur la fiche ; les mûres tombent en juin-juillet, parfois août (Parc de Port-Cros, Jardiner Malin).",
+    "_ecraser": {
+      "fruct": [
+        6,
+        7,
+        8
+      ]
+    }
+  },
+  "31b2bf1b13a7c805a3b2826b9b2cf104": {
+    "nom_latin": "Betula pendula",
+    "_motif": "Fruits en mai-juin sur la fiche ; les chatons mûrissent à la fin de l été et se défont en automne (Forestry Commission, UCC).",
+    "_ecraser": {
+      "fruct": [
+        8,
+        9,
+        10
+      ]
+    }
+  },
+  "c86c98cdc2f94e2723878db7a57b5dae": {
+    "nom_latin": "Betula utilis",
+    "_motif": "Fruits en mai-juin sur la fiche ; les chatons mûrissent à la fin de l été et se défont en automne (Forestry Commission, UCC).",
+    "_ecraser": {
+      "fruct": [
+        8,
+        9,
+        10
+      ]
+    }
+  },
+  "370179978a9ffad4700567be45df78a2": {
+    "nom_latin": "Betula pubescens",
+    "_motif": "Fruits en mai-juin sur la fiche ; les chatons mûrissent à la fin de l été et se défont en automne (Forestry Commission, UCC).",
+    "_ecraser": {
+      "fruct": [
+        8,
+        9,
+        10
+      ]
+    }
+  },
+  "7ba866f3dc22d9a23a5b7cd22279a3d0": {
+    "nom_latin": "Betula utilis",
+    "_motif": "Fruits en mai-juin sur la fiche ; les chatons mûrissent à la fin de l été et se défont en automne (Forestry Commission, UCC).",
+    "_ecraser": {
+      "fruct": [
+        8,
+        9,
+        10
+      ]
+    }
   }
 }
