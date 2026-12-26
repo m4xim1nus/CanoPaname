@@ -26,6 +26,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -83,10 +84,13 @@ import kotlin.math.cos
  * de lancement, paliers, changement de cible, tous-découverts ; hystérésis et
  * throttle documentés en tête de `HuntMilestones.kt`). [statusLoop] cadence
  * la notification à 5 s avec le dernier texte de cible, plus un suffixe
- * d'honnêteté quand le GPS se tait. Une capture ré-émet le flow Room → la
- * machine relance vers la cible suivante avec acquittement vocal
- * (`TargetAcquired(afterCapture = true)`, calculé dans [toMilestoneReading] —
- * la cible annoncée figure dans les ids capturés).
+ * d'honnêteté quand le GPS se tait — et c'est elle qui fait dire la perte du
+ * signal, puisque sans fix le collect ne tourne plus (décisions pures dans
+ * `GpsSignal.kt`). Une exception ne tue plus le guidage en silence :
+ * [superviseGuidance] le relance, ou l'annonce et arrête la chasse. Une
+ * capture ré-émet le flow Room → la machine relance vers la cible suivante
+ * avec acquittement vocal (`TargetAcquired(afterCapture = true)`, calculé dans
+ * [toMilestoneReading] — la cible annoncée figure dans les ids capturés).
  *
  * Alerte espèce nouvelle (item 6) : sur les ticks où le guidage se tait, le
  * service tente une annonce opportuniste « Espèce nouvelle à 40 mètres. »
@@ -122,10 +126,9 @@ import kotlin.math.cos
  */
 class HuntAudioService : Service() {
 
-    // Le handler avale les exceptions des boucles (guidance/status) : un
-    // service de chasse doit devenir muet, pas faire tomber l'app en pleine
-    // balade — sans lui, un throw dans un launch part au
-    // Thread.uncaughtExceptionHandler et crashe le process.
+    // Dernier filet (superviseGuidance traite déjà les erreurs du guidage) : un
+    // throw dans un launch part sinon au Thread.uncaughtExceptionHandler et
+    // crashe le process en pleine balade.
     private val serviceScope = CoroutineScope(
         SupervisorJob() + Dispatchers.Main.immediate +
             CoroutineExceptionHandler { _, e -> Log.w("HuntAudioService", "boucle de chasse morte", e) },
@@ -136,6 +139,10 @@ class HuntAudioService : Service() {
     // État de la machine à jalons — muté uniquement dans le collect de
     // guidanceLoop (Main.immediate), meurt avec l'instance.
     private var milestoneState = MilestoneState()
+
+    // Signal GPS (perte / retour) — muté par watchGpsSignal, depuis les deux boucles.
+    private var gpsState = GpsSignalState()
+    private var lastUsableFix: Location? = null
 
     // État de l'alerte espèce nouvelle — mêmes règles que milestoneState ;
     // mourir avec l'instance EST le reset « par session » du one-shot.
@@ -202,7 +209,7 @@ class HuntAudioService : Service() {
             huntSession().consumeUiStopRequest()
             huntSession().setActive(true)
             voice = HuntVoice(applicationContext) { huntSession().setVoiceStatus(it) }
-            serviceScope.launch { guidanceLoop() }
+            serviceScope.launch { superviseGuidance() }
             serviceScope.launch { statusLoop() }
         }
         return START_NOT_STICKY
@@ -249,14 +256,53 @@ class HuntAudioService : Service() {
     }
 
     /**
+     * Relance [guidanceLoop] après une erreur ([onGuidanceFailure]) ;
+     * [milestoneState] survit, rien n'est ré-annoncé. Au bout de trop d'échecs
+     * rapprochés, le dit et arrête le service — arrêt subi, que `MapScreen`
+     * signale aussi.
+     */
+    private suspend fun superviseGuidance() {
+        var failures = GuidanceFailures()
+        while (true) {
+            try {
+                guidanceLoop()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                Log.w("HuntAudioService", "guidage en échec", e)
+            }
+            val restart = onGuidanceFailure(failures, SystemClock.elapsedRealtime())
+            failures = restart.failures
+            delay(restart.retryDelayMs ?: break)
+        }
+        voice?.speak(GUIDANCE_ABANDONED_SPOKEN)
+        // Laisse finir la phrase : onDestroy coupe la voix.
+        delay(FAREWELL_MS)
+        stopNow()
+    }
+
+    /**
+     * Signal GPS perdu ou retrouvé à annoncer maintenant, sinon `null`. Appelée
+     * par [guidanceLoop] (retour) et [statusLoop] (perte).
+     */
+    private fun watchGpsSignal(): GpsSignalChange? {
+        val age = lastUsableFix?.takeIf { milestoneState.announcedTargetId != null }?.ageMs()
+        val step = stepGpsSignal(gpsState, age, SystemClock.elapsedRealtime())
+        gpsState = step.state
+        return step.change
+    }
+
+    /**
      * Boucle de guidage : chaque émission (fix GPS ~500 ms, ou re-émission
      * Room après une capture) EST le tick de la machine à jalons — pas de
      * timer dédié. Vit dans le [serviceScope] : annulée par [stopNow] avant
      * `stopForeground`, aucune annonce orpheline possible. Un GPS qui se tait
      * fige `currentLocation` sur sa dernière valeur (jamais re-null) : la
-     * distance ne bouge plus, la machine se tait aussi.
+     * distance ne bouge plus, la machine se tait aussi (perte annoncée par
+     * [statusLoop]). `coroutineScope` : une relance ne laisse pas traîner les
+     * `stateIn` de la tentative précédente, et leur échec compte comme le sien.
      */
-    private suspend fun guidanceLoop() {
+    private suspend fun guidanceLoop(): Unit = coroutineScope {
         val remarquables = applicationContext.arbreRepository().arbresRemarquables()
         // Observés HORS du combine : un flip du toggle ou une capture d'espèce
         // ne doivent pas re-ticker la machine à jalons — lus par `.value` au
@@ -264,10 +310,10 @@ class HuntAudioService : Service() {
         // fenêtre avant la première émission Room/DataStore ne doit pas faire
         // annoncer comme nouvelle une espèce déjà capturée.
         val alertEnabled: StateFlow<Boolean?> = applicationContext.newSpeciesAlertStore().enabled
-            .stateIn(serviceScope, SharingStarted.Eagerly, null)
+            .stateIn(this, SharingStarted.Eagerly, null)
         val capturedSpecies: StateFlow<Set<Int>?> = applicationContext.captureRepository()
             .capturedSpeciesIndices()
-            .stateIn(serviceScope, SharingStarted.Eagerly, null)
+            .stateIn(this, SharingStarted.Eagerly, null)
         combine(
             applicationContext.captureRepository().capturedRemarquableIds(),
             // Un fix très imprécis (sous-bois, sortie de métro) ferait annoncer
@@ -288,9 +334,11 @@ class HuntAudioService : Service() {
                     SystemClock.elapsedRealtime(),
                 )
                 milestoneState = step.state
-                val guidance = step.announcement
-                if (guidance != null) {
-                    voice?.speak(formatAnnouncement(guidance))
+                if (loc != null) lastUsableFix = loc
+                val spoken = spokenTick(watchGpsSignal(), step.announcement?.let(::formatAnnouncement))
+                if (spoken != null) {
+                    voice?.speak(spoken)
+                    milestoneState = milestoneState.copy(lastSpokenAtMs = SystemClock.elapsedRealtime())
                 } else {
                     // Jamais deux speak dans le même tick (QUEUE_FLUSH) : le
                     // guidage garde priorité absolue, l'alerte espèce ne tente
@@ -440,11 +488,16 @@ class HuntAudioService : Service() {
 
     /**
      * Cadence la notification à 5 s avec le dernier texte de cible produit par
-     * [guidanceLoop] — filet de la mise à jour opportuniste du collect.
+     * [guidanceLoop] — filet de la mise à jour opportuniste du collect — et
+     * annonce la perte du GPS, que le collect ne peut pas voir.
      */
     private suspend fun statusLoop() {
         while (serviceScope.isActive) {
             notifyCurrent()
+            watchGpsSignal()?.let {
+                voice?.speak(it.spoken)
+                milestoneState = milestoneState.copy(lastSpokenAtMs = SystemClock.elapsedRealtime())
+            }
             delay(STATUS_REFRESH_MS)
         }
     }
@@ -515,7 +568,8 @@ class HuntAudioService : Service() {
         const val ACTION_STOP = "app.arbre.hunt.STOP"
         private const val LOCATION_OWNER = "hunt-audio"
         private const val STATUS_REFRESH_MS = 5_000L
-        private const val STALE_FIX_S = 30L
+        private const val STALE_FIX_S = GPS_LOST_AFTER_MS / 1_000
+        private const val FAREWELL_MS = 5_000L
 
         // Au même ordre de grandeur que l'anneau d'arrivée (50 m) : au-delà, la
         // position ne permet plus de dire dans quelle zone on est.
