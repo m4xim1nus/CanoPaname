@@ -1,6 +1,7 @@
 package app.arbre.ui.map
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.pm.PackageManager
 import android.database.SQLException
@@ -32,6 +33,7 @@ import app.arbre.util.ageMs
 import app.arbre.util.rememberCaptureHaptic
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.util.UUID
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
@@ -185,10 +187,23 @@ fun rememberCaptureController(
     // checks) — auparavant joué post-INSERT, ce qui plaçait le retour
     // kinesthésique ~3 s après le geste.
     suspend fun startCapture(arbre: Arbre) {
-        val photoUri = prepareCapture(ctx, arbre, viewModel, captureRepo, speciesIndex, snackbar)
-            ?: return
-        captureHaptic()
-        takePictureLauncher.launch(photoUri)
+        val failure = try {
+            val photoUri = prepareCapture(ctx, arbre, viewModel, captureRepo, speciesIndex, snackbar)
+                ?: return
+            captureHaptic()
+            takePictureLauncher.launch(photoUri)
+            return
+        } catch (e: IOException) {
+            Log.e("CaptureLauncher", "Fichier photo impossible à créer", e)
+            "Capture impossible (stockage plein ?)"
+        } catch (e: ActivityNotFoundException) {
+            Log.e("CaptureLauncher", "Aucune app caméra", e)
+            "Aucune app appareil photo disponible"
+        }
+        viewModel.consumePending()?.let {
+            File(File(ctx.getExternalFilesDir(null), "captures"), it.photoBasename).delete()
+        }
+        snackbar.showSnackbar(failure)
     }
 
     val cameraPermissionLauncher = rememberLauncherForActivityResult(
@@ -245,6 +260,7 @@ private suspend fun saveCapture(
         SaveOutcome.SAVED
     } catch (e: SQLException) {
         Log.e("CaptureLauncher", "INSERT capture échoué", e)
+        file.delete()
         SaveOutcome.NOT_SAVED
     }
 }

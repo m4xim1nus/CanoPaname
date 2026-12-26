@@ -56,6 +56,9 @@ class DatasetSyncTest {
         val new = old.copy(hauteurM = 22, circonferenceCm = 62, adresse = "après")
         assertEquals(listOf(old.copy(adresse = "après")), sync(listOf(old), listOf(new), captured = setOf(1L)).first)
         assertEquals(listOf(new), sync(listOf(old), listOf(new)).first)
+        // Une mesure absente à la capture se complète.
+        val unknown = old.copy(hauteurM = null, circonferenceCm = null)
+        assertEquals(listOf(new), sync(listOf(unknown), listOf(new), captured = setOf(1L)).first)
     }
 
     @Test fun `empty sides`() {

@@ -32,7 +32,7 @@ Origine commune : audit, 2026-12-26. Les fichiers cités ont été lus ; ce qui 
 
 ### Corrigé dans la foulée
 
-- ~~Un refresh du dataset n'atteignait jamais Room sur une app déjà installée (nouveaux pins non ouvrables), et aurait reverrouillé des badges acquis~~ — `DatasetSync`
+- ~~Un refresh du dataset n'atteignait jamais Room sur une app déjà installée (nouveaux pins non ouvrables), et aurait reverrouillé les badges Géant, Bonsaï, Vieux sage et Jeune pousse~~ — `DatasetSync`
 - ~~Fausses « NOUVELLE ESPÈCE » : célébration décidée par saison~~
 - ~~Capture perdue si l'Activity est recréée au retour de la caméra~~
 - ~~Import d'une grosse sauvegarde impossible (tout en mémoire, plafond 500 Mo)~~
@@ -40,6 +40,10 @@ Origine commune : audit, 2026-12-26. Les fichiers cités ont été lus ; ce qui 
 - ~~Splash infini si le style de carte est injoignable~~
 - ~~Tests de migration Room jamais exécutables (schémas non exposés, v1 absente)~~
 - ~~Dataset : export Ville de Paris du 2026-12-25, mesures aberrantes ignorées (> 50 m, > 10 m de tour), libellé « Paris 1Er Arrdt », résumé vandalisé de l'érable sycomore~~
+
+### À trancher avant la prochaine release
+
+- [creuser] Un refresh du dataset peut encore reverrouiller des badges qui dépendent du classement : Pokédex (le top 10, 50, 200 et 500 changent de composition avec l'export du 2026-12-25, ex. Charme commun remplace Poirier de Chine dans le top 10), Rareté (47 espèces rares changent d'effectif), Familier Cornus/Magnolia/Populus (une ou deux espèces de plus). Choix : persister les badges obtenus (DataStore id → date, union avec le calcul — l'ancien état n'est pas recalculable une fois l'app à jour, il faudrait embarquer de quoi l'amorcer), ou assumer (audit, 2026-12-26)
 
 ### Données et textes
 

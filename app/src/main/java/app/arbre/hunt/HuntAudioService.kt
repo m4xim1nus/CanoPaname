@@ -273,7 +273,7 @@ class HuntAudioService : Service() {
             // Un fix très imprécis (sous-bois, sortie de métro) ferait annoncer
             // une arrivée ou une nouvelle cible à tort : on garde le précédent.
             LocationProvider.currentLocation
-                .filter { it == null || !it.hasAccuracy() || it.accuracy <= MAX_GUIDANCE_ACCURACY_M }
+                .filter { it == null || it.isPreciseEnough() }
                 .onStart { emit(null) },
         ) { captured, loc -> captured to loc }
             .collect { (captured, loc) ->
@@ -457,10 +457,19 @@ class HuntAudioService : Service() {
      */
     private fun notifyCurrent() {
         lastNotifyAtMs = SystemClock.elapsedRealtime()
-        val ageS = LocationProvider.currentLocation.value?.ageMs()?.div(1_000)
-        val suffix = if (ageS != null && ageS > STALE_FIX_S) " (GPS muet depuis $ageS s)" else ""
+        val loc = LocationProvider.currentLocation.value
+        val ageS = loc?.ageMs()?.div(1_000)
+        val suffix = when {
+            ageS != null && ageS > STALE_FIX_S -> " (GPS muet depuis $ageS s)"
+            // Fix frais mais écarté par `guidanceLoop` : la distance est figée.
+            loc != null && !loc.isPreciseEnough() -> " (GPS imprécis)"
+            else -> ""
+        }
         notifyStatus(notificationText + suffix)
     }
+
+    private fun Location.isPreciseEnough(): Boolean =
+        !hasAccuracy() || accuracy <= MAX_GUIDANCE_ACCURACY_M
 
     // Mise à jour via notify(), jamais re-startForeground. Sans
     // POST_NOTIFICATIONS (révoquée en cours de route), notify est un no-op

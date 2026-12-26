@@ -31,9 +31,9 @@ internal data class DatasetDiff(val upserts: Int, val deletes: Int, val keptCapt
  * Compare deux jeux d'arbres **triés par id croissant** et émet le minimum
  * d'écritures pour passer de [installed] à [shipped]. Un arbre disparu
  * d'OpenData mais présent dans [capturedIds] est conservé, et un arbre capturé
- * garde les mesures sous lesquelles il a été capturé : les badges (Géant,
- * Bonsaï…) sont recalculés à la volée, un refresh ne doit pas reverrouiller un
- * badge acquis. Pur, testé en JVM.
+ * garde les mesures sous lesquelles il a été capturé : les badges de mesure
+ * (Géant, Bonsaï…) sont recalculés à la volée, un refresh ne doit pas les
+ * reverrouiller. Pur, testé en JVM.
  */
 internal fun diffArbres(
     installed: Iterator<ArbreEntity>,
@@ -56,7 +56,10 @@ internal fun diffArbres(
         } else if (new != null) {
             val current = old?.takeIf { oldId == newId }
             val target = if (current != null && newId in capturedIds) {
-                new.copy(hauteurM = current.hauteurM, circonferenceCm = current.circonferenceCm)
+                new.copy(
+                    hauteurM = current.hauteurM ?: new.hauteurM,
+                    circonferenceCm = current.circonferenceCm ?: new.circonferenceCm,
+                )
             } else {
                 new
             }
