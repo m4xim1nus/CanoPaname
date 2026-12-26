@@ -118,9 +118,7 @@ fun rememberSplashTipText(
             val pool = if (player == null) {
                 repository.unconditionalTips
             } else {
-                repository.tips.filter { tip ->
-                    tip.requires.all { req -> (player[req] ?: 0) > 0 }
-                }
+                repository.tips.filter { isEligible(it, player) }
             }
             pool.shuffled()
         }
@@ -153,6 +151,17 @@ fun rememberSplashTipText(
 
     return state
 }
+
+/**
+ * Tip affichable avec ces stats joueur : tous ses `requires` sont > 0, et tout
+ * nombre inséré dans la phrase vaut au moins 2 — les gabarits sont écrits au
+ * pluriel (« Tu as croisé {speciesCount} espèces »).
+ */
+internal fun isEligible(tip: SplashTip, player: Map<String, Int>): Boolean =
+    tip.requires.all { req ->
+        val min = if ("{$req}" in tip.text) 2 else 1
+        (player[req] ?: 0) >= min
+    }
 
 /**
  * Substitue les placeholders `{xxx}`. Clé absente → `"0"` (défensif : une

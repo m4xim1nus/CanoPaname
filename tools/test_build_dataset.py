@@ -1279,11 +1279,68 @@ class SplashTipsTest(unittest.TestCase):
         for t in intro:
             self.assertFalse(t.get("requires"), t["id"])
         # Placeholders connus uniquement, partout dans le statique.
+        known = self.PLACEHOLDERS | build_dataset.BUILD_PLACEHOLDERS
         for t in intro + static["tips"]:
             for ph in build_dataset.PLACEHOLDER_RE.findall(t.get("text", "")):
-                self.assertIn(ph, self.PLACEHOLDERS, (t["id"], ph))
+                self.assertIn(ph, known, (t["id"], ph))
             for req in t.get("requires", []):
                 self.assertIn(req, self.PLACEHOLDERS, (t["id"], req))
+
+    def test_static_never_hardcodes_the_tree_total(self):
+        text = build_dataset.STATIC_SPLASH_TIPS.read_text(encoding="utf-8")
+        self.assertNotRegex(text, r"\b2[1-3]\d\s000\b")
+
+    def test_static_tip_values(self):
+        values = build_dataset._static_tip_values(
+            [100, 50, 30, 1, 1], total_arbres=219_646, total_remarquables=181)
+        self.assertEqual(values.keys(), build_dataset.BUILD_PLACEHOLDERS)
+        self.assertEqual("".join(values["nbArbresMilliers"].split()), "219000")
+        self.assertEqual(values["nbEspeces"], "5")
+        self.assertEqual(values["nbRemarquables"], "181")
+        self.assertEqual(values["nbEspecesUniques"], "2")
+
+    def test_species_to_reach(self):
+        reach = build_dataset._species_to_reach
+        self.assertEqual(reach([50, 30, 20], 50), 1)
+        self.assertEqual(reach([50, 30, 20], 51), 2)
+        self.assertEqual(reach([50, 30, 20], 101), 0)
+
+    def _generate(self, counts, species_index):
+        """Écrit la banque de tips dans un fichier temporaire → `{id: texte}`."""
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "splash-tips.json"
+            with mock.patch.object(build_dataset, "OUT_SPLASH_TIPS", out), \
+                    mock.patch("builtins.print"):
+                build_dataset.write_splash_tips(
+                    species_index=species_index,
+                    count_by_sk=counts,
+                    heights_by_sk={}, circs_by_sk={},
+                    arr_by_sk={sk: {"1er": c} for sk, c in counts.items()},
+                    arr_total={"1er": sum(counts.values())},
+                    total_arbres=sum(counts.values()),
+                    total_remarquables=3,
+                    nom_commun_by_sk={},
+                    genre_info=[{"g": "Platanus", "fr": "Platane"}],
+                )
+            payload = json.loads(out.read_text(encoding="utf-8"))
+        return {t["id"]: t["text"] for t in payload["tips"]}
+
+    def test_generated_from_dataset(self):
+        tips = self._generate(
+            {0: 5000, 1: 3000, 2: 1999, 3: 1},
+            {("Platanus", "x hispanica"): 0, ("Acer", "campestre"): 1,
+             ("Tilia", "sp."): 2, ("Cedrus", "libani"): 3, ("Aronia", "x prunifolia"): 4},
+        )
+        for tid, text in tips.items():
+            leftover = set(build_dataset.PLACEHOLDER_RE.findall(text))
+            self.assertLessEqual(leftover, self.PLACEHOLDERS, tid)
+        self.assertIn("3 espèces d'arbres", tips["intro.species_count"])
+        # Aronia n'a plus d'arbre : son genre n'est pas « recensé ».
+        self.assertIn("Paris recense 4 genres", tips["dataset.total_genres"])
+        self.assertIn("platane, acer, tilia", tips["dataset.top3_genres"])
+        self.assertIn("100 % des arbres", tips["dataset.top3_genres"])
+        # Le bucket « Tilia sp. » n'est pas une espèce.
+        self.assertIn("3 espèces différentes", tips["dataset.diversity_top"])
 
     def test_static_ids_unique(self):
         with build_dataset.STATIC_SPLASH_TIPS.open(encoding="utf-8") as f:

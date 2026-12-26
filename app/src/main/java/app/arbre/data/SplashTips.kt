@@ -8,8 +8,8 @@ import org.json.JSONObject
 /**
  * Tip splash. `text` peut contenir des placeholders `{xxx}` substitués au
  * runtime par [SplashTipsController]. `requires` non vide → tous les
- * placeholders listés doivent être > 0 (filtre les phrases joueur en
- * début de partie).
+ * placeholders listés doivent être > 0, et ≥ 2 s'ils sont écrits dans la
+ * phrase (filtre les phrases joueur en début de partie).
  */
 data class SplashTip(
     val id: String,

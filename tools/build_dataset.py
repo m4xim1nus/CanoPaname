@@ -70,6 +70,12 @@ STATIC_SPLASH_TIPS = ROOT / "tools" / "splash-tips-static.json"
 # autre clé `{xxx}` rencontrée dans un tip player du JSON statique fait
 # planter le build — sinon affichage de `Tu as croisé {???} espèces.` brut.
 SUPPORTED_PLACEHOLDERS = {"speciesCount", "remarquableCount", "daysSinceFirst"}
+# Placeholders des tips statiques remplacés au build (cf. `_static_tip_values`) :
+# un chiffre du dataset écrit en dur se périme au refresh suivant.
+BUILD_PLACEHOLDERS = {
+    "nbArbresMilliers", "nbEspeces", "nbRemarquables",
+    "nbEspecesUniques", "nbEspecesMoitie",
+}
 PLACEHOLDER_RE = re.compile(r"\{([a-zA-Z]+)\}")
 
 # Filtrage strict des arrondissements parisiens dans les agrégats `arr_*` :
@@ -2806,6 +2812,34 @@ def _percent(num: int, denom: int) -> float:
     return (num * 100.0 / denom) if denom else 0.0
 
 
+def _species_to_reach(counts_desc: list[int], target: float) -> int:
+    """Nombre d'espèces (les plus fournies d'abord) pour cumuler `target` arbres,
+    0 si elles n'y suffisent pas (PURE)."""
+    cumul = 0
+    for i, c in enumerate(counts_desc, start=1):
+        cumul += c
+        if cumul >= target:
+            return i
+    return 0
+
+
+def _static_tip_values(
+    identified_counts_desc: list[int],
+    total_arbres: int,
+    total_remarquables: int,
+) -> dict[str, str]:
+    """Valeurs des `BUILD_PLACEHOLDERS`, prêtes à insérer dans un tip (PURE)."""
+    return {
+        "nbArbresMilliers": _format_int_fr(total_arbres // 1000 * 1000),
+        "nbEspeces": _format_int_fr(len(identified_counts_desc)),
+        "nbRemarquables": _format_int_fr(total_remarquables),
+        "nbEspecesUniques": _format_int_fr(
+            sum(1 for c in identified_counts_desc if c == 1)),
+        "nbEspecesMoitie": _format_int_fr(
+            _species_to_reach(identified_counts_desc, total_arbres * 0.5)),
+    }
+
+
 def write_splash_tips(
     species_index: dict[tuple[str, str], int],
     count_by_sk: dict[int, int],
@@ -2855,10 +2889,10 @@ def write_splash_tips(
     for t in intro_tips + other_tips:
         text = t.get("text", "")
         for ph in PLACEHOLDER_RE.findall(text):
-            if ph not in SUPPORTED_PLACEHOLDERS:
+            if ph not in SUPPORTED_PLACEHOLDERS | BUILD_PLACEHOLDERS:
                 raise ValueError(
                     f"tip '{t['id']}' utilise placeholder inconnu '{{{ph}}}' "
-                    f"(supportés: {sorted(SUPPORTED_PLACEHOLDERS)})"
+                    f"(supportés: {sorted(SUPPORTED_PLACEHOLDERS | BUILD_PLACEHOLDERS)})"
                 )
 
     # --- Génération des tips dataset. ----------------------------------------
@@ -2918,6 +2952,11 @@ def write_splash_tips(
         key=lambda kv: -kv[1],
     )
     n_identified = len(sorted_sk)
+    counts_desc = [c for _, c in sorted_sk]
+    tip_values = _static_tip_values(counts_desc, total_arbres, total_remarquables)
+    for t in intro_tips + other_tips:
+        t["text"] = PLACEHOLDER_RE.sub(
+            lambda m: tip_values.get(m.group(1), m.group(0)), t["text"])
     # Nom vernaculaire de genre (« Chêne » pour Quercus), fallback latin nu.
     genre_fr: dict[str, str] = {}
     if genre_info:
@@ -3151,16 +3190,8 @@ def write_splash_tips(
         )
 
     # Pareto : combien d'espèces pour atteindre 50 % et 80 % du total.
-    cumul = 0
-    n_for_50 = 0
-    n_for_80 = 0
-    for i, (_, c) in enumerate(sorted_sk, start=1):
-        cumul += c
-        if n_for_50 == 0 and cumul >= total_arbres * 0.5:
-            n_for_50 = i
-        if n_for_80 == 0 and cumul >= total_arbres * 0.8:
-            n_for_80 = i
-            break
+    n_for_50 = _species_to_reach(counts_desc, total_arbres * 0.5)
+    n_for_80 = _species_to_reach(counts_desc, total_arbres * 0.8)
     if n_for_50:
         push(
             "dataset.pareto_50",
@@ -3192,7 +3223,7 @@ def write_splash_tips(
     if n_h_30:
         push(
             "dataset.height_30",
-            f"{_format_int_fr(n_h_30)} arbres parisiens dépassent les 30 m. "
+            f"{_format_int_fr(n_h_30)} arbres parisiens font 30 m ou plus. "
             f"Pas si fréquent en ville."
         )
     if n_h_20:
@@ -3215,13 +3246,13 @@ def write_splash_tips(
     if n_c_400:
         push(
             "dataset.circ_400",
-            f"{_format_int_fr(n_c_400)} troncs parisiens font plus de 4 m de tour. "
+            f"{_format_int_fr(n_c_400)} troncs parisiens font au moins 4 m de tour. "
             f"Il faut s'y mettre à plusieurs pour en faire le tour."
         )
     if n_c_200:
         push(
             "dataset.circ_200",
-            f"{_format_int_fr(n_c_200)} troncs parisiens dépassent les 2 m de tour. "
+            f"{_format_int_fr(n_c_200)} troncs parisiens font au moins 2 m de tour. "
             f"De quoi se cacher derrière, presque."
         )
 
@@ -3264,9 +3295,11 @@ def write_splash_tips(
             f"Petits, denses, anciens — l'arbre n'avait pas la place."
         )
 
-    # Diversité par arrondissement : nb d'espèces distinctes.
+    # Diversité par arrondissement : nb d'espèces identifiées distinctes.
     arr_species_count: dict[str, int] = defaultdict(int)
     for sk, arr_counts in arr_by_sk.items():
+        if is_unknown_species(*sk_to_pair[sk]):
+            continue
         for arr in arr_counts.keys():
             arr_species_count[arr] += 1
     paris_diversity = sorted(
@@ -3344,11 +3377,12 @@ def write_splash_tips(
     genres_sorted = sorted(genre_count.items(), key=lambda kv: -kv[1])
     if len(genres_sorted) >= 3:
         top3_genres = genres_sorted[:3]
-        names = ", ".join(g for g, _ in top3_genres)
+        names = ", ".join(_lower_label(genre_fr.get(g, g)) for g, _ in top3_genres)
+        top3_pct = _percent(sum(c for _, c in top3_genres), total_arbres)
         push(
             "dataset.top3_genres",
             f"Les 3 genres les plus présents à Paris : {names}. "
-            f"Ils s'occupent de la majorité du paysage."
+            f"À eux trois, {top3_pct:.0f} % des arbres de la ville."
         )
 
     most_diverse_genre = max(genre_species.items(), key=lambda kv: len(kv[1]))
@@ -3362,9 +3396,11 @@ def write_splash_tips(
             f"À ce stade, ce n'est plus un arbre, c'est une famille nombreuse."
         )
 
+    # Genres présents : l'index garde aussi ceux qui n'ont plus aucun arbre.
+    n_genres = sum(1 for c in genre_count.values() if c > 0)
     push(
         "dataset.total_genres",
-        f"Paris recense {len(genre_count)} genres botaniques. "
+        f"Paris recense {n_genres} genres botaniques. "
         f"Linné aurait fait des fiches."
     )
 
@@ -3439,7 +3475,7 @@ def write_splash_tips(
         push(
             "dataset.mean_height",
             f"La hauteur moyenne d'un arbre parisien tourne autour de "
-            f"{mean_h:.1f} m. Étonnamment modeste."
+            f"{mean_h:.0f} m. Étonnamment modeste."
         )
 
     # Circonférence moyenne.
