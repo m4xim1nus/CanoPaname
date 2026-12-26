@@ -8,6 +8,7 @@ Sorties :
 - ../app/src/main/assets/arbres-paris.geojson        (MapLibre, source clusterisée)
 - ../app/src/main/assets/species-index.json          (lookup int -> {genre, espece})
 - ../app/src/main/assets/dataset-stats.json          (totals affichés en Arboretum)
+- ../app/src/main/assets/classements-passes.json     (classements des versions passées, pour que les badges restent acquis)
 - ../app/src/main/assets/arr-species.json            (slug ArrKey -> ids d'arbres remarquables + centroïde — dénominateur des badges « Familier d'arrondissement »)
 
 Schéma SQLite identique à celui que Room générerait pour `ArbreEntity` —
@@ -59,6 +60,7 @@ OUT_REMARQUABLES_INFO = ASSETS_DIR / "remarquables-info.json"
 OUT_GENRE_INFO = ASSETS_DIR / "genre-info.json"
 OUT_SPLASH_TIPS = ASSETS_DIR / "splash-tips.json"
 OUT_ARR_SPECIES = ASSETS_DIR / "arr-species.json"
+OUT_CLASSEMENTS_PASSES = ASSETS_DIR / "classements-passes.json"
 OUT_SPECIES_PHOTOS_DIR = ASSETS_DIR / "species-photos"
 OUT_SPECIES_PHOTOS_MANIFEST = ASSETS_DIR / "species-photos.json"
 OUT_CREDITS_MD = ROOT / "CREDITS.md"
@@ -3731,6 +3733,65 @@ def verify_species_invariants(
             )
 
 
+def lire_classement(assets_dir: Path) -> dict | None:
+    """Classement porté par les assets d'un dossier, ou `None` s'ils manquent.
+
+    C'est tout ce dont les badges dépendent dans le dataset : rang des espèces,
+    espèces à 1..5 arbres, arbres remarquables par arrondissement (les genres se
+    déduisent des rangs, le genre d'un `sk` ne changeant jamais). Lu côté app
+    par `Classement.kt`.
+    """
+    chemins = [assets_dir / n for n in
+               ("species-index.json", "species-info.json", "arr-species.json")]
+    if not all(c.exists() for c in chemins):
+        return None
+    index, info, arr = (json.loads(c.read_text(encoding="utf-8")) for c in chemins)
+    classees = sorted((e for e in index if e.get("n") and not e.get("u")),
+                      key=lambda e: e["n"])
+    rares: dict[str, list[int]] = defaultdict(list)
+    for e in sorted(info, key=lambda e: e["i"]):
+        if 1 <= e["stats"]["count"] <= 5:
+            rares[str(e["stats"]["count"])].append(e["i"])
+    return {
+        "rangs": [e["i"] for e in classees],
+        "rares": dict(sorted(rares.items())),
+        # Avant la v1.4.0, `arr-species.json` ne portait pas les ids d'arbres.
+        "remarquables": {
+            slug: sorted(a["remarquable_ids"]) for slug, a in arr.items()
+            if isinstance(a, dict) and a.get("remarquable_ids")
+        },
+    }
+
+
+def _ecrire_classements(passes: list[dict], path: Path) -> None:
+    # Une ligne par version : un ajout se lit dans le diff git.
+    lignes = ",\n".join(
+        json.dumps(p, ensure_ascii=False, separators=(",", ":")) for p in passes)
+    path.write_text(f"[\n{lignes}\n]\n" if passes else "[]\n", encoding="utf-8")
+
+
+def archiver_classement(classement: dict | None, version: str, path: Path) -> None:
+    """Ajoute un classement à l'archive, sauf s'il y est déjà.
+
+    Un badge est accordé s'il est mérité avec le classement courant ou avec un
+    classement archivé : ne jamais retirer une version publiée de ce fichier.
+    """
+    passes = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
+    connu = any({k: v for k, v in p.items() if k != "version"} == classement
+                for p in passes)
+    if classement is None or connu:
+        return
+    _ecrire_classements([*passes, {"version": version, **classement}], path)
+
+
+def retirer_classement_courant(courant: dict | None, version: str, path: Path) -> None:
+    """Annule l'archivage `version` si le build n'a finalement rien changé."""
+    passes = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
+    gardes = [p for p in passes if p != {"version": version, **(courant or {})}]
+    if len(gardes) != len(passes):
+        _ecrire_classements(gardes, path)
+
+
 def build(csv_path: Path, db_path: Path, geojson_path: Path) -> None:
     # Garde-fou : regénérer la DB sans species-index réindexerait à zéro et
     # casserait les captures Room déjà stockées chez l'utilisateur (qui
@@ -3770,6 +3831,12 @@ def build(csv_path: Path, db_path: Path, geojson_path: Path) -> None:
     pre_sk_set, pre_wp_present_by_sk = load_pre_build_state(
         OUT_SPECIES_INDEX, OUT_SPECIES_INFO,
     )
+
+    # Archivé avant la première écriture : un build interrompu ne doit pas
+    # perdre le classement sortant. Annulé en fin de build s'il n'a pas changé.
+    version_sortante = f"avant le build du {time.strftime('%Y-%m-%d %H:%M')}"
+    archiver_classement(
+        lire_classement(ASSETS_DIR), version_sortante, OUT_CLASSEMENTS_PASSES)
 
     if db_path.exists():
         db_path.unlink()
@@ -4101,6 +4168,9 @@ def build(csv_path: Path, db_path: Path, geojson_path: Path) -> None:
         nom_commun_by_sk=nom_commun_by_sk,
         genre_info=genre_info,
     )
+
+    retirer_classement_courant(
+        lire_classement(ASSETS_DIR), version_sortante, OUT_CLASSEMENTS_PASSES)
 
     db_mb = db_path.stat().st_size // 1_000_000
     gj_mb = geojson_path.stat().st_size // 1_000_000

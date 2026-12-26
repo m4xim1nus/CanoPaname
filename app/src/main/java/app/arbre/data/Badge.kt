@@ -183,31 +183,53 @@ object BadgeCatalog {
 
     /** Badges « Familier des … » (un par genre éligible). */
     fun genreBadges(speciesIndex: SpeciesIndex, genreInfo: GenreInfoRepository): List<BadgeDef> =
-        familierGenres(speciesIndex).map { genre ->
-            val plural = frenchPluralLower(genreInfo.get(genre)?.nomFr ?: genre)
-            BadgeDef(
-                id = genreBadgeId(genre),
-                label = "Familier des $plural",
-                description = "Toutes les espèces de $plural recensées à Paris, capturées.",
-                category = BadgeCategory.BOTANIQUE,
-            )
-        }
+        familierGenres(speciesIndex).map { genreBadge(it, genreInfo) }
+
+    private fun genreBadge(genre: String, genreInfo: GenreInfoRepository): BadgeDef {
+        val plural = frenchPluralLower(genreInfo.get(genre)?.nomFr ?: genre)
+        return BadgeDef(
+            id = genreBadgeId(genre),
+            label = "Familier des $plural",
+            description = "Toutes les espèces de $plural recensées à Paris, capturées.",
+            category = BadgeCategory.BOTANIQUE,
+        )
+    }
 
     /** Badges « Familier du … » (un par ArrKey ayant au moins un arbre
      *  remarquable). Les arr sans remarquable sont absents du catalogue. */
     fun arrBadges(arrSpecies: ArrSpeciesIndex): List<BadgeDef> =
-        arrSpecies.keysWithRemarquables.map { key ->
-            val where = when (key) {
-                is ArrKey.Paris -> "du ${key.label()} arrondissement"
-                else -> "du ${key.label()}"
-            }
-            BadgeDef(
-                id = arrBadgeId(key),
-                label = "Familier du ${key.label()}",
-                description = "Tous les arbres remarquables $where, capturés.",
-                category = BadgeCategory.GEOGRAPHIE,
-            )
+        arrSpecies.keysWithRemarquables.map(::arrBadge)
+
+    private fun arrBadge(key: ArrKey): BadgeDef {
+        val where = when (key) {
+            is ArrKey.Paris -> "du ${key.label()} arrondissement"
+            else -> "du ${key.label()}"
         }
+        return BadgeDef(
+            id = arrBadgeId(key),
+            label = "Familier du ${key.label()}",
+            description = "Tous les arbres remarquables $where, capturés.",
+            category = BadgeCategory.GEOGRAPHIE,
+        )
+    }
+
+    /**
+     * Badges « Familier » qui existaient avec un classement passé et plus avec
+     * le dataset courant (genre repassé sous le seuil, arrondissement sans
+     * remarquable). Affichés seulement s'ils sont acquis.
+     */
+    fun retires(
+        passes: List<Classement>,
+        genreInfo: GenreInfoRepository,
+        catalog: List<BadgeDef>,
+    ): List<BadgeDef> {
+        val presents = catalog.map { it.id }.toSet()
+        val genres = passes.flatMap { it.genresFamiliers }.distinct().sorted()
+        val arrs = passes.flatMap { it.remarquablesParArr.filterValues(Set<Long>::isNotEmpty).keys }
+            .distinct().sortedBy { it.sortKey() }
+        return (genres.map { genreBadge(it, genreInfo) } + arrs.map(::arrBadge))
+            .filter { it.id !in presents }
+    }
 
     /** Catalogue complet : statiques + Familier de genre + Familier d'arrondissement. */
     fun full(

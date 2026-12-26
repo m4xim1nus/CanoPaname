@@ -2477,5 +2477,58 @@ class RefreshDecembre2026Test(unittest.TestCase):
         self.assertIsNone(build_dataset.plausible(None, build_dataset.MAX_HAUTEUR_M))
 
 
+class ClassementsPassesTest(unittest.TestCase):
+    """Archive des classements : les badges acquis en dépendent."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name)
+        self.archive = self.dir / "classements-passes.json"
+
+    def _assets(self, n_par_sk, count_par_sk):
+        index = [{"i": 9, "g": "Acer", "e": "sp.", "u": True, "nv": "x"}]
+        index += [{"i": sk, "g": "Acer", "e": f"e{sk}", "nv": f"n{sk}", "n": n}
+                  for sk, n in n_par_sk.items()]
+        info = [{"i": sk, "stats": {"count": c}} for sk, c in count_par_sk.items()]
+        arr = {"2": {"remarquable_ids": []}, "5": {"remarquable_ids": [12, 11]}}
+        for nom, data in (("species-index", index), ("species-info", info),
+                          ("arr-species", arr)):
+            (self.dir / f"{nom}.json").write_text(json.dumps(data), encoding="utf-8")
+
+    def _versions(self):
+        return [p["version"] for p in json.loads(self.archive.read_text(encoding="utf-8"))]
+
+    def test_lit_rangs_rares_et_remarquables(self):
+        self._assets({1: 2, 2: 1}, {1: 5, 2: 600, 9: 1, 3: 0})
+        self.assertEqual(build_dataset.lire_classement(self.dir), {
+            "rangs": [2, 1], "rares": {"1": [9], "5": [1]}, "remarquables": {"5": [11, 12]},
+        })
+
+    def test_assets_absents(self):
+        self.assertIsNone(build_dataset.lire_classement(self.dir))
+        build_dataset.archiver_classement(None, "v", self.archive)
+        self.assertFalse(self.archive.exists())
+
+    def test_classement_change_reste_archive(self):
+        self._assets({1: 1, 2: 2}, {1: 9, 2: 3})
+        build_dataset.archiver_classement(build_dataset.lire_classement(self.dir), "v1", self.archive)
+        self._assets({1: 2, 2: 1}, {1: 9, 2: 10})
+        build_dataset.retirer_classement_courant(build_dataset.lire_classement(self.dir), "v1", self.archive)
+        self.assertEqual(self._versions(), ["v1"])
+
+    def test_build_sans_changement_n_archive_rien(self):
+        self._assets({1: 1}, {1: 9})
+        c = build_dataset.lire_classement(self.dir)
+        build_dataset.archiver_classement(c, "v1", self.archive)
+        build_dataset.archiver_classement(c, "v2", self.archive)
+        self.assertEqual(self._versions(), ["v1"])
+        # « v2 » n'a jamais été écrit : la version publiée identique reste.
+        build_dataset.retirer_classement_courant(c, "v2", self.archive)
+        self.assertEqual(self._versions(), ["v1"])
+        build_dataset.retirer_classement_courant(c, "v1", self.archive)
+        self.assertEqual(self._versions(), [])
+
+
 if __name__ == "__main__":
     unittest.main()

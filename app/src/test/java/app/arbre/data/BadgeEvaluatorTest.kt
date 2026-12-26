@@ -195,6 +195,7 @@ class BadgeEvaluatorTest {
             captures = listOf(capture(arbreId = 1L, speciesIndex = 42, ts = ts)),
             arbresById = mapOf(1L to arbre(id = 1L)),
             speciesInfo = info,
+            speciesIndex = pokedexSpeciesIndex(50),
         )
         assertEquals(ts, binaryUnlockedAt(states, BadgeCatalog.ESPECE_TRINITE.id))
         assertNull(binaryUnlockedAt(states, BadgeCatalog.ESPECE_UNIQUE.id))
@@ -209,6 +210,7 @@ class BadgeEvaluatorTest {
             captures = listOf(capture(arbreId = 1L, speciesIndex = 7, ts = 1L)),
             arbresById = mapOf(1L to arbre(id = 1L)),
             speciesInfo = info,
+            speciesIndex = pokedexSpeciesIndex(50),
         )
         assertNotNull(binaryUnlockedAt(states, BadgeCatalog.ESPECE_UNIQUE.id))
     }
@@ -219,6 +221,7 @@ class BadgeEvaluatorTest {
             captures = listOf(capture(arbreId = 1L, speciesIndex = 42, ts = 1L)),
             arbresById = mapOf(1L to arbre(id = 1L)),
             speciesInfo = info,
+            speciesIndex = pokedexSpeciesIndex(50),
         )
         assertTrue(BadgeCatalog.ESPECE_RARETE.values.all { binaryUnlockedAt(states, it.id) == null })
     }
@@ -231,6 +234,7 @@ class BadgeEvaluatorTest {
             captures = listOf(capture(arbreId = 1L, speciesIndex = 42, remarquable = true, ts = 1L)),
             arbresById = mapOf(1L to arbre(id = 1L, remarquable = true)),
             speciesInfo = info,
+            speciesIndex = pokedexSpeciesIndex(50),
         )
         assertNull(binaryUnlockedAt(states, BadgeCatalog.ESPECE_UNIQUE.id))
     }
@@ -544,7 +548,9 @@ class BadgeEvaluatorTest {
         speciesIndex: SpeciesIndex = emptySpeciesIndex,
         arrSpecies: ArrSpeciesIndex = emptyArrSpecies,
     ): List<BadgeState> {
-        val unlocks = BadgeEvaluator.evaluate(captures, arbresById, speciesInfo, speciesIndex, arrSpecies)
+        val unlocks = BadgeEvaluator.evaluate(
+            captures, arbresById, Classement.courant(speciesIndex, speciesInfo, arrSpecies),
+        )
         return BadgeCatalog.full(speciesIndex, emptyGenreInfo, arrSpecies)
             .map { def -> BadgeState(def = def, unlockedAt = unlocks[def.id]) }
     }

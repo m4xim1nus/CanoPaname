@@ -78,11 +78,12 @@ class ArrSpeciesIndex(
             for (i in 0 until arr.length()) out.add(arr.getLong(i))
             return out
         }
-
-        private fun slugToArrKey(slug: String): ArrKey? = when (slug) {
-            "vincennes" -> ArrKey.BoisVincennes
-            "boulogne" -> ArrKey.BoisBoulogne
-            else -> slug.toIntOrNull()?.takeIf { it in 1..20 }?.let { ArrKey.Paris(it) }
-        }
     }
+}
+
+/** Inverse de [ArrKey.idSlug] ; `null` si le slug est inconnu. */
+internal fun slugToArrKey(slug: String): ArrKey? = when (slug) {
+    "vincennes" -> ArrKey.BoisVincennes
+    "boulogne" -> ArrKey.BoisBoulogne
+    else -> slug.toIntOrNull()?.takeIf { it in 1..20 }?.let { ArrKey.Paris(it) }
 }

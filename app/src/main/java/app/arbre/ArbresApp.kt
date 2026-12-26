@@ -10,6 +10,7 @@ import app.arbre.data.ArbreRepository
 import app.arbre.data.ArrSpeciesIndex
 import app.arbre.data.BadgeRepository
 import app.arbre.data.CaptureRepository
+import app.arbre.data.Classement
 import app.arbre.data.DatasetStats
 import app.arbre.data.GenreInfoRepository
 import app.arbre.data.NewSpeciesAlertStore
@@ -62,6 +63,7 @@ class ArbresApp : Application() {
         BadgeRepository(
             captureRepository, arbreRepository, speciesInfoRepository,
             speciesIndex, genreInfoRepository, arrSpeciesIndex,
+            Classement.chargerPasses(this, speciesIndex),
         )
     }
 

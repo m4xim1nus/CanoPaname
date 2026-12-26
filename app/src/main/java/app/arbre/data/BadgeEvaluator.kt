@@ -7,37 +7,46 @@ package app.arbre.data
  * badges absents de la map sont verrouillés) — l'assemblage avec les libellés
  * du catalogue (statique + familles dynamiques « Familier ») se fait dans
  * `BadgeRepository`. Coût O(n) par capture, trivial à l'échelle perso.
+ *
+ * Un badge acquis le reste quand le dataset change : [evaluateAll] rejoue le
+ * balayage avec chaque [Classement] connu et garde la date la plus ancienne.
  */
 object BadgeEvaluator {
+
+    /** Badges mérités avec **au moins un** des [classements], à la date la plus ancienne. */
+    fun evaluateAll(
+        captures: List<Capture>,
+        arbresById: Map<Long, Arbre>,
+        classements: List<Classement>,
+    ): Map<String, Long> {
+        val unlocks = HashMap<String, Long>()
+        for (classement in classements) {
+            for ((id, ts) in evaluate(captures, arbresById, classement)) {
+                unlocks[id] = minOf(ts, unlocks[id] ?: ts)
+            }
+        }
+        return unlocks
+    }
 
     fun evaluate(
         captures: List<Capture>,
         arbresById: Map<Long, Arbre>,
-        speciesInfo: SpeciesInfoRepository,
-        speciesIndex: SpeciesIndex,
-        arrSpecies: ArrSpeciesIndex,
+        classement: Classement,
     ): Map<String, Long> {
         val sorted = captures.sortedBy { it.timestamp }
         val unlocks = HashMap<String, Long>()
 
         // Accumulateurs des familles « Familier ».
         val capturedSks = HashSet<Int>()
-        // Ids d'arbres **remarquables** capturés, segmentés par arr de l'arbre.
-        // Familier d'arr = couverture de tous les ids `remarquable_ids` de l'arr.
-        val capturedRemarquableIdsByArr = HashMap<ArrKey, MutableSet<Long>>()
+        val capturedRemarquables = HashSet<Long>()
         // Accumulateur Pokédex : exclut les captures remarquables (sémantique
         // Catalogue/Arboretum, alignée sur les chapitres par fréquence).
         val capturedSksNonRemarquable = HashSet<Int>()
 
-        // Pré-calcul une fois : palier N → set des sks d'espèces actives ayant
-        // pokedexNumber ∈ [1..N]. Coût négligeable (≈ 6 × 800 entrées au pire).
+        // Palier N → les N espèces les plus communes. Si le classement en compte
+        // moins, le palier porte sur toutes.
         val pokedexTargets: Map<Int, Set<Int>> = BadgeCatalog.POKEDEX_THRESHOLDS
-            .associateWith { threshold ->
-                speciesIndex.entries()
-                    .filter { it.isActive && (it.pokedexNumber ?: 0) in 1..threshold }
-                    .map { it.index }
-                    .toSet()
-            }
+            .associateWith { classement.rangs.take(it).toSet() }
 
         for (capture in sorted) {
             val ts = capture.timestamp
@@ -48,8 +57,8 @@ object BadgeEvaluator {
             // Espèces ultra-rares : compte exact d'individus dans Paris (1..5).
             // Les captures de remarquables n'alimentent pas la dimension espèce.
             if (!capture.remarquable) {
-                val count = speciesInfo.get(capture.speciesIndex)?.stats?.count
-                val rarityBadge = count?.let(BadgeCatalog.ESPECE_RARETE::get)
+                val rarityBadge = classement.effectifsRares[capture.speciesIndex]
+                    ?.let(BadgeCatalog.ESPECE_RARETE::get)
                 if (rarityBadge != null) unlockOnce(unlocks, rarityBadge.id, true, ts)
             }
 
@@ -65,58 +74,51 @@ object BadgeEvaluator {
             // quand un refresh OpenData le réétiquette (cf. `DatasetSync`) —
             // la dériver d'ici reverrouillerait des badges acquis.
             val sk = capture.speciesIndex
-            if (speciesIndex.get(sk) != null) {
-                capturedSks.add(sk)
-                evaluateFamilierGenre(unlocks, speciesIndex, sk, capturedSks, ts)
-                if (capture.remarquable && arbre != null) {
-                    evaluateFamilierArr(unlocks, arrSpecies, capturedRemarquableIdsByArr, arbre, ts)
-                }
-                if (!capture.remarquable) {
-                    capturedSksNonRemarquable.add(sk)
-                    evaluatePokedex(unlocks, pokedexTargets, capturedSksNonRemarquable, ts)
-                }
+            capturedSks.add(sk)
+            evaluateFamilierGenre(unlocks, classement, sk, capturedSks, ts)
+            if (capture.remarquable) {
+                capturedRemarquables.add(capture.arbreId)
+                evaluateFamilierArr(unlocks, classement, capture.arbreId, capturedRemarquables, ts)
+            } else {
+                capturedSksNonRemarquable.add(sk)
+                evaluatePokedex(unlocks, pokedexTargets, capturedSksNonRemarquable, ts)
             }
         }
         return unlocks
     }
 
     /** Familier d'un genre : toutes les espèces *identifiées* du genre capturées
-     *  (`genreCount` exclut le `(G, sp.)`). N'agit que sur les genres éligibles. */
+     *  (le `(G, sp.)` n'a pas de rang). N'agit que sur les genres éligibles. */
     private fun evaluateFamilierGenre(
         unlocks: MutableMap<String, Long>,
-        speciesIndex: SpeciesIndex,
+        classement: Classement,
         sk: Int,
         capturedSks: Set<Int>,
         ts: Long,
     ) {
-        val genre = speciesIndex.genreOf(sk) ?: return
-        val target = speciesIndex.genreCount(genre)
-        if (target >= BadgeCatalog.GENRE_FAMILIER_MIN_SPECIES &&
-            speciesIndex.capturedCountInGenre(genre, capturedSks) == target
-        ) {
-            unlockOnce(unlocks, BadgeCatalog.genreBadgeId(genre), true, ts)
+        for (genre in classement.genresFamiliers) {
+            val target = classement.especesParGenre.getValue(genre)
+            if (sk in target && capturedSks.containsAll(target)) {
+                unlockOnce(unlocks, BadgeCatalog.genreBadgeId(genre), true, ts)
+            }
         }
     }
 
     /** Familier d'un arrondissement : capture de **chaque** arbre remarquable
      *  individuel de l'arr. Comparaison directe d'ids — pas de propagation
-     *  espèce/genre. N'agit que sur les captures `remarquable == true`
-     *  (l'appelant le garantit) et sur l'arr de l'arbre. Les arr sans aucun
-     *  remarquable sont court-circuités. */
+     *  espèce/genre. L'arr est celui du classement, pas l'adresse de l'arbre,
+     *  que la Ville peut corriger après coup. */
     private fun evaluateFamilierArr(
         unlocks: MutableMap<String, Long>,
-        arrSpecies: ArrSpeciesIndex,
-        capturedRemarquableIdsByArr: MutableMap<ArrKey, MutableSet<Long>>,
-        arbre: Arbre,
+        classement: Classement,
+        arbreId: Long,
+        capturedRemarquables: Set<Long>,
         ts: Long,
     ) {
-        val arr = parseArrKey(arbre.adresse)
-        val arrTarget = arrSpecies.remarquableArbreIdsOf(arr)
-        if (arrTarget.isEmpty()) return
-        val seen = capturedRemarquableIdsByArr.getOrPut(arr) { HashSet() }
-        seen.add(arbre.id)
-        if (seen.containsAll(arrTarget)) {
-            unlockOnce(unlocks, BadgeCatalog.arrBadgeId(arr), true, ts)
+        for ((arr, target) in classement.remarquablesParArr) {
+            if (arbreId in target && capturedRemarquables.containsAll(target)) {
+                unlockOnce(unlocks, BadgeCatalog.arrBadgeId(arr), true, ts)
+            }
         }
     }
 

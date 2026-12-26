@@ -24,6 +24,7 @@ python3 build_dataset.py
 | `species-info.json` | Stats Paris + résumé Wikipedia FR + lien fiche PDF Ville de Paris par espèce. |
 | `remarquables-info.json` | Qualification + résumé + cultivar pour chaque arbre remarquable. |
 | `genre-info.json` | Résumé Wikipedia FR du genre + stats agrégées (count, top 3 espèces, top 3 arr) pour les 202 genres (sprint 8). |
+| `classements-passes.json` | Classements des datasets passés (rangs, espèces à 1..5 arbres, remarquables par arrondissement), pour que les badges restent acquis. Le build y archive le classement sortant quand il change : à commiter, ne jamais en retirer une version publiée. |
 | `splash-tips.json` | Banque ~240 tips rotatifs du `ColdStartSplash` (fusion statique + dataset). |
 
 Le CSV brut OpenData (`les-arbres.csv`, ~80 Mo) est mis en cache dans `tools/`

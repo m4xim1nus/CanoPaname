@@ -73,7 +73,7 @@ fun BadgesScreen(onBack: () -> Unit) {
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(
-                    "${unlocked.size} / ${badgeRepo.catalog.size} débloqués",
+                    "${unlocked.size} / ${maxOf(badges.size, badgeRepo.catalog.size)} débloqués",
                     style = MaterialTheme.typography.titleMedium,
                 )
             }
