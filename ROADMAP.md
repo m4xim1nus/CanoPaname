@@ -16,6 +16,8 @@ Ce que l'app dit et accorde doit être **juste**, et elle ne doit pas planter b�
 4. **Répétition d'Écho sur émulateur** — rejouer un parcours GPS simulé pour dérouler la liste de contrôle ci-dessous avant le test en rue.
 5. **Ménage et docs** — code mort des saisons, `PRIVACY.md`, README (statut, PWA, captures d'écran), tests Python en CI.
 
+**État (2026-12-26)** : les 5 étapes sont faites et relues deux fois. Reste le test en rue.
+
 **Fini quand** : les 5 étapes sont sur `main`, CI verte. Puis test en rue, puis rotation des deux cycles (Justesse et Écho) et release.
 
 ## En attente de test en rue
@@ -24,15 +26,16 @@ Ce que l'app dit et accorde doit être **juste**, et elle ne doit pas planter b�
 
 Facette **audio** du mode chasse ★ : courir dans Paris, musique dans les écouteurs, et chasser les remarquables sans sortir le téléphone. Code complet et poussé (2026-07-27) : service de premier plan, voix par-dessus la musique, annonces par paliers de distance, relance après capture, bouton casque à trois états, alerte « espèce nouvelle ». Items 1 à 3 validés sur téléphone ; **4 à 6 à valider**. Contrats détaillés en tête de `HuntAudioService.kt`, `HuntVoice.kt`, `HuntMilestones.kt` et `NewSpeciesAlert.kt`.
 
-Liste de contrôle :
+Liste de contrôle, déroulée sur émulateur le 2026-12-26 (GPS simulé, faux moteur vocal). Coché = vu sur émulateur ; en rue, il reste surtout à juger l'écoute, la précision du GPS et la batterie :
 
-- [ ] Capturer l'arbre ciblé → « Bien joué, arbre capturé ! Nouvelle cible… » en ~3 s.
-- [ ] Bouton casque : éteint, orange pulsé au démarrage, orange plein ; pastille si la voix est dégradée.
-- [ ] `adb shell am stopservice app.arbre.debug/app.arbre.hunt.HuntAudioService` → « Guidage audio interrompu », panneau maintenu.
-- [ ] Arrêt par la notification et par le ✕ → pas de message.
-- [ ] Filtre de carte pendant une chasse → le guidage continue.
-- [ ] Alerte « Espèce nouvelle à 40 mètres » : se déclenche, ne coupe pas le guidage, se tait quand le bouton feuille est éteint. À observer sous les arbres : le seuil de précision (25 m) est peut-être trop strict.
-- [ ] Guidage avec GPS médiocre : « (GPS imprécis) » dans la notification, pas de fausse arrivée (correctif du 2026-12-26).
+- [x] Capturer l'arbre ciblé → « Bien joué, arbre capturé ! Nouvelle cible… » en ~3 s.
+- [x] Bouton casque : éteint, orange pulsé au démarrage, orange plein ; pastille si la voix est dégradée.
+- [x] `adb shell am stopservice app.arbre.debug/app.arbre.hunt.HuntAudioService` → « Guidage audio interrompu », panneau maintenu.
+- [x] Arrêt par la notification et par le ✕ → pas de message.
+- [x] Filtre de carte pendant une chasse → le guidage continue.
+- [x] Alerte « Espèce nouvelle à 40 mètres » : se déclenche, ne coupe pas le guidage, se tait quand le bouton feuille est éteint.
+- [ ] Même alerte sous de vrais arbres : le seuil de précision (25 m) est peut-être trop strict.
+- [x] Guidage avec GPS médiocre : « (GPS imprécis) » dans la notification, pas de fausse arrivée (correctif du 2026-12-26).
 - [ ] Batterie sur une course de 30 min.
 
 ## Prochains cycles

@@ -15,47 +15,55 @@ Triage en lot au début de chaque cycle. Process complet dans `CLAUDE.md` (*Work
 
 ## À trier
 
-_(vide)_
+- [ ] Badges de rareté : les classements passés s'appliquent aussi aux captures d'aujourd'hui. Une espèce à 9 arbres qui en comptait 4 en v1.6.0 donne encore « Quatuor » ; 94 espèces concernées. Conforme à la règle validée, mais plus généreux que « ne pas perdre un badge ». Alternative : dater chaque classement archivé (claude:relecture-Justesse, 2026-12-26)
+- [ ] Même espèce sous deux noms dans OpenData, donc deux fiches : Cupressus/Hesperocyparis arizonica et macrocarpa, Sorbus aria/Aria edulis, Ulmus glabra (Huds.), Catalpa xerubescens/x erubescens, Juniperus x media/x pfitzeriana ; coquille Fraxinus « Ianuginosa ». À fusionner par `SPECIES_FIXUPS`, ce qui change les rangs (claude:Justesse, 2026-12-26)
+- [ ] Profil : le total des genres (204) compte Aronia et Enkianthus, qui n'ont plus d'arbre → 100 % impossible (claude:Justesse, 2026-12-26)
+- [ ] 16 espèces ont une fiche Ville de Paris sans photo et sautent la cascade ; 14 y trouveraient une image (claude:Justesse, 2026-12-26)
+- [ ] 5 résumés d'espèce affichent « [réf. nécessaire] » ; les résumés d'espèce n'ont pas été relus, contrairement à ceux des genres (claude:Justesse, 2026-12-26)
+- [ ] Calendriers douteux laissés faute de source : fruits des Zelkova, Betula, Cercidiphyllum, Celtis occidentalis et Morus alba. À revoir avant Variantes (claude:Justesse, 2026-12-26)
+- [ ] 125 photos iNaturalist créditées « CC BY » sans version (93 sur 218 retrouvées) ; photo d'*Abies grandis* CC BY ou domaine public, à trancher (claude:Justesse, 2026-12-26)
+- [ ] `tools/requirements.txt` demande Pillow < 12, la 12.3 est installée et fonctionne (claude:Justesse, 2026-12-26)
+- [ ] Chasse audio : tourner l'écran dans la seconde qui suit le ✕, pendant le démarrage, perd encore l'arrêt (la notification permet d'arrêter) → porter l'intention dans `HuntSession` (claude:relecture-Justesse, 2026-12-26)
 
 ## Cycle Justesse
 
-_L'étape 4 (répétition d'Écho) est décrite dans `ROADMAP.md`._
+_Livré sur `main` le 2026-12-26, à retirer à la rotation du cycle. L'étape 4 (répétition d'Écho) est décrite dans `ROADMAP.md`._
 
 ### 1. Badges
 
-- [→Justesse] Badges acquis pour toujours : Pokédex, Rareté et Familier d'un genre se reverrouillent quand le classement change (ex. Charme commun remplace Poirier de Chine dans le top 10). Accorder le badge s'il est mérité avec un classement passé (audit ; principe validé par user:moi, 2026-12-26)
+- ~~[→Justesse] Badges acquis pour toujours : Pokédex, Rareté et Familier d'un genre se reverrouillent quand le classement change (ex. Charme commun remplace Poirier de Chine dans le top 10). Accorder le badge s'il est mérité avec un classement passé (audit ; principe validé par user:moi, 2026-12-26)~~
 
 ### 2. Noms, textes, calendriers
 
-- [→Justesse] Noms français faux ou mal écrits : Nyssa sylvatica « Deutzie scabre », « Gingko biloba », « Chene rouvre », « Haut Bois », Prunus armeniaca « Armeniaca vulgaris », Liriodendron « Arbre aux lis »… `pick_vernacular_from_redirects` prend la redirection la plus courte ; `GENUS_ONLY_RE` rejette 17 titres français valides (audit, 2026-12-26)
-- [→Justesse] Espèces à 0 arbre comptées dans la désambiguïsation → « Sophora du Japon (Styphnolobium japonicum) » sans homonyme réel (audit, 2026-12-26)
-- [→Justesse] Textes de genre faux ou absents : Cercis → « gainerie », Euonymus → « fusain à dessin », Stewartia, Eucommia ; ~20 genres décrits par une seule espèce, 15 sans texte. Piste : essayer le nom latin d'abord (audit, 2026-12-26)
-- [→Justesse] Calendriers faux : Eriobotrya et Ilex 12 mois sur 12, Lagerstroemia, Prunus sargentii ; Koelreuteria « 154 m ». Il faut un mode « écraser » à `merge_override`. Prérequis de Variantes (« en fleur ») (audit, 2026-12-26)
-- [→Justesse] Tips faux ou périmés restants : camphrier, 205 genres, écureuil, mini-carte, `app.species_photos`, `app.familier`. Celui des badges « pour toujours » redevient vrai avec l'étape 1 (audit, 2026-12-26)
-- [→Justesse] Affichage : « 1 arbres », « 0,0 % », arrondissements « sur-représentés » avec un ratio < 1 (audit, 2026-12-26)
-- [→Justesse] Le build avertit quand une espèce fournie tombe à 0 arbre (taxon renommé par la Ville → alias à ajouter dans `SPECIES_FIXUPS`) (audit, 2026-12-26)
-- [→Justesse] Crédits photo : la version de la licence CC BY (2.0, 3.0, 4.0) est perdue (audit, 2026-12-26)
-- [→Justesse] GeoJSON : coordonnées à 6 décimales (~10 cm) → −3,9 Mo (audit, 2026-12-26)
+- ~~[→Justesse] Noms français faux ou mal écrits : Nyssa sylvatica « Deutzie scabre », « Gingko biloba », « Chene rouvre », « Haut Bois », Prunus armeniaca « Armeniaca vulgaris », Liriodendron « Arbre aux lis »… `pick_vernacular_from_redirects` prend la redirection la plus courte ; `GENUS_ONLY_RE` rejette 17 titres français valides (audit, 2026-12-26)~~
+- ~~[→Justesse] Espèces à 0 arbre comptées dans la désambiguïsation → « Sophora du Japon (Styphnolobium japonicum) » sans homonyme réel (audit, 2026-12-26)~~
+- ~~[→Justesse] Textes de genre faux ou absents : Cercis → « gainerie », Euonymus → « fusain à dessin », Stewartia, Eucommia ; ~20 genres décrits par une seule espèce, 15 sans texte. Piste : essayer le nom latin d'abord (audit, 2026-12-26)~~
+- ~~[→Justesse] Calendriers faux : Eriobotrya et Ilex 12 mois sur 12, Lagerstroemia, Prunus sargentii ; Koelreuteria « 154 m ». Il faut un mode « écraser » à `merge_override`. Prérequis de Variantes (« en fleur ») (audit, 2026-12-26)~~
+- ~~[→Justesse] Tips faux ou périmés restants : camphrier, 205 genres, écureuil, mini-carte, `app.species_photos`, `app.familier`. Celui des badges « pour toujours » redevient vrai avec l'étape 1 (audit, 2026-12-26)~~
+- ~~[→Justesse] Affichage : « 1 arbres », « 0,0 % », arrondissements « sur-représentés » avec un ratio < 1 (audit, 2026-12-26)~~
+- ~~[→Justesse] Le build avertit quand une espèce fournie tombe à 0 arbre (taxon renommé par la Ville → alias à ajouter dans `SPECIES_FIXUPS`) (audit, 2026-12-26)~~
+- ~~[→Justesse] Crédits photo : la version de la licence CC BY (2.0, 3.0, 4.0) est perdue (audit, 2026-12-26)~~
+- ~~[→Justesse] GeoJSON : coordonnées à 6 décimales (~10 cm) → −3,9 Mo (audit, 2026-12-26)~~
 
 ### 3. Robustesse
 
-- [→Justesse] Localisation approximative : `ACCESS_COARSE_LOCATION` ni déclarée ni demandée, Android 12+ l'exige avec FINE (audit, 2026-12-26)
-- [→Justesse] `host.scope` sans `CoroutineExceptionHandler` : une exception d'enrichissement tue l'app (audit, 2026-12-26)
-- [→Justesse] `getClusterExpansionZoom` peut planter en natif (maplibre-native #3519, non reproduit ici) → zoom + 2 (audit, 2026-12-26)
-- [→Justesse] Double tap sur retour = écran blanc → `dropUnlessResumed` ; WELCOME peut être empilé deux fois (audit, 2026-12-26)
-- [→Justesse] Les splashes laissent passer les taps vers la carte (audit, 2026-12-26)
-- [→Justesse] Suppression d'une capture : le reverrouillage de l'espèce ou du genre est mal annoncé (audit, 2026-12-26)
-- [→Justesse] Import interrompu si on quitte le Profil : le résultat est perdu (relancer reprend sans doublon) (audit, 2026-12-26)
-- [→Justesse] Chasse audio : annoncer la perte du GPS ; `guidanceLoop` meurt en silence sur exception (audit, 2026-12-26)
-- [→Justesse] `huntAudioPending` et `huntStopWhenActive` vivent dans `MapScreen` : quitter la carte pendant le démarrage (~1 s) perd l'arrêt demandé, le service démarre malgré le ✕ → les déplacer dans `MapHost` (claude:vérif-Écho-items4-5, 2026-07-27)
+- ~~[→Justesse] Localisation approximative : `ACCESS_COARSE_LOCATION` ni déclarée ni demandée, Android 12+ l'exige avec FINE (audit, 2026-12-26)~~
+- ~~[→Justesse] `host.scope` sans `CoroutineExceptionHandler` : une exception d'enrichissement tue l'app (audit, 2026-12-26)~~
+- ~~[→Justesse] `getClusterExpansionZoom` peut planter en natif (maplibre-native #3519, non reproduit ici) → zoom + 2 (audit, 2026-12-26)~~
+- ~~[→Justesse] Double tap sur retour = écran blanc → `dropUnlessResumed` ; WELCOME peut être empilé deux fois (audit, 2026-12-26)~~
+- ~~[→Justesse] Les splashes laissent passer les taps vers la carte (audit, 2026-12-26)~~
+- ~~[→Justesse] Suppression d'une capture : le reverrouillage de l'espèce ou du genre est mal annoncé (audit, 2026-12-26)~~
+- ~~[→Justesse] Import interrompu si on quitte le Profil : le résultat est perdu (relancer reprend sans doublon) (audit, 2026-12-26)~~
+- ~~[→Justesse] Chasse audio : annoncer la perte du GPS ; `guidanceLoop` meurt en silence sur exception (audit, 2026-12-26)~~
+- ~~[→Justesse] `huntAudioPending` et `huntStopWhenActive` vivent dans `MapScreen` : quitter la carte pendant le démarrage (~1 s) perd l'arrêt demandé, le service démarre malgré le ✕ → les déplacer dans `MapHost` (claude:vérif-Écho-items4-5, 2026-07-27)~~
 
 ### 5. Ménage et docs
 
-- [→Justesse] Code mort : `SeasonSelector`, `SeasonAmbience`, `ArchiveBanner`, `SeasonStore`, `LatinBinomial`, `snapEasing` ; corriger `CLAUDE.md` en même temps. Garder l'enum `Season`, persisté (audit, 2026-12-26)
-- [→Justesse] `PRIVACY.md` et README en retard sur la chasse audio : notifications, service de localisation, synthèse vocale, positions GPS dans la sauvegarde ZIP (audit, 2026-12-26)
-- [→Justesse] README : statut périmé (« v1.3.2 »), et annoncer la version web [canopaname.org](https://canopaname.org) pour iPhone / navigateur (pwa:release-mirror-1.6.0, 2026-07-16)
-- [→Justesse] README : refaire les 6 captures d'écran, faisable sur émulateur (claude:tour-fin-Netteté, 2026-06-13)
-- [→Justesse] CI : tests Python et contrôle de cohérence des assets ; retirer l'étape « Stub » (audit, 2026-12-26)
+- ~~[→Justesse] Code mort : `SeasonSelector`, `SeasonAmbience`, `ArchiveBanner`, `SeasonStore`, `LatinBinomial`, `snapEasing` ; corriger `CLAUDE.md` en même temps. Garder l'enum `Season`, persisté (audit, 2026-12-26)~~
+- ~~[→Justesse] `PRIVACY.md` et README en retard sur la chasse audio : notifications, service de localisation, synthèse vocale, positions GPS dans la sauvegarde ZIP (audit, 2026-12-26)~~
+- ~~[→Justesse] README : statut périmé (« v1.3.2 »), et annoncer la version web [canopaname.org](https://canopaname.org) pour iPhone / navigateur (pwa:release-mirror-1.6.0, 2026-07-16)~~
+- ~~[→Justesse] README : refaire les 6 captures d'écran, faisable sur émulateur (claude:tour-fin-Netteté, 2026-06-13)~~
+- ~~[→Justesse] CI : tests Python et contrôle de cohérence des assets ; retirer l'étape « Stub » (audit, 2026-12-26)~~
 
 ## Cycle Fluidité
 
