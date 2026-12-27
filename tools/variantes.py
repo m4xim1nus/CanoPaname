@@ -50,7 +50,6 @@ MODALITES = {
     "Caduc": "c",
     "Marcescent": "m",
     "Persistant": "p",
-    "Persitant": "p",  # coquille de la source
     "Semi-persistant": "p",
 }
 
@@ -72,7 +71,7 @@ GENRES_PERSISTANTS = {
     "Acacia", "Acca", "Araucaria", "Brahea", "Butia", "Buxus", "Callistemon",
     "Calocedrus", "Castanopsis", "Cephalotaxus", "Ceratonia", "Chamaecyparis",
     "Chamaerops", "Cinnamomum", "Cordyline", "Cryptomeria", "Cunninghamia",
-    "Daphniphyllum", "Garrya", "Hesperocyparis", "Jubaea", "Keteleeria", "Laurus",
+    "Daphniphyllum", "Garrya", "Jubaea", "Keteleeria", "Laurus",
     "Lithocarpus", "Luma", "Osmanthus", "Phillyrea", "Phoenix", "Pittosporum",
     "Platycladus", "Podocarpus", "Pseudotsuga", "Sabal", "Taiwania", "Thuja",
     "Thujopsis", "Torreya", "Tsuga", "Umbellularia", "Washingtonia", "Wollemia",
@@ -104,7 +103,7 @@ ESPECES: dict[tuple[str, str], str | None] = {
         "x soulangeana")},
     **{("Quercus", e): "p" for e in (
         "alnifolia", "berberidifolia", "coccifera", "glauca", "myrsinifolia",
-        "phillyreoides", "rotundifolia", "suber subsp. Occidentalis")},
+        "phillyreoides", "rotundifolia", "suber")},
     **{("Quercus", e): "c" for e in (
         "acutissima", "bicolor", "coccinea", "dentata", "falcata", "ilicifolia",
         "marilandica", "mongolica", "muehlenbergii", "palustris",

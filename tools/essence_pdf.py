@@ -235,7 +235,7 @@ _PH_MAX_DETAILS = 3
 # candidate — un aplat ne doit jamais devenir principale NI détail).
 _PH_VAR_SIZE = 32       # côté de la vignette de mesure de variance couleur
 _PH_MIN_COLVAR = 30.0   # variance couleur mini d'une vraie photo (sinon = aplat)
-_CAP_PRINCIPAL = 1100    # cap long-edge px (principale)
+_CAP_PRINCIPAL = 800     # cap long-edge px (principale)
 _CAP_DETAIL = 800        # cap long-edge px (détail)
 _WEBP_QUALITY = 80
 _WEBP_METHOD = 6

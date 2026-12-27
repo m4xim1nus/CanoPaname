@@ -27,10 +27,11 @@ data class CaptureEntity(
     /** Masque de [Variante.bit] : ce que cette photo montre. Une taille inscrite ne change plus. */
     @ColumnInfo(defaultValue = "0") val variants: Int = 0,
 ) {
-    fun toCapture(): Capture = Capture(
+    /** [especeRetenue] : [SpeciesIndex.retenue]. */
+    fun toCapture(especeRetenue: (Int) -> Int): Capture = Capture(
         id = id,
         arbreId = arbreId,
-        speciesIndex = speciesIndex,
+        speciesIndex = especeRetenue(speciesIndex),
         remarquable = remarquable,
         timestamp = timestamp,
         latitudeDevice = latitudeDevice,
@@ -38,12 +39,14 @@ data class CaptureEntity(
         photoPath = photoPath,
         season = Season.fromStored(season),
         variants = variants,
+        speciesIndexEnregistre = speciesIndex,
     )
 }
 
 data class Capture(
     val id: Long,
     val arbreId: Long,
+    /** L'espèce retenue si celle de la photo a été fusionnée depuis. */
     val speciesIndex: Int,
     val remarquable: Boolean,
     val timestamp: Long,
@@ -52,6 +55,8 @@ data class Capture(
     val photoPath: String,
     val season: Season,
     val variants: Int = 0,
+    /** Tel qu'en base, avant fusion : seuls les badges s'en servent (cf. [Classement.espece]). */
+    val speciesIndexEnregistre: Int = speciesIndex,
 ) {
     val variantes: Set<Variante> get() = variants.versVariantes()
 }

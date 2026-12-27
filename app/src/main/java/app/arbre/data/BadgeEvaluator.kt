@@ -36,6 +36,9 @@ object BadgeEvaluator {
      * dataset, et la taille d'un arbre est figée sur la photo. Rien ne se débloque
      * avant la [VARIANTES_MIN_ESPECES]e espèce ([identifiee], hors remarquables),
      * puis tout ce qui était déjà acquis compte d'un coup.
+     *
+     * Compté avec les espèces retenues : après une fusion, la même variante prise
+     * sous les deux noms ne compte plus qu'une fois.
      */
     fun evaluateVariantes(captures: List<Capture>, identifiee: (sk: Int) -> Boolean): Map<String, Long> {
         val unlocks = HashMap<String, Long>()
@@ -88,8 +91,9 @@ object BadgeEvaluator {
 
             // Espèces ultra-rares : compte exact d'individus dans Paris (1..5).
             // Les captures de remarquables n'alimentent pas la dimension espèce.
+            val sk = classement.espece(capture)
             if (!capture.remarquable) {
-                val rarityBadge = classement.effectifsRares[capture.speciesIndex]
+                val rarityBadge = classement.effectifsRares[sk]
                     ?.let(BadgeCatalog.ESPECE_RARETE::get)
                 if (rarityBadge != null) unlockOnce(unlocks, rarityBadge.id, true, ts)
             }
@@ -105,7 +109,6 @@ object BadgeEvaluator {
             // sur la carte et dans l'Arboretum. Celle de l'arbre peut changer
             // quand un refresh OpenData le réétiquette (cf. `DatasetSync`) —
             // la dériver d'ici reverrouillerait des badges acquis.
-            val sk = capture.speciesIndex
             capturedSks.add(sk)
             evaluateFamilierGenre(unlocks, classement, sk, capturedSks, ts)
             if (capture.remarquable) {

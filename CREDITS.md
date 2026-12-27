@@ -2,13 +2,13 @@
 
 _Généré par `tools/build_dataset.py` — ne pas éditer à la main._
 
-502 espèces illustrées · 780 photos de référence.
+521 espèces illustrées · 801 photos de référence.
 
-## Ville de Paris — Guide des essences 2024 (433 photos)
+## Ville de Paris — Guide des essences 2024 (436 photos)
 
-433 photos — J.E. Michaut, B. Morlon, B. Serres. Licence [Open Database License v1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+436 photos — J.E. Michaut, B. Morlon, B. Serres. Licence [Open Database License v1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 
-## Wikimedia Commons (184 photos)
+## Wikimedia Commons (199 photos)
 
 - Aliboufier — איתן פרמן · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) — https://commons.wikimedia.org/wiki/File:Styrax_officinalis.jpg
 - Aliboufier (S. hemsleyanus) — M.S. del., J.N.Fitch lith. · [Domaine public](https://creativecommons.org/publicdomain/mark/1.0/) — https://commons.wikimedia.org/wiki/File:Styrax_hemsleyanus_136-8339.jpg
@@ -38,6 +38,7 @@ _Généré par `tools/build_dataset.py` — ne pas éditer à la main._
 - Buis des Baléares — A. Barra · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) — https://commons.wikimedia.org/wiki/File:Buxus_balearica.jpg
 - Caraganier de Sibérie — A. Barra · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) — https://commons.wikimedia.org/wiki/File:Caragana_arborescens.jpg
 - Caryer (C. aquatica) — Robert H. Mohlenbrock. USDA SCS. Southern wetland flora: Field office guide to plant species . · [Domaine public](https://creativecommons.org/publicdomain/mark/1.0/) — https://commons.wikimedia.org/wiki/File:Carya_aquatica_USDA.jpg
+- Caryer ovale — Dcrjsr · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) — https://commons.wikimedia.org/wiki/File:Shagbark_hickory_2trunks_spring.jpg
 - Catalpa à feuilles cordées — Mark Wagner · [CC BY 2.5](https://creativecommons.org/licenses/by/2.5/) — https://commons.wikimedia.org/wiki/File:Catalpa_speciosa_20060624.jpg
 - Cerisier acide — Franz Eugen Köhler, Köhler's Medizinal-Pflanzen · [Domaine public](https://creativecommons.org/publicdomain/mark/1.0/) — https://commons.wikimedia.org/wiki/File:Prunus_cerasus_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-113.jpg
 - Cerisier de Virginie — Nadiatalent · [Domaine public](https://creativecommons.org/publicdomain/mark/1.0/) — https://commons.wikimedia.org/wiki/File:Prunus_virginiana_flowers.jpg
@@ -57,10 +58,12 @@ _Généré par `tools/build_dataset.py` — ne pas éditer à la main._
 - Chêne du Japon — Wikimedia Commons · [Domaine public](https://creativecommons.org/publicdomain/mark/1.0/) — https://commons.wikimedia.org/wiki/File:Quercus_acutissima.jpg
 - Chêne du Maryland — DeepFork ( talk ) ( Uploads ) · [Domaine public](https://creativecommons.org/publicdomain/mark/1.0/) — https://commons.wikimedia.org/wiki/File:Blackjack_and_little_bluestem.png
 - Chêne glauque — Wikimedia Commons · [Domaine public](https://creativecommons.org/publicdomain/mark/1.0/) — https://commons.wikimedia.org/wiki/File:Quercus_glauca_Bra65.png
+- Chêne hispanique — Jean-Pol GRANDMONT · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) — https://commons.wikimedia.org/wiki/File:Quercus_hispanica_Lucombeana_JPG1a.jpg
 - Chêne kermès — Javier martin · [Domaine public](https://creativecommons.org/publicdomain/mark/1.0/) — https://commons.wikimedia.org/wiki/File:Quercus_coccifera_Bellotas_2010-10-03_DehesaBoyaldePuertollano.jpg
 - Chêne noir — Wikimedia Commons · [Domaine public](https://creativecommons.org/publicdomain/mark/1.0/) — https://commons.wikimedia.org/wiki/File:Quercus_nigra_USDA.jpg
 - Chêne rouge falciforme — Wikimedia Commons · [Domaine public](https://creativecommons.org/publicdomain/mark/1.0/) — https://commons.wikimedia.org/wiki/File:Quercus_falcata_leaf_bark.jpg
 - Chêne écarlate — Jay Sturner from USA · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) — https://commons.wikimedia.org/wiki/File:Rim_Rock_Trail_-_Scarlet_Oak_(Quercus_coccinea)_-_Flickr_-_Jay_Sturner_(2).jpg
+- Chêne-liège de Chine — Velela · [Domaine public](https://creativecommons.org/publicdomain/mark/1.0/) — https://commons.wikimedia.org/wiki/File:Chinese_cork_oak.jpg
 - Cognassier de Chine — Tusbra · [Domaine public](https://creativecommons.org/publicdomain/mark/1.0/) — https://commons.wikimedia.org/wiki/File:Pseudocydonia.jpg
 - Copalme de Formose — Yoiyoi_kancho · [Domaine public](https://creativecommons.org/publicdomain/mark/1.0/) — https://commons.wikimedia.org/wiki/File:Liquidambar_formosana_01.jpg
 - Cordyline — Kahuroa · [Domaine public](https://creativecommons.org/publicdomain/mark/1.0/) — https://commons.wikimedia.org/wiki/File:CordylineAustralis.jpg
@@ -88,6 +91,7 @@ _Généré par `tools/build_dataset.py` — ne pas éditer à la main._
 - Frêne (F. mandshurica) — Herman, D.E., et al. North Dakota tree handbook. USDA NRCS. · [Domaine public](https://creativecommons.org/publicdomain/mark/1.0/) — https://commons.wikimedia.org/wiki/File:Fraxinus_mandschurica_USDA.jpg
 - Frêne (F. quadrangulata) — Mason Brock ( Masebrock ) · [Domaine public](https://creativecommons.org/publicdomain/mark/1.0/) — https://commons.wikimedia.org/wiki/File:Fraxinus_quadrangulata.JPG
 - Frêne d'Oregon — Jean-Pol GRANDMONT · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) — https://commons.wikimedia.org/wiki/File:Fraxinus_latifolia_JPG1A.jpg
+- Frêne à fleurs (F. lanuginosa) — Daderot · [Domaine public](https://creativecommons.org/publicdomain/mark/1.0/) — https://commons.wikimedia.org/wiki/File:Fraxinus_lanuginosa,_Arnold_Arboretum_-_IMG_6159.JPG
 - Fusain d'Europe — AnRo0002 · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://commons.wikimedia.org/wiki/File:20131018Euonymus_europaeus4.jpg
 - Fusain à larges feuilles — HermannSchachner · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://commons.wikimedia.org/wiki/File:Euonymus_latifolius_(Voralpen-Spindelstrauch)_IMG_2617.jpg
 - Fustet commun — LIght Dim · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://commons.wikimedia.org/wiki/File:%D0%A1%D0%BA%D1%83%D0%BC%D0%BF%D0%B8%D1%8F_%D0%BA%D0%BE%D0%B6%D0%B5%D0%B2%D0%B5%D0%BD%D0%BD%D0%B0%D1%8F_European_smoketree_(Cotinus_coggygria).jpg
@@ -124,11 +128,15 @@ _Généré par `tools/build_dataset.py` — ne pas éditer à la main._
 - Noyer de Mandchourie — Jean-Pol GRANDMONT · [CC BY 2.5](https://creativecommons.org/licenses/by/2.5/) — https://commons.wikimedia.org/wiki/File:Juglans_mandshurica_Walnut_JPG.jpg
 - Noyer noir d'Arizona — Bruce Marlin · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) — https://commons.wikimedia.org/wiki/File:Juglans_major_Morton.jpg
 - Orme (U. davidiana) — Ptelea at English Wikipedia · [Domaine public](https://creativecommons.org/publicdomain/mark/1.0/) — https://commons.wikimedia.org/wiki/File:Davidiana1.jpg
+- Orme champêtre — Huhu Uet · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) — https://commons.wikimedia.org/wiki/File:Uetersen_Feldulme_LMG_01.jpg
 - Orme de Chine — Ronnie Nijboer · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://commons.wikimedia.org/wiki/File:RN_Ulmus_parvifolia_(Hilversum).JPG
+- Orme de montagne — Ronnie Nijboer · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://commons.wikimedia.org/wiki/File:RN_Ulmus_glabra_(alnarp_sweden).jpg
+- Orme lisse — Rainer Lippert · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://commons.wikimedia.org/wiki/File:Ulme_Obertheres,_2.jpg
 - Palmier jupon du Mexique — stekkelpak · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://commons.wikimedia.org/wiki/File:2022-02-20_Washingtonia_robusta,_Las_Flores,_Todos_Santos,_Baja_California_Sur,_Mexico.jpg
 - Papayer — Franz Eugen Köhler, Köhler's Medizinal-Pflanzen · [Domaine public](https://creativecommons.org/publicdomain/mark/1.0/) — https://commons.wikimedia.org/wiki/File:Carica_papaya_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-029.jpg
 - Parrotie de Jacquemont — Daderot · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://commons.wikimedia.org/wiki/File:Parrotiopsis_jacquemontiana_-_Botanischer_Garten,_Frankfurt_am_Main_-_DSC03275.JPG
 - Pavier blanc — dylanshaw · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://commons.wikimedia.org/wiki/File:Aesculus_parviflora,_Coosa_WMA,_Alabama_1.jpg
+- Peuplier (P. ciliata) — Dvellakat · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) — https://commons.wikimedia.org/wiki/File:Safeda_3.jpg
 - Peuplier baumier — Lynden Gerdes @ USDA-NRCS PLANTS Database / USDA NRCS. 1995. Northeast wetland flora: Field office guide to plant specie… · [Domaine public](https://creativecommons.org/publicdomain/mark/1.0/) — https://commons.wikimedia.org/wiki/File:Populus_balsamifera.jpg
 - Peuplier de l'Ouest — Wikimedia Commons · [CC BY 2.5](https://creativecommons.org/licenses/by/2.5/) — https://commons.wikimedia.org/wiki/File:Populus_trichocarpa_05897.JPG
 - Peuplier grisard — AnRo0002 · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://commons.wikimedia.org/wiki/File:20120827Populus_%C3%97_canescens.jpg
@@ -144,14 +152,17 @@ _Généré par `tools/build_dataset.py` — ne pas éditer à la main._
 - Plagianthe (P. betulinus) — Thomas Kirk · [Domaine public](https://creativecommons.org/publicdomain/mark/1.0/) — https://commons.wikimedia.org/wiki/File:Forest_Flora_of_New_Zealand_Pl._103_(BHL62324855).webp
 - Plaqueminier de Virginie — Britton, N.L., and A. Brown. 1913. An illustrated flora of the northern United States, Canada and the British Possession… · [Domaine public](https://creativecommons.org/publicdomain/mark/1.0/) — https://commons.wikimedia.org/wiki/File:Diospyros_virginiana_BB-1913.png
 - Poirier des neiges — Darkotico · [Domaine public](https://creativecommons.org/publicdomain/mark/1.0/) — https://commons.wikimedia.org/wiki/File:Pyrusnivalis.jpg
+- Poirier sauvage — Dendrofil · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://commons.wikimedia.org/wiki/File:B%C5%99en%C4%8D%C3%A1k_25042015_06.JPG
 - Pommetier des prairies — M.S. del, J.N.Fitch , lith. · [Domaine public](https://creativecommons.org/publicdomain/mark/1.0/) — https://commons.wikimedia.org/wiki/File:Pyrus_ioensis_139-8488.jpg
 - Pommier domestique — W.carter · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://commons.wikimedia.org/wiki/File:Tree_with_red_apples_in_Barkedal_4.jpg
 - Pommier du Kazakhstan — Agricultural Research Service (Research agent of United States Department of Agriculture ) · [Domaine public](https://creativecommons.org/publicdomain/mark/1.0/) — https://commons.wikimedia.org/wiki/File:Malus_sieversii_Tarbagatai.jpg
 - Pommier à feuilles de prunier — Bruce Marlin · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) — https://commons.wikimedia.org/wiki/File:Malus_prunifolia.JPG
+- Pommier à fleurs (M. toringo) — Wouter Hagens · [Domaine public](https://creativecommons.org/publicdomain/mark/1.0/) — https://commons.wikimedia.org/wiki/File:Malus_sieboldii_A.jpg
 - Pommier à fleurs (M. toringoides) — Jean-Pol GRANDMONT · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) — https://commons.wikimedia.org/wiki/File:Malus_toringoides_JPG1fr.jpg
 - Pommier à fruits (M. pumila) — Franz Eugen Köhler, Köhler's Medizinal-Pflanzen · [Domaine public](https://creativecommons.org/publicdomain/mark/1.0/) — https://commons.wikimedia.org/wiki/File:Malus_domestica_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-108.jpg
 - Prunier myrobolan — AnRo0002 · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://commons.wikimedia.org/wiki/File:20140317Prunus_cerasifera_Hockenheimer_Rheinbogen5.jpg
 - Prunier noir — Harriet L. Keeler · [Domaine public](https://creativecommons.org/publicdomain/mark/1.0/) — https://commons.wikimedia.org/wiki/File:Canada_Plum_fruiting_spray_Keeler.png
+- Prunier à fleurs (P. blireana) — Wendy Cutler from Vancouver, Canada · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) — https://commons.wikimedia.org/wiki/File:BlireianaPlum_Cutler_closeup.jpg
 - Ptérocaryer (P. rehderiana) — Jean-Pol GRANDMONT · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) — https://commons.wikimedia.org/wiki/File:Pterocarya_%C3%97rehderiana_JPG1.jpg
 - Ptérocaryer du Japon — Philipp Franz von Siebold and Joseph Gerhard Zuccarini · [Domaine public](https://creativecommons.org/publicdomain/mark/1.0/) — https://commons.wikimedia.org/wiki/File:Pterocarya_rhoifolia_SZ150.png
 - Pêcher — Allagash Brewing · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) — https://commons.wikimedia.org/wiki/File:Peaches_at_Applecrest_Farm_Orchards_-_20108462909.jpg
@@ -162,8 +173,10 @@ _Généré par `tools/build_dataset.py` — ne pas éditer à la main._
 - Sapin de Cilicie — Elie plus · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) — https://commons.wikimedia.org/wiki/File:Abies_cilicica.JPG
 - Sapin de Numidie — karimhaddad · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://commons.wikimedia.org/wiki/File:Abies_numidica,_Jebel_Babor,_S%C3%A9tif,_Algeria_1.jpg
 - Sapin de Santa Lucia — Silversyrpher (very busy at the moment) from Scotland, UK · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) — https://commons.wikimedia.org/wiki/File:Abies_bracteata_03_Bottcher%27s_Gap.jpg
+- Sapin de Vancouver — Dave Powell, USDA Forest Service, United States · [Domaine public](https://creativecommons.org/publicdomain/mark/1.0/) — https://commons.wikimedia.org/wiki/File:Abies_grandis_cones.jpg
 - Sapin subalpin — Walter Siegmund · [CC BY 2.5](https://creativecommons.org/licenses/by/2.5/) — https://commons.wikimedia.org/wiki/File:Abies_lasiocarpa_26008.JPG
 - Saule des dunes — Gordon Leppig & Andrea J. Pickart · [Domaine public](https://creativecommons.org/publicdomain/mark/1.0/) — https://commons.wikimedia.org/wiki/File:Salixhookeriana.jpg
+- Saule des vanniers — Unukorno · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) — https://commons.wikimedia.org/wiki/File:Salix_viminalis_Korb-Weide.jpg
 - Saule faux-daphné — Wikimedia Commons · [Domaine public](https://creativecommons.org/publicdomain/mark/1.0/) — https://commons.wikimedia.org/wiki/File:Salix_daphnoides_Bra62.png
 - Saule à feuilles de poirier — Wikimedia Commons · [Domaine public](https://creativecommons.org/publicdomain/mark/1.0/) — https://commons.wikimedia.org/wiki/File:Salix_pyrifolia(01).jpg
 - Savonnier (K. bipinnata) — אבישי טייכר · [CC BY 2.5](https://creativecommons.org/licenses/by/2.5/) — https://commons.wikimedia.org/wiki/File:PikiWiki_Israel_5534_koelreuteria_bippnata.jpg
@@ -188,175 +201,180 @@ _Généré par `tools/build_dataset.py` — ne pas éditer à la main._
 - Épicéa de Schrenk — Lukas on Flickr · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) — https://commons.wikimedia.org/wiki/File:Picea_schrenkiana_forest.jpg
 - Épicéa de Serbie — mikepirie · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://commons.wikimedia.org/wiki/File:Picea_omorika,_Zaovine,_Serbia_1.jpg
 - Épicéa de Sibérie — Zigalga.jpg : Pesotsky derivative work: MPF · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) — https://commons.wikimedia.org/wiki/File:Picea_obovata_Zigalga.jpg
+- Érable (A. conspicuum) — Daderot · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://commons.wikimedia.org/wiki/File:Acer_x_conspicuum_%27Phoenix%27_-_Savill_Garden_-_Windsor_Great_Park,_England_-_DSC05956.jpg
 - Érable (A. hyrcanum) — Daderot · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://commons.wikimedia.org/wiki/File:Acer_hyrcanum_-_Hillier_Gardens_-_Romsey,_Hampshire,_England_-_DSC04299.jpg
 - Érable (A. sieboldianum) — pakku · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) — https://commons.wikimedia.org/wiki/File:%E8%94%B5%E7%8E%8B%E3%81%AE%E5%BD%A9_Acer_sieboldianum,_Kamihozawa,_Yamagata,_Japan.jpg
 - Érable de Pennsylvanie — Jason Hollinger · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) — https://commons.wikimedia.org/wiki/File:Stiped_Maple_(4750636617).jpg
 - Érable des Balkans — Me · [Domaine public](https://creativecommons.org/publicdomain/mark/1.0/) — https://commons.wikimedia.org/wiki/File:Acer_heidrechii_ssp_heidrechii_R0019776.JPG
+- Érable rouge — Ftlombardo · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) — https://commons.wikimedia.org/wiki/File:Red_maple.png
 - Érable à grandes feuilles — Angilbas at English Wikipedia · [Domaine public](https://creativecommons.org/publicdomain/mark/1.0/) — https://commons.wikimedia.org/wiki/File:Acer_macrophyllum_1199.jpg
 - Érable à sucre — No machine-readable author provided. MPF assumed (based on copyright claims). · [CC BY 2.5](https://creativecommons.org/licenses/by/2.5/) — https://commons.wikimedia.org/wiki/File:Acer_saccharum_foliage.jpg
 
-## iNaturalist (163 photos)
+## iNaturalist (166 photos)
 
-- Abricotier — (c) etw, some rights reserved (CC BY) · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/83151983
-- Alangium (A. chinense) — (c) Toby Y, some rights reserved (CC BY), uploaded by Toby Y · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/143802659
-- Amandier de Chine — (c) manuel m. v., some rights reserved (CC BY) · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/93582104
-- Amélanchier à feuilles d'aulne — (c) Sam Kieschnick, some rights reserved (CC BY), uploaded by Sam Kieschnick · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/41709199
-- Angélique épineuse — (c) Melissa McMasters, some rights reserved (CC BY) · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/83873382
-- Araucaria du Chili — (c) Francisco E. Fonturbel, some rights reserved (CC BY), uploaded by Francisco E. Fonturbel · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/16303515
-- Arbre aux cloches d'argent — (c) Michael J. Papay, some rights reserved (CC BY), uploaded by Michael J. Papay · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/265449483
-- Argousier — (c) Нурхайдарова Татьяна, some rights reserved (CC BY), uploaded by Нурхайдарова Татьяна · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/73725868
-- Aronia prunifolia — (c) John Baur, some rights reserved (CC BY), uploaded by John Baur · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/51468204
-- Aubépine (C. aprica) — (c) Kristály Cravens-Liszak, some rights reserved (CC BY), uploaded by Kristály Cravens-Liszak · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/284271709
-- Aubépine (C. media) — (c) Daniel Cahen, some rights reserved (CC BY), uploaded by Daniel Cahen · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/26243184
+- Abricotier — (c) etw, some rights reserved (CC BY) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/83151983
+- Alangium (A. chinense) — (c) Toby Y, some rights reserved (CC BY), uploaded by Toby Y · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/143802659
+- Amandier de Chine — (c) manuel m. v., some rights reserved (CC BY) · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) — https://www.inaturalist.org/photos/93582104
+- Amélanchier du Canada — (c) Riley Pollom, some rights reserved (CC BY), uploaded by Riley Pollom · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/2115530
+- Amélanchier à feuilles d'aulne — (c) Sam Kieschnick, some rights reserved (CC BY), uploaded by Sam Kieschnick · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/41709199
+- Angélique épineuse — (c) Melissa McMasters, some rights reserved (CC BY) · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) — https://www.inaturalist.org/photos/83873382
+- Araucaria du Chili — (c) Francisco E. Fonturbel, some rights reserved (CC BY), uploaded by Francisco E. Fonturbel · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/16303515
+- Arbre aux cloches d'argent — (c) Michael J. Papay, some rights reserved (CC BY), uploaded by Michael J. Papay · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/265449483
+- Argousier — (c) Нурхайдарова Татьяна, some rights reserved (CC BY), uploaded by Нурхайдарова Татьяна · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/73725868
+- Aronia prunifolia — (c) John Baur, some rights reserved (CC BY), uploaded by John Baur · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/51468204
+- Aubépine (C. aprica) — (c) Kristály Cravens-Liszak, some rights reserved (CC BY), uploaded by Kristály Cravens-Liszak · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/284271709
+- Aubépine (C. media) — (c) Daniel Cahen, some rights reserved (CC BY), uploaded by Daniel Cahen · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/26243184
 - Aubépine (C. mordenensis) — no rights reserved, uploaded by Marc-Aurèle Vallée · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://www.inaturalist.org/photos/510942515
-- Aulne (A. formosana) — (c) Cheng-Te Hsu, some rights reserved (CC BY), uploaded by Cheng-Te Hsu · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/21782727
-- Aulne (A. serrulata) — (c) Homer Edward Price, some rights reserved (CC BY) · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/2261216
+- Aulne (A. formosana) — (c) Cheng-Te Hsu, some rights reserved (CC BY), uploaded by Cheng-Te Hsu · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/21782727
+- Aulne (A. serrulata) — (c) Homer Edward Price, some rights reserved (CC BY) · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) — https://www.inaturalist.org/photos/2261216
 - Bischofia (B. javanica) — no rights reserved, uploaded by 葉子 · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://www.inaturalist.org/photos/499869913
-- Bouleau de Mongolie — (c) Repina Tatyana, some rights reserved (CC BY), uploaded by Repina Tatyana · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/39091897
-- Bourdaine — (c) Daniel Cahen, some rights reserved (CC BY), uploaded by Daniel Cahen · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/288489110
+- Bouleau de Mongolie — (c) Repina Tatyana, some rights reserved (CC BY), uploaded by Repina Tatyana · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/39091897
+- Bourdaine — (c) Daniel Cahen, some rights reserved (CC BY), uploaded by Daniel Cahen · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/288489110
 - Buddleia de David — no rights reserved, uploaded by Stephen James McWilliam · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://www.inaturalist.org/photos/65533607
 - Cabrillet (E. dicksonii) — no rights reserved, uploaded by 葉子 · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://www.inaturalist.org/photos/60475471
-- Caryer cordiforme — (c) Sandy Wolkenberg, some rights reserved (CC BY), uploaded by Sandy Wolkenberg · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/61854798
-- Catalpa de Chine — (c) Marco Mussita, some rights reserved (CC BY), uploaded by Marco Mussita · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/311156000
+- Caryer cordiforme — (c) Sandy Wolkenberg, some rights reserved (CC BY), uploaded by Sandy Wolkenberg · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/61854798
+- Catalpa de Chine — (c) Marco Mussita, some rights reserved (CC BY), uploaded by Marco Mussita · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/311156000
 - Cerisier du Japon — no rights reserved, uploaded by Jenny Christianson · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://www.inaturalist.org/photos/30084777
-- Cerisier tardif — (c) Nicholas A. Tonelli, some rights reserved (CC BY) · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/74554055
-- Charme de Caroline — (c) alfanoar, some rights reserved (CC BY), uploaded by alfanoar · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/7579822
-- Chimonanthe (C. praecox) — (c) Marco Mussita, some rights reserved (CC BY), uploaded by Marco Mussita · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/168476121
-- Chitalpa — (c) Wendy Cutler, some rights reserved (CC BY) · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/783106
+- Cerisier tardif — (c) Nicholas A. Tonelli, some rights reserved (CC BY) · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) — https://www.inaturalist.org/photos/74554055
+- Charme de Caroline — (c) alfanoar, some rights reserved (CC BY), uploaded by alfanoar · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/7579822
+- Chimonanthe (C. praecox) — (c) Marco Mussita, some rights reserved (CC BY), uploaded by Marco Mussita · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/168476121
+- Chitalpa — (c) Wendy Cutler, some rights reserved (CC BY) · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) — https://www.inaturalist.org/photos/783106
 - Châtaignier chinois — no rights reserved, uploaded by Ken Kneidel · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://www.inaturalist.org/photos/11379193
-- Châtaignier d'Amérique — (c) Bob MacInnes, some rights reserved (CC BY) · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/2121
-- Chêne (Q. phillyreoides) — (c) Joseph Aubert, some rights reserved (CC BY), uploaded by Joseph Aubert · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/598107700
-- Chêne bicolore — (c) Kristine Paulus, some rights reserved (CC BY) · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/2253580
-- Chêne daimyo — (c) Kim, Hyun-tae, some rights reserved (CC BY), uploaded by Kim, Hyun-tae · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/4366806
-- Chêne de Mongolie — (c) Tatyana Petrenko, some rights reserved (CC BY), uploaded by Tatyana Petrenko · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/332248394
-- Chêne des marais — (c) Sandy Wolkenberg, some rights reserved (CC BY), uploaded by Sandy Wolkenberg · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/23431353
-- Chêne doré de Chypre — (c) Martin Scheuch, some rights reserved (CC BY), uploaded by Martin Scheuch · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/226070581
-- Chêne faginé — (c) Duarte Frade, some rights reserved (CC BY), uploaded by Duarte Frade · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/461869897
+- Châtaignier d'Amérique — (c) Bob MacInnes, some rights reserved (CC BY) · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) — https://www.inaturalist.org/photos/2121
+- Chêne (Q. phillyreoides) — (c) Joseph Aubert, some rights reserved (CC BY), uploaded by Joseph Aubert · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/598107700
+- Chêne bicolore — (c) Kristine Paulus, some rights reserved (CC BY) · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) — https://www.inaturalist.org/photos/2253580
+- Chêne blanc d'Amérique — (c) Sandy Wolkenberg, some rights reserved (CC BY), uploaded by Sandy Wolkenberg · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/55651677
+- Chêne daimyo — (c) Kim, Hyun-tae, some rights reserved (CC BY), uploaded by Kim, Hyun-tae · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/4366806
+- Chêne de Mongolie — (c) Tatyana Petrenko, some rights reserved (CC BY), uploaded by Tatyana Petrenko · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/332248394
+- Chêne des marais — (c) Sandy Wolkenberg, some rights reserved (CC BY), uploaded by Sandy Wolkenberg · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/23431353
+- Chêne doré de Chypre — (c) Martin Scheuch, some rights reserved (CC BY), uploaded by Martin Scheuch · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/226070581
+- Chêne faginé — (c) Duarte Frade, some rights reserved (CC BY), uploaded by Duarte Frade · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/461869897
 - Chêne jaune — (c) Bruce Kirchoff, some rights reserved (CC BY) · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) — https://www.inaturalist.org/photos/13988560
-- Chêne zéen — (c) Karim Haddad, some rights reserved (CC BY), uploaded by Karim Haddad · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/57018656
-- Chêne à feuilles de myrsine — (c) Junichi Mandai, some rights reserved (CC BY), uploaded by Junichi Mandai · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/68590199
-- Chêne à feuilles de saule — (c) Katja Schulz, some rights reserved (CC BY) · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/149585804
+- Chêne zéen — (c) Karim Haddad, some rights reserved (CC BY), uploaded by Karim Haddad · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/57018656
+- Chêne à feuilles de myrsine — (c) Junichi Mandai, some rights reserved (CC BY), uploaded by Junichi Mandai · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/68590199
+- Chêne à feuilles de saule — (c) Katja Schulz, some rights reserved (CC BY) · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) — https://www.inaturalist.org/photos/149585804
 - Clavalier (Z. simulans) — no rights reserved, uploaded by 葉子 · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://www.inaturalist.org/photos/62662560
-- Cocotier du Chili — (c) Matt Berger, some rights reserved (CC BY), uploaded by Matt Berger · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/57883764
+- Cocotier du Chili — (c) Matt Berger, some rights reserved (CC BY), uploaded by Matt Berger · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/57883764
 - Cognassier — no rights reserved, uploaded by flamelily · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://www.inaturalist.org/photos/336907233
-- Cornouiller (C. hongkongensis) — (c) Aaron Liston, some rights reserved (CC BY), uploaded by Aaron Liston · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/9553024
-- Cornouiller (C. quinquenervis) — (c) Andrew Conboy, some rights reserved (CC BY), uploaded by Andrew Conboy · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/202493589
+- Cornouiller (C. hongkongensis) — (c) Aaron Liston, some rights reserved (CC BY), uploaded by Aaron Liston · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/9553024
+- Cornouiller (C. quinquenervis) — (c) Andrew Conboy, some rights reserved (CC BY), uploaded by Andrew Conboy · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/202493589
 - Cornouiller du Japon — (c) Σ64, some rights reserved (CC BY) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/69066485
-- Cornouiller sanguin — (c) Jason Grant, some rights reserved (CC BY), uploaded by Jason Grant · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/4629978
-- Cornouiller à feuilles alternes — (c) Sarah Johnson, some rights reserved (CC BY), uploaded by Sarah Johnson · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/8321465
-- Cryptomère du Japon — (c) Marco Mussita, some rights reserved (CC BY), uploaded by Marco Mussita · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/55946261
-- Cudranier — (c) Cheng-Tao Lin, some rights reserved (CC BY), uploaded by Cheng-Tao Lin · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/21764728
-- Cyprès commun — (c) Manuel Schwarz, some rights reserved (CC BY), uploaded by Manuel Schwarz · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/111962570
-- Cyprès de Lambert (H. macrocarpa) — (c) Shaun Swanepoel, some rights reserved (CC BY), uploaded by Shaun Swanepoel · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/15492941
-- Cyprès de Lawson — (c) John Rusk, some rights reserved (CC BY) · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/73842966
-- Cytise faux-ébénier — (c) Daniel Cahen, some rights reserved (CC BY), uploaded by Daniel Cahen · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/129203110
-- Dattier des Canaries — (c) Jesús Cabrera, some rights reserved (CC BY) · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/102456013
-- Figuier (F. palmata) — (c) Siddarth Machado, some rights reserved (CC BY), uploaded by Siddarth Machado · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/71737513
+- Cornouiller sanguin — (c) Jason Grant, some rights reserved (CC BY), uploaded by Jason Grant · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/4629978
+- Cornouiller à feuilles alternes — (c) Sarah Johnson, some rights reserved (CC BY), uploaded by Sarah Johnson · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/8321465
+- Cryptomère du Japon — (c) Marco Mussita, some rights reserved (CC BY), uploaded by Marco Mussita · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/55946261
+- Cudranier — (c) Cheng-Tao Lin, some rights reserved (CC BY), uploaded by Cheng-Tao Lin · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/21764728
+- Cyprès commun — (c) Manuel Schwarz, some rights reserved (CC BY), uploaded by Manuel Schwarz · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/111962570
+- Cyprès de Lambert — (c) Shaun Swanepoel, some rights reserved (CC BY), uploaded by Shaun Swanepoel · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/15492941
+- Cyprès de Lawson — (c) John Rusk, some rights reserved (CC BY) · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) — https://www.inaturalist.org/photos/73842966
+- Cytise faux-ébénier — (c) Daniel Cahen, some rights reserved (CC BY), uploaded by Daniel Cahen · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/129203110
+- Dattier des Canaries — (c) Jesús Cabrera, some rights reserved (CC BY) · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) — https://www.inaturalist.org/photos/102456013
+- Figuier (F. palmata) — (c) Siddarth Machado, some rights reserved (CC BY), uploaded by Siddarth Machado · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/71737513
 - Figuier pleureur — no rights reserved, uploaded by 葉子 · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://www.inaturalist.org/photos/68686046
-- Filaire à feuilles larges — (c) Drepanostoma, some rights reserved (CC BY), uploaded by Drepanostoma · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/5418011
+- Filaire à feuilles larges — (c) Drepanostoma, some rights reserved (CC BY), uploaded by Drepanostoma · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/5418011
 - Filaire à feuilles étroites — no rights reserved, uploaded by Peter de Lange · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://www.inaturalist.org/photos/2152688
-- Fontanesia (F. fortunei) — (c) Ljaž, some rights reserved (CC BY), uploaded by Ljaž · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/133380998
-- Frêne (F. chinensis) — (c) Repina Tatyana, some rights reserved (CC BY), uploaded by Repina Tatyana · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/112303466
+- Fontanesia (F. fortunei) — (c) Ljaž, some rights reserved (CC BY), uploaded by Ljaž · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/133380998
+- Frêne (F. chinensis) — (c) Repina Tatyana, some rights reserved (CC BY), uploaded by Repina Tatyana · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/112303466
 - Frêne de l'Arizona — (c) Forest & Kim Starr, some rights reserved (CC BY) · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/1159223
-- Févier du Japon — (c) Andrew Conboy, some rights reserved (CC BY), uploaded by Andrew Conboy · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/198335112
-- Gattilier — (c) Kerstin Reifenrath, some rights reserved (CC BY), uploaded by Kerstin Reifenrath · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/588048637
-- Genévrier de Pfitzer — (c) Juan Carlos Caicedo Hernández, some rights reserved (CC BY), uploaded by Juan Carlos Caicedo Hernández · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/13241054
+- Févier du Japon — (c) Andrew Conboy, some rights reserved (CC BY), uploaded by Andrew Conboy · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/198335112
+- Gattilier — (c) Kerstin Reifenrath, some rights reserved (CC BY), uploaded by Kerstin Reifenrath · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/588048637
+- Genévrier de Pfitzer — (c) Juan Carlos Caicedo Hernández, some rights reserved (CC BY), uploaded by Juan Carlos Caicedo Hernández · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/13241054
 - Genévrier oxycèdre — (c) Stanislav Krejčík, some rights reserved (CC BY) · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/529229
-- Genêt ananas — (c) Roland Godon, some rights reserved (CC BY), uploaded by Roland Godon · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/523586508
-- Hêtre (F. taurica) — (c) Igor Balashov, some rights reserved (CC BY), uploaded by Igor Balashov · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/220237785
-- Hêtre austral — (c) cstobie, some rights reserved (CC BY), uploaded by cstobie · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/18467856
+- Genêt ananas — (c) Roland Godon, some rights reserved (CC BY), uploaded by Roland Godon · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/523586508
+- Hêtre (F. taurica) — (c) Igor Balashov, some rights reserved (CC BY), uploaded by Igor Balashov · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/220237785
+- Hêtre austral — (c) cstobie, some rights reserved (CC BY), uploaded by cstobie · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/18467856
 - Hêtre bleu du Japon — (c) Σ64, some rights reserved (CC BY) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) — https://www.inaturalist.org/photos/11757322
-- If du Japon — (c) Dmitry Kulakov, some rights reserved (CC BY), uploaded by Dmitry Kulakov · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/55959799
-- Laurier des Iroquois — (c) Katja Schulz, some rights reserved (CC BY) · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/89683060
+- If du Japon — (c) Dmitry Kulakov, some rights reserved (CC BY), uploaded by Dmitry Kulakov · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/55959799
+- Laurier des Iroquois — (c) Katja Schulz, some rights reserved (CC BY) · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) — https://www.inaturalist.org/photos/89683060
 - Laurier du Portugal — no rights reserved, uploaded by José Luis Camaño · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://www.inaturalist.org/photos/149836472
 - Maackie de l'Amour — no rights reserved, uploaded by Viola Alekseeva · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://www.inaturalist.org/photos/143333725
 - Magnolia (M. brooklynensis) — (c) Col Ford and Natasha de Vere, some rights reserved (CC BY) · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) — https://www.inaturalist.org/photos/38026423
-- Magnolia (M. officinalis) — (c) Wendy Cutler, some rights reserved (CC BY) · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/1539311
-- Magnolia de Delavay — (c) Stephen Thorpe, some rights reserved (CC BY), uploaded by Stephen Thorpe · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/84809113
-- Magnolia de Virginie — (c) Patty Mitchum, some rights reserved (CC BY), uploaded by Patty Mitchum · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/50032286
-- Magnolia Yulan — (c) Marco Mussita, some rights reserved (CC BY), uploaded by Marco Mussita · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/63357957
-- Magnolia à fleurs de lis — (c) m. m. v., some rights reserved (CC BY) · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/628831937
-- Muscadier de Californie — (c) Ken-ichi Ueda, some rights reserved (CC BY) · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/29182
+- Magnolia (M. officinalis) — (c) Wendy Cutler, some rights reserved (CC BY) · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) — https://www.inaturalist.org/photos/1539311
+- Magnolia de Delavay — (c) Stephen Thorpe, some rights reserved (CC BY), uploaded by Stephen Thorpe · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/84809113
+- Magnolia de Virginie — (c) Patty Mitchum, some rights reserved (CC BY), uploaded by Patty Mitchum · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/50032286
+- Magnolia Yulan — (c) Marco Mussita, some rights reserved (CC BY), uploaded by Marco Mussita · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/63357957
+- Magnolia à fleurs de lis — (c) m. m. v., some rights reserved (CC BY) · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) — https://www.inaturalist.org/photos/628831937
+- Muscadier de Californie — (c) Ken-ichi Ueda, some rights reserved (CC BY) · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) — https://www.inaturalist.org/photos/29182
 - Mélèze (L. marschlinsii) — (c) S. Rae, some rights reserved (CC BY) · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) — https://www.inaturalist.org/photos/10838354
-- Mélèze du Japon — (c) Marco Mussita, some rights reserved (CC BY), uploaded by Marco Mussita · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/8658087
-- Mûrier rouge — (c) Clay, some rights reserved (CC BY), uploaded by Clay · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/45773216
-- Nashi — (c) Forest and Kim Starr, some rights reserved (CC BY) · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/170120684
+- Mélèze du Japon — (c) Marco Mussita, some rights reserved (CC BY), uploaded by Marco Mussita · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/8658087
+- Mûrier rouge — (c) Clay, some rights reserved (CC BY), uploaded by Clay · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/45773216
+- Nashi — (c) Forest and Kim Starr, some rights reserved (CC BY) · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) — https://www.inaturalist.org/photos/170120684
 - Nerprun purgatif — (c) Robert Flogaus-Faust, some rights reserved (CC BY) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/341888418
-- Noisetier de Lambert — (c) Manuel M. V., some rights reserved (CC BY) · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/1137603
-- Noyer du Japon — (c) Marco Mussita, some rights reserved (CC BY), uploaded by Marco Mussita · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/8692647
+- Noisetier de Lambert — (c) Manuel M. V., some rights reserved (CC BY) · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) — https://www.inaturalist.org/photos/1137603
+- Noyer du Japon — (c) Marco Mussita, some rights reserved (CC BY), uploaded by Marco Mussita · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/8692647
 - Orme d'Amérique — no rights reserved, uploaded by Étienne Lacroix-Carignan · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://www.inaturalist.org/photos/276869050
-- Orme de Sibérie — (c) Steve Matson, some rights reserved (CC BY), uploaded by Steve Matson · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/164092406
-- Osier pourpre — (c) Davide Puddu, some rights reserved (CC BY), uploaded by Davide Puddu · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/41453904
-- Ostryer de Virginie — (c) Melissa McMasters, some rights reserved (CC BY) · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/4046101
+- Orme de Sibérie — (c) Steve Matson, some rights reserved (CC BY), uploaded by Steve Matson · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/164092406
+- Osier pourpre — (c) Davide Puddu, some rights reserved (CC BY), uploaded by Davide Puddu · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/41453904
+- Ostryer de Virginie — (c) Melissa McMasters, some rights reserved (CC BY) · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) — https://www.inaturalist.org/photos/4046101
 - Paliure épine-du-Christ — no rights reserved, uploaded by Paul Braun · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://www.inaturalist.org/photos/8785746
 - Palmier (S. minor) — (c) Larry D. Moore, some rights reserved (CC BY) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/407909479
-- Palmier bleu du Mexique — (c) Adam J. Searcy, some rights reserved (CC BY), uploaded by Adam J. Searcy · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/90567457
-- Palmier nain — (c) Duarte Frade, some rights reserved (CC BY), uploaded by Duarte Frade · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/146556483
+- Palmier bleu du Mexique — (c) Adam J. Searcy, some rights reserved (CC BY), uploaded by Adam J. Searcy · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/90567457
+- Palmier nain — (c) Duarte Frade, some rights reserved (CC BY), uploaded by Duarte Frade · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/146556483
 - Palmier à jupon — no rights reserved, uploaded by Noel · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://www.inaturalist.org/photos/5926747
 - Parasol chinois — no rights reserved, uploaded by 葉子 · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://www.inaturalist.org/photos/316346924
-- Peuplier deltoïde — (c) Sandy Wolkenberg, some rights reserved (CC BY), uploaded by Sandy Wolkenberg · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/39325100
-- Pin cembro — (c) Wolfgang Jauch, some rights reserved (CC BY), uploaded by Wolfgang Jauch · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/200991868
-- Pin de Bosnie — (c) Nicolás Lavandero, some rights reserved (CC BY), uploaded by Nicolás Lavandero · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/527204067
+- Peuplier deltoïde — (c) Sandy Wolkenberg, some rights reserved (CC BY), uploaded by Sandy Wolkenberg · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/39325100
+- Pin cembro — (c) Wolfgang Jauch, some rights reserved (CC BY), uploaded by Wolfgang Jauch · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/200991868
+- Pin de Bosnie — (c) Nicolás Lavandero, some rights reserved (CC BY), uploaded by Nicolás Lavandero · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/527204067
 - Pin de l'Himalaya — (c) Robin Abraham, some rights reserved (CC BY) · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) — https://www.inaturalist.org/photos/8553356
-- Pin de Monterey — (c) Forest and Kim Starr, some rights reserved (CC BY) · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/118305054
-- Pin de Weymouth — (c) Forest and Kim Starr, some rights reserved (CC BY) · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/638440764
+- Pin de Monterey — (c) Forest and Kim Starr, some rights reserved (CC BY) · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) — https://www.inaturalist.org/photos/118305054
+- Pin de Weymouth — (c) Forest and Kim Starr, some rights reserved (CC BY) · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) — https://www.inaturalist.org/photos/638440764
 - Pin de Wollemi — no rights reserved, uploaded by Andra Waagmeester · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://www.inaturalist.org/photos/30403985
 - Pin gris de Californie — no rights reserved, uploaded by David A. Krause · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://www.inaturalist.org/photos/14269153
-- Pin maritime — (c) Duarte Frade, some rights reserved (CC BY), uploaded by Duarte Frade · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/59790777
-- Pin mugo — (c) jthorngren, some rights reserved (CC BY), uploaded by jthorngren · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/175004544
+- Pin maritime — (c) Duarte Frade, some rights reserved (CC BY), uploaded by Duarte Frade · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/59790777
+- Pin mugo — (c) jthorngren, some rights reserved (CC BY), uploaded by jthorngren · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/175004544
+- Pin parasol — (c) Paul Asman and Jill Lenoble, some rights reserved (CC BY), uploaded by Paul Asman and Jill Lenoble · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) — https://www.inaturalist.org/photos/164950767
 - Pin rouge de Chine — (c) Shang Ning, some rights reserved (CC BY) · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) — https://www.inaturalist.org/photos/8464390
-- Pin à queue de vache — (c) Cheng-Te Hsu, some rights reserved (CC BY), uploaded by Cheng-Te Hsu · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/22125621
-- Pin à une feuille — (c) Matt Berger, some rights reserved (CC BY), uploaded by Matt Berger · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/219823350
+- Pin à queue de vache — (c) Cheng-Te Hsu, some rights reserved (CC BY), uploaded by Cheng-Te Hsu · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/22125621
+- Pin à une feuille — (c) Matt Berger, some rights reserved (CC BY), uploaded by Matt Berger · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/219823350
 - Plaqueminier (D. rhombifolia) — no rights reserved, uploaded by 葉子 · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://www.inaturalist.org/photos/31410152
-- Plaqueminier du Japon — (c) Marco Mussita, some rights reserved (CC BY), uploaded by Marco Mussita · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/25692449
+- Plaqueminier du Japon — (c) Marco Mussita, some rights reserved (CC BY), uploaded by Marco Mussita · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/25692449
 - Poirier à feuilles de saule — no rights reserved, uploaded by Piermario Maculan · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://www.inaturalist.org/photos/189109633
-- Poirier à fruits (P. ussuriensis) — (c) Carrie Seltzer, some rights reserved (CC BY), uploaded by Carrie Seltzer · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/4111716
-- Poivrier du Japon — (c) WATANABE Hitoshi 渡辺仁, some rights reserved (CC BY), uploaded by WATANABE Hitoshi 渡辺仁 · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/453506130
-- Poivrier du Sichuan — (c) Marco Mussita, some rights reserved (CC BY), uploaded by Marco Mussita · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/41895197
+- Poirier à fruits (P. ussuriensis) — (c) Carrie Seltzer, some rights reserved (CC BY), uploaded by Carrie Seltzer · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/4111716
+- Poivrier du Japon — (c) WATANABE Hitoshi 渡辺仁, some rights reserved (CC BY), uploaded by WATANABE Hitoshi 渡辺仁 · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/453506130
+- Poivrier du Sichuan — (c) Marco Mussita, some rights reserved (CC BY), uploaded by Marco Mussita · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/41895197
 - Poivrier du Timut — no rights reserved, uploaded by 葉子 · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://www.inaturalist.org/photos/599785046
-- Poliothyrsis — (c) Andrew Conboy, some rights reserved (CC BY), uploaded by Andrew Conboy · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/215552230
+- Poliothyrsis — (c) Andrew Conboy, some rights reserved (CC BY), uploaded by Andrew Conboy · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/215552230
 - Pommier de l'Hubei — no rights reserved, uploaded by Daniel Atha · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://www.inaturalist.org/photos/17372391
-- Pommier de Sibérie — (c) Вячеслав Юсупов, some rights reserved (CC BY), uploaded by Вячеслав Юсупов · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/48074742
-- Pommier à fleurs (M. floribunda) — (c) Muki Haklay, some rights reserved (CC BY), uploaded by Muki Haklay · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/125768479
-- Pommier à fleurs (M. robusta) — (c) Jane Charlen, some rights reserved (CC BY), uploaded by Jane Charlen · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/488672099
-- Populus canadensis — (c) Andre Hosper, some rights reserved (CC BY), uploaded by Andre Hosper · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/90983244
-- Pruche de l'Ouest — (c) Lyrae, some rights reserved (CC BY), uploaded by Lyrae · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/245834485
-- Pruche du Canada — (c) Ian Manning, some rights reserved (CC BY), uploaded by Ian Manning · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/8541909
-- Prunier domestique — (c) Barry Walter, some rights reserved (CC BY), uploaded by Barry Walter · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/31217474
-- Pterostyrax (P. hispida) — (c) Lera Miles, some rights reserved (CC BY), uploaded by Lera Miles · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/138726156
-- Pêcher sauvage — (c) Yi CHEN, some rights reserved (CC BY), uploaded by Yi CHEN · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/208719889
-- Robinier visqueux — (c) Saskia, some rights reserved (CC BY), uploaded by Saskia · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/301552038
-- Sapin de Chine — (c) Forest and Kim Starr, some rights reserved (CC BY) · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/101775898
+- Pommier de Sibérie — (c) Вячеслав Юсупов, some rights reserved (CC BY), uploaded by Вячеслав Юсупов · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/48074742
+- Pommier à fleurs (M. floribunda) — (c) Muki Haklay, some rights reserved (CC BY), uploaded by Muki Haklay · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/125768479
+- Pommier à fleurs (M. robusta) — (c) Jane Charlen, some rights reserved (CC BY), uploaded by Jane Charlen · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/488672099
+- Pruche de l'Ouest — (c) Lyrae, some rights reserved (CC BY), uploaded by Lyrae · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/245834485
+- Pruche du Canada — (c) Ian Manning, some rights reserved (CC BY), uploaded by Ian Manning · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/8541909
+- Prunier domestique — (c) Barry Walter, some rights reserved (CC BY), uploaded by Barry Walter · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/31217474
+- Pterostyrax (P. hispida) — (c) Lera Miles, some rights reserved (CC BY), uploaded by Lera Miles · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/138726156
+- Pêcher sauvage — (c) Yi CHEN, some rights reserved (CC BY), uploaded by Yi CHEN · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/208719889
+- Robinier visqueux — (c) Saskia, some rights reserved (CC BY), uploaded by Saskia · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/301552038
+- Sapin de Chine — (c) Forest and Kim Starr, some rights reserved (CC BY) · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) — https://www.inaturalist.org/photos/101775898
 - Sapin de Douglas — no rights reserved, uploaded by Ellyne Geurts · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://www.inaturalist.org/photos/159545535
-- Sapin de Vancouver — (c) Dave Powell, USDA Forest Service, United States, some rights reserved (CC BY) · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/1484576
-- Saule coyote — (c) Mary K. Hanson, some rights reserved (CC BY), uploaded by Mary K. Hanson · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/73840879
-- Saule fragile — (c) Георгий Виноградов (Georgy Vinogradov), some rights reserved (CC BY), uploaded by Георгий Виноградов (Georgy Vinogra… · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/33589887
-- Saule à feuilles de romarin — (c) Eugene Popov, some rights reserved (CC BY), uploaded by Eugene Popov · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/77409679
+- Saule coyote — (c) Mary K. Hanson, some rights reserved (CC BY), uploaded by Mary K. Hanson · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/73840879
+- Saule fragile — (c) Георгий Виноградов (Georgy Vinogradov), some rights reserved (CC BY), uploaded by Георгий Виноградов (Georgy Vinogra… · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/33589887
+- Saule marsault — no rights reserved, uploaded by Tero Linjama · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://www.inaturalist.org/photos/125243359
+- Saule à feuilles de romarin — (c) Eugene Popov, some rights reserved (CC BY), uploaded by Eugene Popov · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/77409679
 - Savonnier des Indes — no rights reserved, uploaded by 葉子 · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://www.inaturalist.org/photos/107712768
 - Sophora (S. microphylla) — no rights reserved, uploaded by Jason Leduc · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://www.inaturalist.org/photos/462121096
-- Sorbier (S. randaiensis) — (c) Lin Scott, some rights reserved (CC BY), uploaded by Lin Scott · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/18806401
-- Sorbier du Cachemire — (c) Wendy Cutler, some rights reserved (CC BY) · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/1871277
-- Styrax du Japon — (c) Marco Mussita, some rights reserved (CC BY), uploaded by Marco Mussita · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/90557099
-- Thuya occidental — (c) botanygirl, some rights reserved (CC BY), uploaded by botanygirl · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/408237
-- Tilleul (T. mandshurica) — (c) Nina Filippova, some rights reserved (CC BY), uploaded by Nina Filippova · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/153461732
-- Troène commun — (c) Petr Harant, some rights reserved (CC BY), uploaded by Petr Harant · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/291303580
+- Sorbier (S. randaiensis) — (c) Lin Scott, some rights reserved (CC BY), uploaded by Lin Scott · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/18806401
+- Sorbier du Cachemire — (c) Wendy Cutler, some rights reserved (CC BY) · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) — https://www.inaturalist.org/photos/1871277
+- Styrax du Japon — (c) Marco Mussita, some rights reserved (CC BY), uploaded by Marco Mussita · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/90557099
+- Thuya occidental — (c) botanygirl, some rights reserved (CC BY), uploaded by botanygirl · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/408237
+- Tilleul (T. mandshurica) — (c) Nina Filippova, some rights reserved (CC BY), uploaded by Nina Filippova · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/153461732
+- Tilleul de Hollande — (c) Francesco Santoro, some rights reserved (CC BY), uploaded by Francesco Santoro · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/206523259
+- Troène commun — (c) Petr Harant, some rights reserved (CC BY), uploaded by Petr Harant · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/291303580
 - Troène de Chine — (c) James H. Miller, USDA Forest Service, Bugwood.org, some rights reserved (CC BY) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) — https://www.inaturalist.org/photos/79702703
-- Troène du Japon — (c) Ashwin Srinivasan, some rights reserved (CC BY), uploaded by Ashwin Srinivasan · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/20571536
-- Zelkova (Z. sinica) — (c) Andrew Conboy, some rights reserved (CC BY), uploaded by Andrew Conboy · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/230253191
-- Épicéa bleu — (c) Lyrae, some rights reserved (CC BY), uploaded by Lyrae · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/242866027
+- Troène du Japon — (c) Ashwin Srinivasan, some rights reserved (CC BY), uploaded by Ashwin Srinivasan · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/20571536
+- Zelkova (Z. sinica) — (c) Andrew Conboy, some rights reserved (CC BY), uploaded by Andrew Conboy · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/230253191
+- Épicéa bleu — (c) Lyrae, some rights reserved (CC BY), uploaded by Lyrae · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/242866027
 - Épicéa de Chine — (c) rduta on Flickr, some rights reserved (CC BY) · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) — https://www.inaturalist.org/photos/8733185
-- Épicéa de Sitka — (c) Aaron Liston, some rights reserved (CC BY), uploaded by Aaron Liston · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/190510962
-- Épinette d'Engelmann — (c) Sam Beaumont, some rights reserved (CC BY), uploaded by Sam Beaumont · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/236261704
+- Épicéa de Sitka — (c) Aaron Liston, some rights reserved (CC BY), uploaded by Aaron Liston · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/190510962
+- Épinette d'Engelmann — (c) Sam Beaumont, some rights reserved (CC BY), uploaded by Sam Beaumont · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/236261704
 - Épinette noire — (c) Superior National Forest, some rights reserved (CC BY) · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) — https://www.inaturalist.org/photos/188262344
-- Érable (A. diabolicum) — (c) Marco Mussita, some rights reserved (CC BY), uploaded by Marco Mussita · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/378528001
-- Érable (A. maximowiczianum) — (c) Daniel Cahen, some rights reserved (CC BY), uploaded by Daniel Cahen · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/142702939
-- Érable (A. oblongum) — (c) Ramnarayan K, some rights reserved (CC BY), uploaded by Ramnarayan K · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/189213940
-- Érable de Crète — (c) Naturalista, some rights reserved (CC BY), uploaded by Naturalista · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/335734595
-- Érable du Japon — (c) Marco Mussita, some rights reserved (CC BY), uploaded by Marco Mussita · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/8881655
-- Érable du père David — (c) Clive Freedman, some rights reserved (CC BY), uploaded by Clive Freedman · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/487442497
-- Érable jaspé de gris — (c) Yoshihiro Tokue, some rights reserved (CC BY), uploaded by Yoshihiro Tokue · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/48261297
-- Érable jaspé de rouge — (c) Marco Mussita, some rights reserved (CC BY), uploaded by Marco Mussita · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/82249897
-- Érable palmé — (c) Katja Schulz, some rights reserved (CC BY) · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/5641007
+- Érable (A. diabolicum) — (c) Marco Mussita, some rights reserved (CC BY), uploaded by Marco Mussita · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/378528001
+- Érable (A. maximowiczianum) — (c) Daniel Cahen, some rights reserved (CC BY), uploaded by Daniel Cahen · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/142702939
+- Érable (A. oblongum) — (c) Ramnarayan K, some rights reserved (CC BY), uploaded by Ramnarayan K · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/189213940
+- Érable de Crète — (c) Naturalista, some rights reserved (CC BY), uploaded by Naturalista · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/335734595
+- Érable du Japon — (c) Marco Mussita, some rights reserved (CC BY), uploaded by Marco Mussita · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/8881655
+- Érable du père David — (c) Clive Freedman, some rights reserved (CC BY), uploaded by Clive Freedman · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/487442497
+- Érable jaspé de gris — (c) Yoshihiro Tokue, some rights reserved (CC BY), uploaded by Yoshihiro Tokue · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/48261297
+- Érable jaspé de rouge — (c) Marco Mussita, some rights reserved (CC BY), uploaded by Marco Mussita · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/82249897
+- Érable palmé — (c) Katja Schulz, some rights reserved (CC BY) · [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) — https://www.inaturalist.org/photos/5641007
 - Érable trident — no rights reserved, uploaded by 葉子 · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://www.inaturalist.org/photos/43793696
-- Érable à feuilles de charme — (c) Marco Mussita, some rights reserved (CC BY), uploaded by Marco Mussita · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/38855256
-- Érable à trois fleurs — (c) Andrew Conboy, some rights reserved (CC BY), uploaded by Andrew Conboy · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/224889290
+- Érable à feuilles de charme — (c) Marco Mussita, some rights reserved (CC BY), uploaded by Marco Mussita · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/38855256
+- Érable à trois fleurs — (c) Andrew Conboy, some rights reserved (CC BY), uploaded by Andrew Conboy · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/224889290

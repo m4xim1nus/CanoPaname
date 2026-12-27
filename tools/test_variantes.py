@@ -27,7 +27,7 @@ class FeuillagesTest(unittest.TestCase):
         index = [_espece(0, "Quercus", "robur"), _espece(1, "Quercus", "ilex"),
                  _espece(2, "Quercus", "mystere")]
         infos = [{"i": 0, "ess": {"feuillage": "Caduc"}},
-                 {"i": 1, "ess": {"feuillage": "Persitant"}}]
+                 {"i": 1, "ess": {"feuillage": "Persistant"}}]
         self.assertEqual(feuillages(index, infos), {0: "c", 1: "p"})
 
     def test_genres_sans_fiche(self):

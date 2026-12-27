@@ -1,6 +1,5 @@
 package app.arbre.data
 
-import org.json.JSONArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -144,65 +143,31 @@ class SpeciesIndexTest {
 
     // ---------- Parsing JSON tolérant ----------
 
-    @Test fun `JSONArray legacy entry parses without new fields`() {
-        // Reproduit le shape réel du species-index.json actuel.
-        val arr = JSONArray("""[{"i":0,"g":"Aesculus","e":"hippocastanum","nc":"Marronnier"}]""")
-        val o = arr.getJSONObject(0)
-        // Reproduit le bloc de lecture de `SpeciesIndex.load` à la main —
-        // confirme que `optBoolean` et `optInt` ne lèvent pas sur clés absentes.
-        val entry = SpeciesEntry(
-            index = o.getInt("i"),
-            genre = o.getString("g"),
-            espece = o.getString("e"),
-            nomCommun = if (o.has("nc") && !o.isNull("nc")) o.optString("nc").takeIf { it.isNotEmpty() } else null,
-            nv = if (o.has("nv") && !o.isNull("nv")) o.optString("nv").takeIf { it.isNotEmpty() } else null,
-            pokedexNumber = if (o.has("n") && !o.isNull("n")) o.optInt("n").takeIf { it > 0 } else null,
-            unknownSpecies = o.optBoolean("u", false),
-        )
+    private fun lire(entree: String): SpeciesEntry = SpeciesIndex.parse("[$entree]").entries().single()
+
+    @Test fun `une entree sans les champs recents se lit`() {
+        val entry = lire("""{"i":0,"g":"Aesculus","e":"hippocastanum","nc":"Marronnier"}""")
         assertEquals(0, entry.index)
         assertEquals("Marronnier", entry.nomCommun)
         assertNull(entry.nv)
         assertNull(entry.pokedexNumber)
         assertFalse(entry.unknownSpecies)
+        assertNull(entry.fusionneeDans)
         assertEquals("Marronnier", entry.displayNomCommun)
     }
 
-    @Test fun `JSONArray new format entry parses all new fields`() {
-        val arr = JSONArray(
-            """[{"i":0,"g":"Quercus","e":"robur","nc":"Chêne","nv":"Chêne pédonculé","n":12}]"""
-        )
-        val o = arr.getJSONObject(0)
-        val entry = SpeciesEntry(
-            index = o.getInt("i"),
-            genre = o.getString("g"),
-            espece = o.getString("e"),
-            nomCommun = if (o.has("nc") && !o.isNull("nc")) o.optString("nc").takeIf { it.isNotEmpty() } else null,
-            nv = if (o.has("nv") && !o.isNull("nv")) o.optString("nv").takeIf { it.isNotEmpty() } else null,
-            pokedexNumber = if (o.has("n") && !o.isNull("n")) o.optInt("n").takeIf { it > 0 } else null,
-            unknownSpecies = o.optBoolean("u", false),
-        )
+    @Test fun `une entree complete se lit`() {
+        val entry = lire("""{"i":0,"g":"Quercus","e":"robur","nc":"Chêne","nv":"Chêne pédonculé","n":12}""")
         assertEquals("Chêne pédonculé", entry.nv)
         assertEquals(12, entry.pokedexNumber)
         assertEquals("Chêne pédonculé", entry.displayNomCommun)
     }
 
-    @Test fun `JSONArray unknownSpecies entry parses u flag`() {
-        val arr = JSONArray(
-            """[{"i":99,"g":"Tilia","e":"sp.","nv":"Tilleul (espèce indéterminée)","u":true}]"""
-        )
-        val o = arr.getJSONObject(0)
-        val entry = SpeciesEntry(
-            index = o.getInt("i"),
-            genre = o.getString("g"),
-            espece = o.getString("e"),
-            nomCommun = if (o.has("nc") && !o.isNull("nc")) o.optString("nc").takeIf { it.isNotEmpty() } else null,
-            nv = if (o.has("nv") && !o.isNull("nv")) o.optString("nv").takeIf { it.isNotEmpty() } else null,
-            pokedexNumber = if (o.has("n") && !o.isNull("n")) o.optInt("n").takeIf { it > 0 } else null,
-            unknownSpecies = o.optBoolean("u", false),
-        )
+    @Test fun `une espece indeterminee se lit`() {
+        val entry = lire("""{"i":99,"g":"Tilia","e":"sp.","nv":"Tilleul (espèce indéterminée)","u":true}""")
         assertTrue(entry.unknownSpecies)
-        assertEquals("Tilleul (espèce indéterminée)", entry.displayNomCommun)
         assertNull(entry.pokedexNumber)
+        assertFalse(entry.isActive)
     }
 
     // ---------- Hooks chapitres genre (cycle Catalogue, sprint 7) ----------
@@ -211,9 +176,11 @@ class SpeciesIndexTest {
         // Vitex est only-unknown (uniquement une entrée sp.) → exclu.
         // Acer et Quercus ont chacun ≥ 1 entrée identifiée → présents.
         val idx = SpeciesIndex(listOf(
-            entry(0, "Quercus", "robur"),
-            entry(1, "Quercus", "petraea"),
-            entry(2, "Acer", "platanoides"),
+            entry(0, "Quercus", "robur", pokedexNumber = 1),
+            entry(1, "Quercus", "petraea", pokedexNumber = 2),
+            entry(2, "Acer", "platanoides", pokedexNumber = 3),
+            // Plus aucun arbre (fusionnée ou disparue) → pas de chapitre vide.
+            entry(3, "Hesperocyparis", "arizonica"),
             entry(98, "Quercus", "sp.", unknownSpecies = true),
             entry(99, "Vitex", "sp.", unknownSpecies = true),
         ))
@@ -266,8 +233,8 @@ class SpeciesIndexTest {
 
     @Test fun `allGenres includes only-unknown genres but excludes Non specifie`() {
         val idx = SpeciesIndex(listOf(
-            entry(0, "Quercus", "robur"),
-            entry(1, "Acer", "platanoides"),
+            entry(0, "Quercus", "robur", pokedexNumber = 1),
+            entry(1, "Acer", "platanoides", pokedexNumber = 2),
             // Genista est only-unknown → INCLUS dans allGenres (S8) mais
             // exclu de genres() (qui ne renvoie que les genres avec ≥ 1
             // espèce identifiée).

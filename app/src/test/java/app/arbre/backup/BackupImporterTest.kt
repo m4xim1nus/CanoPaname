@@ -1,10 +1,6 @@
 package app.arbre.backup
 
-import app.arbre.data.CaptureDao
-import app.arbre.data.CaptureEntity
-import app.arbre.data.VariantesPhoto
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
+import app.arbre.data.FakeCaptureDao
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -321,40 +317,5 @@ class BackupImporterTest {
 
     private companion object {
         const val META_V1 = """{"schemaVersion": 1, "appVersionCode": 7, "appVersionName": "0.7.0", "captureCount": 2, "exportedAt": 0}"""
-    }
-}
-
-private class FakeCaptureDao : CaptureDao {
-    val inserts = mutableListOf<CaptureEntity>()
-    private val seen = HashSet<Pair<Long, Long>>()
-
-    override suspend fun insert(capture: CaptureEntity): Long {
-        inserts.add(capture)
-        seen.add(capture.arbreId to capture.timestamp)
-        return inserts.size.toLong()
-    }
-
-    override suspend fun captureExists(arbreId: Long, timestamp: Long): Boolean =
-        (arbreId to timestamp) in seen
-
-    // Le path d'import ne touche pas les Flows ni les snapshots.
-    override fun capturedSpeciesIndices(): Flow<List<Int>> = flowOf(emptyList())
-    override fun capturedRemarquableIds(): Flow<List<Long>> = flowOf(emptyList())
-    override fun capturesPourArbre(arbreId: Long): Flow<List<CaptureEntity>> = flowOf(emptyList())
-    override fun toutesLesCaptures(): Flow<List<CaptureEntity>> = flowOf(emptyList())
-    override fun capturesRemarquables(): Flow<List<CaptureEntity>> = flowOf(emptyList())
-    override fun firstCaptureTimestamp(): Flow<Long?> = flowOf(null)
-    override fun captureCount(): Flow<Int> = flowOf(0)
-    override suspend fun allCapturesSnapshot(): List<CaptureEntity> = emptyList()
-    override suspend fun speciesAlreadyCaptured(speciesIndex: Int): Boolean = false
-    override suspend fun deleteById(captureId: Long) {}
-    override fun variantesPhotos(): Flow<List<VariantesPhoto>> = flowOf(emptyList())
-    override suspend fun ajouterVariantes(captureId: Long, bits: Int) {}
-    override suspend fun ajouterVariantes(captureIds: List<Long>, bits: Int) {}
-    override suspend fun remplacerVariantes(captureId: Long, masque: Int, bits: Int) {}
-    override suspend fun fusionnerVariantes(arbreId: Long, timestamp: Long, bits: Int) {
-        inserts.replaceAll {
-            if (it.arbreId == arbreId && it.timestamp == timestamp) it.copy(variants = it.variants or bits) else it
-        }
     }
 }

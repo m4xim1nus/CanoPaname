@@ -40,6 +40,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import app.arbre.data.rememberOnboardingStore
+import app.arbre.data.rememberSpeciesIndex
 import app.arbre.ui.about.AboutScreen
 import app.arbre.ui.about.PhotoCreditsScreen
 import app.arbre.ui.arboretum.ArboretumScreen
@@ -230,7 +231,9 @@ fun ArbresNavHost() {
                     navArgument("speciesIndex") { type = NavType.IntType },
                 ),
             ) { entry ->
-                val sk = entry.arguments?.getInt("speciesIndex") ?: return@composable
+                // Écran restauré après une mise à jour : l'espèce a pu être fusionnée.
+                val sk = entry.arguments?.getInt("speciesIndex")
+                    ?.let(rememberSpeciesIndex()::retenue) ?: return@composable
                 SpeciesDetailScreen(
                     speciesIndex = sk,
                     actions = SpeciesActions(
@@ -256,11 +259,12 @@ fun ArbresNavHost() {
                 // (fiche `(G, sp.)`). Les sks invalides sont ignorés silencieusement
                 // (toIntOrNull) ; un set vide retombe sur le mode non-filtré côté
                 // MapScreen.
+                val speciesIndex = rememberSpeciesIndex()
                 val sks = entry.arguments
                     ?.getString("speciesIndices")
                     ?.split(',')
                     ?.mapNotNull { it.trim().toIntOrNull() }
-                    ?.toSet()
+                    ?.mapTo(LinkedHashSet(), speciesIndex::retenue)
                     ?: emptySet()
                 if (sks.isEmpty()) return@composable
                 MapScreen(

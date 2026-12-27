@@ -35,11 +35,15 @@ data class CaptureEvent(
  * à chaque INSERT, ce qui propage la bascule gris → vert jusqu'à l'expression
  * `circleColor` de la layer MapLibre. `withContext(IO)` : cf. [ArbreRepository].
  *
+ * [especeRetenue] traduit les espèces fusionnées depuis la photo
+ * ([SpeciesIndex.retenue]) ; rien n'est réécrit en base, tout ce qui sort d'ici est traduit.
+ *
  * [tailleDe] : cette photo d'un arbre de l'espèce `sk` montre-t-elle un bébé ou un
  * géant ? Appelé hors main.
  */
 class CaptureRepository(
     private val dao: CaptureDao,
+    private val especeRetenue: (sk: Int) -> Int,
     private val tailleDe: suspend (arbreId: Long, sk: Int) -> Variante? = { _, _ -> null },
 ) {
 
@@ -47,23 +51,25 @@ class CaptureRepository(
     val captureConfirmed: SharedFlow<CaptureEvent> = _captureConfirmed
 
     fun capturedSpeciesIndices(): Flow<Set<Int>> =
-        dao.capturedSpeciesIndices().map { it.toSet() }
+        dao.capturedSpeciesIndices().map { sks -> sks.mapTo(HashSet(), especeRetenue) }
 
     /** Capture ordinaire (hors remarquables) de l'espèce, toutes saisons confondues. */
     suspend fun speciesAlreadyCaptured(speciesIndex: Int): Boolean =
-        withContext(Dispatchers.IO) { dao.speciesAlreadyCaptured(speciesIndex) }
+        withContext(Dispatchers.IO) { speciesIndex in capturedSpeciesIndices().first() }
 
     fun capturedRemarquableIds(): Flow<Set<Long>> =
         dao.capturedRemarquableIds().map { it.toSet() }
 
     fun capturesPourArbre(arbreId: Long): Flow<List<Capture>> =
-        dao.capturesPourArbre(arbreId).map { rows -> rows.map(CaptureEntity::toCapture) }
+        dao.capturesPourArbre(arbreId).map(::traduire)
 
     fun toutesLesCaptures(): Flow<List<Capture>> =
-        dao.toutesLesCaptures().map { rows -> rows.map(CaptureEntity::toCapture) }
+        dao.toutesLesCaptures().map(::traduire)
 
     fun capturesRemarquables(): Flow<List<Capture>> =
-        dao.capturesRemarquables().map { rows -> rows.map(CaptureEntity::toCapture) }
+        dao.capturesRemarquables().map(::traduire)
+
+    private fun traduire(rows: List<CaptureEntity>): List<Capture> = rows.map { it.toCapture(especeRetenue) }
 
     fun firstCaptureTimestamp(): Flow<Long?> = dao.firstCaptureTimestamp()
 
@@ -78,7 +84,7 @@ class CaptureRepository(
         photoPath: String,
         timestamp: Long = System.currentTimeMillis(),
     ): Long = withContext(Dispatchers.IO) {
-        val isFirstOfSpecies = !remarquable && !dao.speciesAlreadyCaptured(speciesIndex)
+        val isFirstOfSpecies = !remarquable && !speciesAlreadyCaptured(speciesIndex)
         // Reconnue à la capture et enregistrée : l'arbre aura grandi au prochain refresh.
         val taille = tailleDe(arbreId, speciesIndex)
         val nouvelleTaille = taille?.takeIf { it !in variantesParEspece().first()[speciesIndex].orZero().versVariantes() }
@@ -113,7 +119,7 @@ class CaptureRepository(
 
     /** Espèce → masque des variantes montrées par ses photos, remarquables compris. */
     fun variantesParEspece(): Flow<Map<Int, Int>> = dao.variantesPhotos().map { photos ->
-        photos.groupingBy { it.speciesIndex }.fold(0) { bits, photo -> bits or photo.variants }
+        photos.groupingBy { especeRetenue(it.speciesIndex) }.fold(0) { bits, photo -> bits or photo.variants }
     }
 
     /** Réponse à la question posée après la photo. */
@@ -147,7 +153,7 @@ class CaptureRepository(
     private suspend fun inscrireTailles() {
         val parTaille = dao.allCapturesSnapshot()
             .filter { it.variants and Variante.MASQUE_TAILLES == 0 }
-            .groupBy({ tailleDe(it.arbreId, it.speciesIndex) }, { it.id })
+            .groupBy({ tailleDe(it.arbreId, especeRetenue(it.speciesIndex)) }, { it.id })
         // Écrites en lots : chaque écriture réveille tous les écrans.
         for ((taille, ids) in parTaille) {
             if (taille != null) ids.chunked(LOT_SQL).forEach { dao.ajouterVariantes(it, taille.bit) }

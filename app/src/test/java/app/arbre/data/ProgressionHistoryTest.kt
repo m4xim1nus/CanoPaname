@@ -140,11 +140,18 @@ class ProgressionHistoryTest {
 
     // ---------- computeSeries GENRES_DEC ----------
 
-    @Test fun `computeSeries GENRES_DEC joins captures to arbres for genre`() = runBlocking {
+    @Test fun `computeSeries GENRES_DEC lit le genre de l'espece capturee`() = runBlocking {
+        // L'arbre 11 a disparu d'OpenData : la base garde son ancien nom de genre.
         val arbres = mapOf(
             10L to arbre(id = 10, genre = "Quercus", adresse = "RUE A, PARIS 5E ARRDT"),
-            11L to arbre(id = 11, genre = "Quercus", adresse = "RUE B, PARIS 5E ARRDT"),
+            11L to arbre(id = 11, genre = "Ancien", adresse = "RUE B, PARIS 5E ARRDT"),
             12L to arbre(id = 12, genre = "Tilia", adresse = "RUE C, PARIS 5E ARRDT"),
+        )
+        val index = SpeciesIndex(
+            listOf(
+                SpeciesEntry(1, "Quercus", "robur"), SpeciesEntry(2, "Quercus", "cerris"),
+                SpeciesEntry(3, "Tilia", "cordata"),
+            ),
         )
         val captures = listOf(
             cap(arbreId = 10L, sk = 1, ts = ts(2026, 5, 4)), // sem 19 — nouveau genre Quercus
@@ -154,7 +161,7 @@ class ProgressionHistoryTest {
         val ctx = SeriesContext(
             captures = captures,
             arbresById = arbres,
-            speciesIndex = makeSpeciesIndex(),
+            speciesIndex = index,
             badges = emptyList(),
             nowMs = ts(2026, 5, 15),
             firstMs = ts(2026, 5, 4),

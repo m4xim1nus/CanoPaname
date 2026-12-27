@@ -35,6 +35,7 @@ class CheckAssetsTest(unittest.TestCase):
         self._json("species-index.json", [{"i": 0}, {"i": 5}])
         self._json("dataset-stats.json", {
             "totalArbres": 2, "totalEspeces": 2, "totalRemarquables": 1})
+        self._json("remarquables-info.json", [{"id": 2}])
         self._json("species-photos.json", {"photos": {"0": [{"f": "0-0.webp"}]}})
         (self.assets / "species-photos" / "0-0.webp").write_bytes(b"RIFF")
         self.variantes = {
@@ -97,6 +98,20 @@ class CheckAssetsTest(unittest.TestCase):
         self.features[0]["properties"] = {"sk": 0, "id": 1, "remarquable": False}
         self._json("arbres-paris.geojson", {"features": self.features})
         self._assert_single_error("dans cet ordre")
+
+    def test_merged_species_keeps_no_tree(self):
+        self._json("species-index.json", [{"i": 0, "to": 5}, {"i": 5}])
+        self._assert_single_error("encore des arbres : 0")
+
+    def test_merged_species_leads_nowhere(self):
+        self._json("species-index.json", [{"i": 0}, {"i": 5}, {"i": 6, "to": 7}])
+        self._json("dataset-stats.json", {
+            "totalArbres": 2, "totalEspeces": 3, "totalRemarquables": 1})
+        self._assert_single_error("sans espèce retenue : 6")
+
+    def test_remarquable_without_record(self):
+        self._json("remarquables-info.json", [])
+        self._assert_single_error("sans fiche 2")
 
     def test_photos_both_ways(self):
         photos = self.assets / "species-photos"

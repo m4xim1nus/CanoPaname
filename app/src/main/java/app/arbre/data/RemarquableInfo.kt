@@ -6,8 +6,8 @@ import org.json.JSONObject
 
 /**
  * Métadonnées d'un arbre remarquable. Tous les champs textuels sont nullables :
- * OpenData ne garantit pas leur présence. Un arbre sans aucun champ rempli
- * n'apparaît pas dans le JSON du tout.
+ * OpenData ne garantit pas leur présence. Tout arbre remarquable a une
+ * entrée, même vide : pas d'entrée = disparu des remarquables.
  */
 data class RemarquableInfo(
     val id: Long,

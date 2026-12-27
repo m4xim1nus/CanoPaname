@@ -88,6 +88,30 @@ def check_species(features: list[dict], index: list[dict]) -> list[str]:
     return errors
 
 
+def check_fusions(features: list[dict], index: list[dict]) -> list[str]:
+    """Une espèce fusionnée (`to`) mène droit à une espèce retenue et n'a plus d'arbre."""
+    vers = {e["i"]: e["to"] for e in index if "to" in e}
+    sks = {e["i"] for e in index}
+    errors = []
+    perdues = [sk for sk, to in vers.items() if to not in sks or to in vers]
+    if perdues:
+        errors.append(f"espèces fusionnées sans espèce retenue : {_some(perdues)}")
+    restantes = vers.keys() & {f["properties"]["sk"] for f in features}
+    if restantes:
+        errors.append(f"espèces fusionnées qui ont encore des arbres : {_some(restantes)}")
+    return errors
+
+
+def check_remarquables(assets: Path, features: list[dict]) -> list[str]:
+    """Une fiche par remarquable : l'app lit « sans fiche » comme « disparu »."""
+    fiches = {e["id"] for e in _load(assets / "remarquables-info.json")}
+    remarquables = {f["properties"]["id"] for f in features if f["properties"]["remarquable"]}
+    if remarquables == fiches:
+        return []
+    return [f"remarquables-info.json : sans fiche {_some(remarquables - fiches) or 'aucun'}, "
+            f"en trop {_some(fiches - remarquables) or 'aucun'}"]
+
+
 def check_photos(assets: Path) -> list[str]:
     """Photos du manifest présentes sur disque, et réciproquement."""
     manifest = _load(assets / "species-photos.json")
@@ -139,6 +163,8 @@ def check_all(assets: Path) -> list[str]:
         *check_db_version(assets),
         *check_counts(assets, features, index),
         *check_species(features, index),
+        *check_fusions(features, index),
+        *check_remarquables(assets, features),
         *check_photos(assets),
         *check_variantes(assets, features, index),
     ]

@@ -115,19 +115,7 @@ class ClassementTest {
 
     private fun asset(name: String) = File("src/main/assets/$name").readText()
 
-    private val index: SpeciesIndex by lazy {
-        val arr = JSONArray(asset("species-index.json"))
-        SpeciesIndex(
-            List(arr.length()) { i ->
-                val o: JSONObject = arr.getJSONObject(i)
-                SpeciesEntry(
-                    index = o.getInt("i"), genre = o.getString("g"), espece = o.getString("e"),
-                    pokedexNumber = if (o.has("n")) o.getInt("n") else null,
-                    unknownSpecies = o.optBoolean("u", false),
-                )
-            },
-        )
-    }
+    private val index: SpeciesIndex by lazy { SpeciesIndex.parse(asset("species-index.json")) }
 
     private val passes by lazy { Classement.parsePasses(asset("classements-passes.json"), index) }
 
@@ -146,5 +134,14 @@ class ClassementTest {
         val captures = top10.mapIndexed { i, sk -> capture(sk = sk, ts = i + 1L) }
         val unlocks = BadgeEvaluator.evaluateAll(captures, emptyMap(), passes)
         assertEquals(10L, unlocks[BadgeCatalog.pokedexBadgeId(10)])
+    }
+
+    /** Fusions du cycle Données : captures et arbres d'avant pointent sur une espèce du catalogue. */
+    @Test fun `les especes de la v1_6_0 fusionnees depuis menent a une espece du catalogue`() {
+        val v160 = passes.last { it.rangs.size == 778 }
+        val fusionnees = v160.rangs.filter { index.retenue(it) != it }
+        assertTrue(fusionnees.size >= 7)
+        assertTrue(fusionnees.all { index.get(index.retenue(it))?.isActive == true })
+        assertEquals(index.indexOf("Aria", "edulis"), index.indexOf("Sorbus", "aria"))
     }
 }

@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.Flow
 /** Une photo étiquetée : son espèce et le masque de ses variantes. */
 data class VariantesPhoto(val speciesIndex: Int, val variants: Int)
 
+/** Les `speciesIndex` lus ici sont ceux du jour de la photo : passer par [CaptureRepository], qui traduit les fusions. */
 @Dao
 interface CaptureDao {
 
@@ -41,9 +42,6 @@ interface CaptureDao {
 
     @Query("SELECT EXISTS(SELECT 1 FROM capture WHERE arbreId = :arbreId AND timestamp = :timestamp)")
     suspend fun captureExists(arbreId: Long, timestamp: Long): Boolean
-
-    @Query("SELECT EXISTS(SELECT 1 FROM capture WHERE speciesIndex = :speciesIndex AND remarquable = 0)")
-    suspend fun speciesAlreadyCaptured(speciesIndex: Int): Boolean
 
     @Query("SELECT speciesIndex, variants FROM capture WHERE variants != 0")
     fun variantesPhotos(): Flow<List<VariantesPhoto>>

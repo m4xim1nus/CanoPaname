@@ -19,6 +19,9 @@ import java.time.ZoneOffset
  *
  * Un classement passé ne juge que les captures de son époque ([fin]) : il
  * protège les badges déjà gagnés, il n'en facilite pas de nouveaux.
+ *
+ * Il les juge aussi avec les espèces de son époque ([espece]) : deux espèces
+ * fusionnées depuis y comptent encore pour deux.
  */
 class Classement(
     /** `speciesIndex` des espèces identifiées présentes à Paris, de la plus commune à la plus rare. */
@@ -31,6 +34,12 @@ class Classement(
     val fin: Long? = null,
     genreDe: (Int) -> String?,
 ) {
+    private val connues: Set<Int> = rangs.toHashSet() + effectifsRares.keys
+
+    /** L'espèce de la photo si ce classement la connaît, sinon celle où elle a été fusionnée. */
+    fun espece(capture: Capture): Int =
+        capture.speciesIndexEnregistre.takeIf { it in connues } ?: capture.speciesIndex
+
     /** Genre → espèces de [rangs]. Le genre d'un `speciesIndex` ne change jamais. */
     val especesParGenre: Map<String, Set<Int>> = buildMap<String, MutableSet<Int>> {
         for (sk in rangs) genreDe(sk)?.let { getOrPut(it) { HashSet() }.add(sk) }

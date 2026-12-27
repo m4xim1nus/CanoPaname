@@ -18,6 +18,8 @@ import org.json.JSONObject
  *   `unknownSpecies`, les zombies count=0, et tout l'asset legacy.
  * - `unknownSpecies` : `true` ssi entrée `(G, sp.)` (espèce non identifiée).
  *   Section dédiée en fin de catalogue.
+ * - `fusionneeDans` : la Ville nommait cette espèce de deux façons, le build
+ *   n'en garde qu'une (`SPECIES_FIXUPS`). Cf. [SpeciesIndex.retenue].
  */
 data class SpeciesEntry(
     val index: Int,
@@ -31,6 +33,8 @@ data class SpeciesEntry(
     val pokedexNumber: Int? = null,
     /** Entrée `(G, sp.)` non identifiée. */
     val unknownSpecies: Boolean = false,
+    /** `index` de l'espèce retenue ; null si celle-ci n'a pas été fusionnée. */
+    val fusionneeDans: Int? = null,
 ) {
     val displayName: String get() = "$genre $espece"
     /**
@@ -54,7 +58,7 @@ class SpeciesIndex(entries: List<SpeciesEntry>) {
 
     private val byIndex: Map<Int, SpeciesEntry> = entries.associateBy { it.index }
     private val byKey: Map<Pair<String, String>, Int> =
-        entries.associate { (it.genre to it.espece) to it.index }
+        entries.associate { (it.genre to it.espece) to (it.fusionneeDans ?: it.index) }
     // Ordre annuaire de référence (par speciesIndex croissant). Le Catalogue
     // Arboretum applique son propre tri par count Paris à l'affichage.
     private val ordered: List<SpeciesEntry> = entries.sortedBy { it.index }
@@ -74,6 +78,14 @@ class SpeciesIndex(entries: List<SpeciesEntry>) {
 
     fun get(index: Int): SpeciesEntry? = byIndex[index]
 
+    /**
+     * L'espèce sous laquelle compter [index] : lui-même, sauf s'il a été fusionné.
+     * La table `capture` garde l'indice du jour de la photo ; `CaptureRepository`
+     * traduit à la lecture, les écrans ne voient que des espèces retenues.
+     */
+    fun retenue(index: Int): Int = byIndex[index]?.fusionneeDans ?: index
+
+    /** Déjà l'espèce retenue : un arbre disparu d'OpenData garde en base son ancien nom. */
     fun indexOf(genre: String, espece: String): Int? = byKey[genre to espece]
 
     fun indexOf(arbre: Arbre): Int? = indexOf(arbre.genre, arbre.espece)
@@ -94,16 +106,16 @@ class SpeciesIndex(entries: List<SpeciesEntry>) {
 
     /**
      * Liste alphabétique des genres **catalogables comme chapitres d'espèces
-     * identifiées**. Exclut « Non spécifié » et les genres only-unknown
-     * (`Genista`, `Vitex`, `Ziziphus`) — leurs chapitres seraient vides
-     * d'espèces, leurs `(G, sp.)` étant traités séparément.
+     * identifiées**. Exclut « Non spécifié », les genres only-unknown
+     * (`Genista`, `Vitex`, `Ziziphus`, dont les `(G, sp.)` sont traités
+     * séparément) et ceux qui n'ont plus d'arbre : leurs chapitres seraient vides.
      *
      * ⚠ Ne PAS utiliser comme dénominateur de progression de découverte
-     * (utiliser [allGenres] qui couvre les 204 genres réellement capturables).
+     * (utiliser [allGenres] filtré par `GenreInfoRepository.estRecense`).
      * Source du mode Catalogue par chapitres.
      */
     private val genresWithIdentified: List<String> = sksByGenre
-        .filter { (_, sks) -> sks.any { sk -> byIndex[sk]?.unknownSpecies == false } }
+        .filter { (_, sks) -> sks.any { sk -> byIndex[sk]?.isActive == true } }
         .keys
         .sortedBy { it.lowercase() }
 
@@ -113,9 +125,9 @@ class SpeciesIndex(entries: List<SpeciesEntry>) {
      * Univers complet des genres : tous ceux présents dans l'index sauf le
      * cas dégénéré « Non spécifié ». Inclut les genres only-unknown
      * (`Genista`, `Vitex`, `Ziziphus`) — un `Genista sp.` capturé compte ici.
-     * **Source de vérité pour les compteurs de progression** (`X / 204 genres
-     * découverts` en Arboretum et Profil). Pilote aussi le routage des fiches
-     * genre.
+     * Les compteurs de progression (Arboretum et Profil) en retirent les genres
+     * sans arbre (`GenreInfoRepository.estRecense`). Pilote aussi le routage des
+     * fiches genre.
      */
     private val genresAllUseful: List<String> = sksByGenre.keys
         .asSequence()
@@ -206,8 +218,11 @@ class SpeciesIndex(entries: List<SpeciesEntry>) {
 
     companion object {
         fun load(context: Context, asset: String = "species-index.json"): SpeciesIndex {
-            val text = context.assets.open(asset).bufferedReader().use { it.readText() }
-            val arr = JSONArray(text)
+            return parse(context.assets.open(asset).bufferedReader().use { it.readText() })
+        }
+
+        fun parse(json: String): SpeciesIndex {
+            val arr = JSONArray(json)
             val entries = buildList(arr.length()) {
                 for (i in 0 until arr.length()) {
                     val o: JSONObject = arr.getJSONObject(i)
@@ -226,6 +241,7 @@ class SpeciesIndex(entries: List<SpeciesEntry>) {
                                 o.optInt("n").takeIf { it > 0 }
                             } else null,
                             unknownSpecies = o.optBoolean("u", false),
+                            fusionneeDans = if (o.has("to")) o.getInt("to") else null,
                         )
                     )
                 }

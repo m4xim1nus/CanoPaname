@@ -302,9 +302,12 @@
   },
   "7b4b7180b0e9e3ef5afa0439da4d72cb": {
     "nom_latin": "Zelkova carpinifolia",
-    "_motif": "Fruits en juin sur la fiche, un mois après les fleurs ; aucune source trouvée pour l espèce, donc retirés.",
+    "_motif": "Fruits en juin sur la fiche, un mois après les fleurs ; drupe mûre en automne (Trees and Shrubs Online), mêmes mois que Zelkova serrata.",
     "_ecraser": {
-      "fruct": null
+      "fruct": [
+        9,
+        10
+      ]
     }
   },
   "8ce26455420c32e8b053b1647f1b82e2": {

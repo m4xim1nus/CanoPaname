@@ -20,11 +20,11 @@ python3 build_dataset.py
 | `databases/arbres-paris.db` | Room (fiche détail), schéma identique à `ArbreEntity`. |
 | `databases/dataset-version.txt` | SHA-256 de la DB : dit à l'app qu'il faut resynchroniser Room (`DatasetSync.kt`). À commiter avec la DB. |
 | `arbres-paris.geojson` | MapLibre, source clusterisée (`id`, `remarquable`, `sk`). |
-| `species-index.json` | Lookup `sk → {g, e, nc?, u?, nv, n?}` (cf. format ci-dessous). |
+| `species-index.json` | Lookup `sk → {g, e, nc?, u?, nv, n?, to?}` (cf. format ci-dessous). |
 | `dataset-stats.json` | Totaux affichés en Arboretum (`totalArbres`, `totalEspeces`, `totalEspecesIdentifiees`, `totalRemarquables`). |
 | `species-info.json` | Stats Paris + résumé Wikipedia FR + lien fiche PDF Ville de Paris par espèce. |
 | `remarquables-info.json` | Qualification + résumé + cultivar pour chaque arbre remarquable. |
-| `genre-info.json` | Résumé Wikipedia FR du genre + stats agrégées (count, top 3 espèces, top 3 arr) pour les 202 genres (sprint 8). |
+| `genre-info.json` | Résumé Wikipedia FR du genre + stats agrégées (count, top 3 espèces, top 3 arr), pour tous les genres de l'index. |
 | `classements-passes.json` | Classements des datasets passés (rangs, espèces à 1..5 arbres, remarquables par arrondissement), pour que les badges restent acquis. `fin` = dernier jour dont les captures comptent avec ce classement, posé à la release par `clore_classements.py`. Le build y archive le classement sortant quand il change : à commiter, ne jamais en retirer une version publiée. |
 | `variantes.json` | Variantes possibles par espèce : feuillage, arbres « bébé » et « géant ». Écrit par `variantes.py`, relançable seul (ni réseau ni dépendance). |
 | `splash-tips.json` | Banque ~240 tips rotatifs du `ColdStartSplash` (fusion statique + dataset). |
@@ -81,7 +81,7 @@ vide.
 
 | # | Action | Critère |
 |---|---|---|
-| 1 | **raise** | un `sk` connu pré-build a disparu du nouvel index |
+| 1 | **raise** | un `sk` connu pré-build a disparu du nouvel index, ou une fusion (`to`) ne mène pas à une espèce de l'index |
 | 2 | **raise** | une espèce avec `count > 100` a perdu sa page Wikipedia FR (cache `.wikidata-cache/{sk}.json` `miss=True` ou sans `wp`, alors qu'elle avait `wp` au build précédent) |
 | 3 | **raise** | `> 50` rows OpenData portent `genre == "Non spécifié"` strict |
 | 4 | **raise** | les `nv` finaux ne sont pas uniques après désambiguation |
@@ -96,7 +96,15 @@ résolu — candidats à override manuel curaté.
 
 ## Caches
 
-Tous lazy permanents, gitignore. Pour invalider, supprimer le dossier :
+Tous lazy permanents. Pour invalider, supprimer le dossier. Ceux de texte et le
+choix des photos sont **commités** : un clone neuf redonne les mêmes fiches. Restent
+hors du dépôt le CSV, les PDF des fiches de la Ville (190 Mo) et les images d'origine
+(110 Mo). Le CSV et les PDF se retéléchargent. Une image absente est remplacée par le
+WebP déjà embarqué. `CANOPANAME_OFFLINE=1` n'interroge ni
+l'API de la Ville ni les sources de photos : il suffit du CSV et des PDF.
+
+Après une fusion (`SPECIES_FIXUPS`), regarder si l'ancien `sk` avait une photo et pas le
+nouveau : dans ce cas, recopier `resolved/{ancien}.json` en `{nouveau}.json`.
 
 | Cache | Contenu | Invalider |
 |---|---|---|
@@ -104,7 +112,22 @@ Tous lazy permanents, gitignore. Pour invalider, supprimer le dossier :
 | `.wikipedia-aliases-cache/{sk}.json` | redirects bruts vers l'article binôme ; le choix du nom est refait à chaque build | `rm -rf tools/.wikipedia-aliases-cache` |
 | `.wikipedia-genre-cache/{slug}.json` | summary Wikipedia FR du genre, nom latin d'abord (champ `v` = version du format) | `rm -rf tools/.wikipedia-genre-cache` |
 | `.remarquables-cache/` | API V2 paginated remarquables | `rm -rf tools/.remarquables-cache` |
-| `.essences-cache/` | API V2 paginated fiches essences PDF | `rm -rf tools/.essences-cache` |
+| `.essences-cache-v2/` | API V2 paginated fiches essences PDF | `rm -rf tools/.essences-cache-v2` |
+| `.species-photos-cache/resolved/{sk}.json` | photo choisie par la cascade, licence et auteur | supprimer le fichier de l'espèce |
+
+## Corrections à la main
+
+Jamais dans un asset : le build suivant l'écraserait.
+
+| Fichier | Corrige |
+|---|---|
+| `SPECIES_FIXUPS` (`build_dataset.py`) | une espèce sous deux noms, ou une coquille latine. L'ancien `sk` porte `to` = `sk` retenu, et l'app y rattache ses captures. Pas de chaîne A → B → C. |
+| `summary-overrides.json` | un résumé Wikipédia, par paires `[avant, après]`. Le build s'arrête si un « avant » n'est plus dans l'article : relire la correction. |
+| `essence-overrides.json` | une valeur fausse ou illisible dans une fiche de la Ville |
+| `ESSENCE_COQUILLES` (`build_dataset.py`) | coquilles et graphies flottantes, sur toutes les fiches |
+| `ESSENCE_SOUS_ESPECES` (`build_dataset.py`) | une fiche de sous-espèce rangée sous la mauvaise espèce |
+| `PHOTOS_CHOISIES` (`species_photos_cascade.py`) | une photo qui montre mal l'espèce, ou une autre |
+| `VERNACULAR_OVERRIDES` (`build_dataset.py`) | un nom français |
 
 Les caches sont incrémentaux : seules les espèces nouvelles ou perdues sont
 re-fetchées. Un build à chaud (caches présents) prend ~30 s ; un build à froid
@@ -122,6 +145,7 @@ Tableau d'objets, un par espèce. Champs :
 | `nc` | str? | Nom commun le plus fréquent du CSV (`libellefrancais`). Optionnel. |
 | `u` | bool? | `true` si entrée non identifiée (`sp.` / `n. sp.` / Non spécifié). Présent uniquement quand vrai. |
 | `nv` | str | Nom vernaculaire **unique** post-désambiguation (titre Arboretum). |
+| `to` | int? | Espèce fusionnée : `sk` de l'espèce retenue. Elle-même n'a plus d'arbre. |
 | `n` | int? | Numéro Pokédex stable, identifiées (non `u`) avec `count > 0` seulement. |
 
 Préservation des `sk` entre runs : critique pour les captures Room déjà
@@ -157,7 +181,8 @@ changent). `docs/tips/index.html` est committé.
 
 Vérifie que les assets committés vont ensemble : empreinte de la DB, nombre
 d'arbres (DB = GeoJSON = `dataset-stats.json`), `sk` uniques et connus de
-l'index, photos du manifest présentes. À lancer avant de committer un dataset
+l'index, espèces fusionnées sans arbre, une fiche par remarquable, photos du manifest
+présentes. À lancer avant de committer un dataset
 régénéré ; la CI le lance à chaque push.
 
 ```bash

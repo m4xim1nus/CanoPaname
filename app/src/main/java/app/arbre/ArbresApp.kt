@@ -53,7 +53,7 @@ class ArbresApp : Application() {
     }
 
     val captureRepository: CaptureRepository by lazy {
-        CaptureRepository(database.captureDao(), ::tailleReconnue)
+        CaptureRepository(database.captureDao(), { speciesIndex.retenue(it) }, ::tailleReconnue)
     }
 
     private suspend fun tailleReconnue(arbreId: Long, sk: Int): Variante? {

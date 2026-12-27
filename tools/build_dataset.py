@@ -168,8 +168,9 @@ OUT_ESSENCE_EXTRAS_TRACE = TRACE_DIR / "essence-extras.json"
 # Coquilles latines récurrentes du CSV OpenData. Appliqué AVANT le lookup
 # `species_index` : la row est rebindée vers l'entrée canonique, son `sk`
 # préservé. Si la canonique n'existait pas encore c'est elle qui hérite du
-# nouveau sk. La clé typo reste dans `species-index.json` comme zombie (sk
-# conservé pour les captures Room existantes) mais sans count à partir d'ici.
+# nouveau sk. La clé typo reste dans `species-index.json` comme zombie, sans
+# arbre, avec `to` = sk de la canonique : l'app y rattache les captures déjà
+# faites (`SpeciesIndex.retenue`). Pas de chaîne A → B → C : réécrire A → C.
 SPECIES_FIXUPS: dict[tuple[str, str], tuple[str, str]] = {
     ("Olea", "europea"): ("Olea", "europaea"),
     # Typos OpenData irréductibles côté Wikipedia (audit 2026-05-11).
@@ -213,6 +214,17 @@ SPECIES_FIXUPS: dict[tuple[str, str], tuple[str, str]] = {
     ("x Hesperotropsis", "sp."): ("x Cupressocyparis", "sp."),
     ("Tetradium", "daniellii (Hupehense Group)"): ("Tetradium", "daniellii var. hupehensis"),
     ("Pyrus", "communis subsp. pyraster ((L.) Ehrh. )"): ("Pyrus", "pyraster"),
+    # Même espèce sous deux noms, les deux avec des arbres (cycle Données). On garde
+    # le nom qui a la fiche la mieux remplie, pas forcément le plus récent.
+    ("Hesperocyparis", "arizonica"): ("Cupressus", "arizonica"),
+    ("Hesperocyparis", "macrocarpa"): ("Cupressus", "macrocarpa"),
+    ("Sorbus", "aria"): ("Aria", "edulis"),
+    ("Ulmus", "glabra Huds."): ("Ulmus", "glabra"),
+    ("Catalpa", "xerubescens"): ("Catalpa", "x erubescens"),
+    ("Juniperus", "x media"): ("Juniperus", "x pfitzeriana"),
+    # Un seul arbre, remarquable : l'espèce ne pouvait pas être découverte.
+    ("Quercus", "suber subsp. Occidentalis"): ("Quercus", "suber"),
+    ("Fraxinus", "Ianuginosa"): ("Fraxinus", "lanuginosa"),  # i majuscule pour l
 }
 
 # Au-delà, faute de saisie (marronnier de 10 778 m) : la mesure est ignorée.
@@ -232,6 +244,14 @@ UNKNOWN_ESPECE_FORMS = frozenset({"sp.", "n. sp.", "fleur n. sp.", "fruit n. sp.
 def apply_species_fixups(genre: str, espece: str) -> tuple[str, str]:
     """Remap les coquilles `(genre, espece)` vers leur forme canonique."""
     return SPECIES_FIXUPS.get((genre, espece), (genre, espece))
+
+
+def espece_retenue(genre: str, espece: str) -> tuple[str, str]:
+    """Sous quel nom une entrée de l'index est comptée aujourd'hui : elle-même,
+    sauf coquille ou synonyme (`SPECIES_FIXUPS`) et « n. sp. », lu comme « sp. »."""
+    if espece.strip().lower() == "n. sp.":
+        espece = "sp."
+    return apply_species_fixups(genre, espece)
 
 
 def is_unknown_species(genre: str, espece: str) -> bool:
@@ -432,7 +452,6 @@ VERNACULAR_OVERRIDES: dict[tuple[str, str], str] = {
     ("Ulmus", "x hollandica"): "Orme de Hollande",
     # Type d'arbre faux ou coquille dans le libellé du CSV.
     ("Abelia", "triflora"): "Abélia (A. triflora)",
-    ("Fraxinus", "Ianuginosa"): "Frêne (F. lanuginosa)",  # i majuscule pour l
     ("Fraxinus", "xanthoxyloides"): "Frêne (F. xanthoxyloides)",
     ("Parrotia", "subaequalis"): "Parrotie (P. subaequalis)",
     ("Prunus", "x blireana"): "Prunier à fleurs (P. blireana)",  # cerasifera × mume
@@ -441,10 +460,6 @@ VERNACULAR_OVERRIDES: dict[tuple[str, str], str] = {
     ("Zelkova", "sinica"): "Zelkova (Z. sinica)",
     # Même espèce saisie sous deux noms latins : la forme abrégée est portée par
     # la moins fréquente, pour laisser le nom nu à l'autre.
-    ("Hesperocyparis", "arizonica"): "Cyprès de l'Arizona (H. arizonica)",
-    ("Hesperocyparis", "macrocarpa"): "Cyprès de Lambert (H. macrocarpa)",
-    ("Sorbus", "aria"): "Alisier blanc (S. aria)",
-    ("Ulmus", "glabra Huds."): "Orme de montagne (U. glabra Huds.)",
     # Fleurs ou fruits, espèce non précisée par la Ville.
     ("Malus", "Fleur n. sp."): "Pommier à fleurs",
     ("Malus", "Fruit n. sp."): "Pommier à fruits",
@@ -1040,9 +1055,10 @@ def _sparql_query(values: list[str]) -> str:
         for v in values
     )
     return f"""
-SELECT ?taxon ?taxonName ?frTitle ?enTitle ?vernacularName WHERE {{
+SELECT ?taxon ?taxonName ?sitelinks ?frTitle ?enTitle ?vernacularName WHERE {{
   VALUES ?taxonName {{ {encoded} }}
-  ?taxon wdt:P225 ?taxonName .
+  ?taxon wdt:P225 ?taxonName ;
+         wikibase:sitelinks ?sitelinks .
   OPTIONAL {{
     ?frArticle schema:about ?taxon ;
                schema:isPartOf <https://fr.wikipedia.org/> ;
@@ -1076,6 +1092,47 @@ def _sparql_post(query: str) -> dict:
         return json.loads(resp.read())
 
 
+def _choisir_taxons(
+    bindings: list[dict], variant_to_origin: dict[str, tuple[str, str]],
+) -> dict[tuple[str, str], dict]:
+    """Une entité par espèce parmi les lignes SPARQL, quel que soit leur ordre (PURE).
+
+    Plusieurs entités peuvent porter le même nom latin (homonyme, doublon, saisie
+    fautive : `Vitex agnus-castus` a été lu un jour comme le poivre de Timut).
+    On garde celle qui a un article français, puis le plus de liens vers les
+    Wikipédias, puis le plus petit QID (la plus ancienne).
+    """
+    candidats: dict[tuple[str, str], dict[str, dict]] = defaultdict(dict)
+    for binding in bindings:
+        valeur = {k: v.get("value") for k, v in binding.items()}
+        origin = variant_to_origin.get(valeur.get("taxonName") or "")
+        qid = (valeur.get("taxon") or "").rsplit("/", 1)[-1]
+        if origin is None or not re.fullmatch(r"Q\d+", qid):
+            continue
+        taxon = candidats[origin].setdefault(qid, {
+            "qid": qid,
+            "frTitle": valeur.get("frTitle"),
+            "enTitle": valeur.get("enTitle"),
+            "vernacularNames": set(),
+            "liens": int(valeur.get("sitelinks") or 0),
+        })
+        if valeur.get("vernacularName"):
+            taxon["vernacularNames"].add(valeur["vernacularName"])
+
+    choisis: dict[tuple[str, str], dict] = {}
+    for origin, par_qid in candidats.items():
+        rangs = sorted(par_qid.values(), key=lambda t: (
+            not t["frTitle"], -t["liens"], int(t["qid"][1:])))
+        if len(rangs) > 1:
+            print(f"[wd ] {' '.join(origin)} : {rangs[0]['qid']} retenu parmi "
+                  f"{', '.join(t['qid'] for t in rangs)}")
+        choisi = rangs[0]
+        del choisi["liens"]
+        choisi["vernacularNames"] = sorted(choisi["vernacularNames"])
+        choisis[origin] = choisi
+    return choisis
+
+
 def resolve_via_wikidata(
     pairs: list[tuple[int, str, str]],
 ) -> dict[tuple[str, str], dict]:
@@ -1085,12 +1142,11 @@ def resolve_via_wikidata(
     `pairs` : liste `(sk, genre, espece)`. La résolution est par binomial seul
     (sk n'est utilisé que pour les logs). Si une variante du candidat liste
     matche dans Wikidata (ex: `Platanus × hispanica` matchera là où
-    `Platanus x hispanica` rate), on garde le 1er QID rencontré et on agrège
-    les `vernacularName` (P1843 @fr) pour ce QID sur toutes les lignes
-    SPARQL retournées (P1843 peut être multiple par taxon).
+    `Platanus x hispanica` rate), le choix entre entités se fait dans
+    `_choisir_taxons`, une fois toutes les réponses reçues.
 
     Retour : dict indexé par `(genre, espece)` original. Espèces non résolues
-    absentes du dict. `vernacularNames` toujours présent (liste, possiblement
+    absentes du dict ; `None` si une requête a échoué (à ne pas cacher). `vernacularNames` toujours présent (liste, possiblement
     vide).
     """
     # Indexer chaque variante vers son (genre, espece) d'origine.
@@ -1103,48 +1159,63 @@ def resolve_via_wikidata(
                 all_variants.append(variant)
 
     print(f"[wd ] résolution Wikidata : {len(pairs)} espèces, {len(all_variants)} variantes")
-    resolved: dict[tuple[str, str], dict] = {}
+    bindings: list[dict] = []
+    echecs: set[tuple[str, str]] = set()
     for i in range(0, len(all_variants), WIKIDATA_BATCH_SIZE):
         batch = all_variants[i : i + WIKIDATA_BATCH_SIZE]
         try:
             payload = _sparql_post(_sparql_query(batch))
         except Exception as e:
             print(f"[wd ] batch {i}-{i + len(batch)} a échoué : {e}")
+            echecs.update(variant_to_origin[v] for v in batch)
             continue
-        for binding in payload.get("results", {}).get("bindings", []):
-            taxon_name = binding.get("taxonName", {}).get("value")
-            if not taxon_name:
-                continue
-            origin = variant_to_origin.get(taxon_name)
-            if origin is None:
-                continue
-            qid_uri = binding.get("taxon", {}).get("value", "")
-            qid = qid_uri.rsplit("/", 1)[-1] if qid_uri else None
-            vern = binding.get("vernacularName", {}).get("value")
-            existing = resolved.get(origin)
-            if existing is None:
-                resolved[origin] = {
-                    "qid": qid,
-                    "frTitle": binding.get("frTitle", {}).get("value"),
-                    "enTitle": binding.get("enTitle", {}).get("value"),
-                    "vernacularNames": [vern] if vern else [],
-                }
-            else:
-                # Plusieurs lignes pour le même taxon (P1843 multiple) : on
-                # garde le 1er qid/frTitle/enTitle et on agrège les vernacular.
-                if vern and vern not in existing["vernacularNames"]:
-                    existing["vernacularNames"].append(vern)
-        print(f"[wd ] batch {i}-{i + len(batch)}: cumulé {len(resolved)} résolutions")
+        bindings += payload.get("results", {}).get("bindings", [])
+    resolved = _choisir_taxons(bindings, variant_to_origin)
     print(f"[wd ] {len(resolved)}/{len(pairs)} espèces résolues via Wikidata")
-    return resolved
+    return {**resolved, **dict.fromkeys(echecs)}
 
 
 _APPEL_DE_NOTE_RE = re.compile(r"\s?\[(?:réf|citation)[^\]]*\]")
+SUMMARY_OVERRIDES_PATH = ROOT / "tools" / "summary-overrides.json"
 
 
 def sans_appels_de_note(texte: str) -> str:
     """Retire les « [réf. nécessaire] » que l'API laisse dans les résumés."""
     return _APPEL_DE_NOTE_RE.sub("", texte)
+
+
+def espaces_propres(texte: str) -> str:
+    """Espaces doublées, espace avant un point ou une virgule. Les insécables et
+    les retours à la ligne restent."""
+    return re.sub(r" +([.,](?!\d))", r"\1", re.sub(r" {2,}", " ", texte)).strip()
+
+
+def lire_corrections_resumes(path: Path = SUMMARY_OVERRIDES_PATH) -> dict[str, dict]:
+    """Corrections des résumés Wikipédia, par nom latin. Chacune porte un `motif` et
+    `remplacer` : des paires `[avant, après]`, ou `null` pour retirer le résumé."""
+    corrections = json.loads(path.read_text(encoding="utf-8"))
+    return {latin: c for latin, c in corrections.items() if latin != "_meta"}
+
+
+def corriger_resume(latin: str, texte: str, corrections: dict[str, dict]) -> str | None:
+    """Résumé affiché : scories de l'API, puis corrections relues (PURE).
+
+    Lève si un extrait « avant » n'est plus là une seule fois : l'article a changé,
+    la correction est à relire.
+    """
+    texte = espaces_propres(sans_appels_de_note(texte))
+    correction = corrections.get(latin)
+    if correction is None:
+        return texte
+    if correction["remplacer"] is None:
+        return None
+    for avant, apres in correction["remplacer"]:
+        if texte.count(avant) != 1:
+            raise ValueError(
+                f"{SUMMARY_OVERRIDES_PATH.name}, {latin} : « {avant} » présent "
+                f"{texte.count(avant)} fois dans le résumé")
+        texte = texte.replace(avant, apres)
+    return espaces_propres(texte)
 
 
 def _wiki_fetch_summary_by_title(fr_title: str) -> dict | None:
@@ -1208,6 +1279,8 @@ def fetch_species_info(
         return cached
 
     resolution = wikidata.get((genre, espece))
+    if resolution is None and (genre, espece) in wikidata:
+        return None  # échec réseau : à retenter au prochain build
     if resolution is None:
         cache_path.parent.mkdir(parents=True, exist_ok=True)
         with cache_path.open("w", encoding="utf-8") as f:
@@ -1677,6 +1750,9 @@ def compute_vernacular_and_pokedex(
             entry["nc"] = nc
         if is_unk:
             entry["u"] = True
+        retenue = species_index.get(espece_retenue(genre, espece))
+        if retenue is not None and retenue != sk:
+            entry["to"] = retenue
         entry["nv"] = _capitalize_nv(nv.replace("’", "'"))
         entries.append(entry)
         trace["source"] = source
@@ -1825,6 +1901,7 @@ def _build_species_entry(
     wiki: dict | None,
     pdf_url: str | None,
     ess: dict | None = None,
+    corrections: dict[str, dict] | None = None,
 ) -> dict:
     """Calcule stats locales + assemble les champs Wikipedia déjà fetchés."""
     stats: dict = {
@@ -1849,12 +1926,30 @@ def _build_species_entry(
         if wiki.get("qid"):
             entry["qid"] = wiki["qid"]
         if wiki.get("summary"):
-            entry["summary"] = sans_appels_de_note(wiki["summary"])
+            resume = corriger_resume(f"{genre} {espece}", wiki["summary"], corrections or {})
+            if resume:
+                entry["summary"] = resume
     if pdf_url:
         entry["pdf"] = pdf_url
     if ess:
         entry["ess"] = ess
     return entry
+
+
+def resoudre_wikidata(species_index: dict[tuple[str, str], int]) -> dict[tuple[str, str], dict | None]:
+    """Remplit `.wikidata-cache/{sk}.json` pour les espèces nouvelles. À appeler avant
+    la cascade photo, qui y lit le QID. Rend la résolution, `None` pour un échec réseau."""
+    WIKIDATA_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    nouvelles = [
+        (sk, genre, espece) for (genre, espece), sk in species_index.items()
+        if not (WIKIDATA_CACHE_DIR / f"{sk}.json").exists()]
+    if not nouvelles:
+        print("[wd ] tout est en cache, skip Wikidata SPARQL")
+        return {}
+    resolution = resolve_via_wikidata(nouvelles)
+    for sk, genre, espece in nouvelles:
+        fetch_species_info(sk, genre, espece, resolution)
+    return resolution
 
 
 def write_species_info(
@@ -1866,28 +1961,18 @@ def write_species_info(
     arr_total: dict[str, int],
     total_arbres: int,
     essences: dict[tuple[str, str], dict],
+    wikidata_resolution: dict[tuple[str, str], dict | None],
 ) -> None:
-    WIKIDATA_CACHE_DIR.mkdir(parents=True, exist_ok=True)
     print(
         f"[wp ] Wikipedia (Wikidata SPARQL + REST summary) pour {len(species_index)} espèces "
         f"(cache: {WIKIDATA_CACHE_DIR.relative_to(ROOT)})"
     )
 
-    # 1. Identifier les paires non encore résolues (cache miss/hit confirmés).
-    pairs_to_resolve: list[tuple[int, str, str]] = []
-    for (genre, espece), sk in species_index.items():
-        cache_path = WIKIDATA_CACHE_DIR / f"{sk}.json"
-        if not cache_path.exists():
-            pairs_to_resolve.append((sk, genre, espece))
-
-    # 2. SPARQL batched pour les non résolus uniquement.
-    wikidata_resolution: dict[tuple[str, str], dict] = {}
-    if pairs_to_resolve:
-        wikidata_resolution = resolve_via_wikidata(pairs_to_resolve)
-    else:
-        print("[wd ] tout est en cache, skip Wikidata SPARQL")
-
-    # 3. Pour chaque espèce, fetch summary (cache disque géré dans la fonction).
+    # Pour chaque espèce, fetch summary (cache disque géré dans la fonction).
+    corrections = lire_corrections_resumes()
+    inconnus = corrections.keys() - {f"{g} {e}" for g, e in species_index}
+    if inconnus:
+        raise ValueError(f"{SUMMARY_OVERRIDES_PATH.name} : espèces inconnues {sorted(inconnus)}")
     entries: list[dict] = []
     wiki_hit = 0
     pdf_hit = 0
@@ -1908,6 +1993,7 @@ def write_species_info(
             wiki=wiki,
             pdf_url=essence.get("pdf"),
             ess=essence.get("ess"),
+            corrections=corrections,
         )
         if "summary" in entry:
             wiki_hit += 1
@@ -2239,6 +2325,17 @@ def _record_idbase(rec: dict) -> int | None:
         return None
 
 
+def hors_ligne() -> bool:
+    """`CANOPANAME_OFFLINE=1` : ne lire que les caches (CSV et PDF déjà téléchargés)."""
+    return os.environ.get("CANOPANAME_OFFLINE") == "1"
+
+
+def _records_caches(cache_dir: Path) -> list[dict]:
+    records = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(cache_dir.glob("*.json"))]
+    print(f"[hors] {len(records)} records lus dans {cache_dir.name}")
+    return records
+
+
 def fetch_remarquables() -> list[dict]:
     """Fetch tous les arbres remarquables via l'API V2 OpenData.
 
@@ -2247,6 +2344,8 @@ def fetch_remarquables() -> list[dict]:
     (cheap, ~2 pages pour 185 records), mais on lit le payload depuis le
     cache si présent — idempotent et résistant aux re-runs.
     """
+    if hors_ligne():
+        return _records_caches(REMARQUABLES_CACHE_DIR)
     REMARQUABLES_CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
     records: list[dict] = []
@@ -2302,11 +2401,15 @@ def _annee_plantation(rec: dict) -> str | None:
     return raw
 
 
-def write_remarquables_info(records: list[dict], ids_in_csv: set[int]) -> None:
+def write_remarquables_info(
+    records: list[dict], ids_in_csv: set[int], ids_remarquables: set[int],
+) -> None:
     """Filtre + transforme + écrit `remarquables-info.json`.
 
     On ne garde que les idbase présents dans la DB Room (sinon fiche inatteignable).
-    Champs vides/null omis pour compresser la sortie.
+    Champs vides/null omis pour compresser la sortie. Un remarquable sans aucun texte,
+    ou absent de l'autre dataset de la Ville, garde une fiche `{"id": …}` : l'app lit
+    « sans fiche » comme « disparu d'OpenData » (`ArbresDecouverts.kt`).
     """
     entries: list[dict] = []
     orphans = 0
@@ -2345,11 +2448,10 @@ def write_remarquables_info(records: list[dict], ids_in_csv: set[int]) -> None:
         if cultivar:
             entry["cultivar"] = cultivar
 
-        # Skip si tout vide : la fiche affichera juste le badge ★ sans card.
-        if len(entry) == 1:
-            continue
         entries.append(entry)
 
+    sans_fiche = ids_remarquables - {e["id"] for e in entries}
+    entries += [{"id": i} for i in sans_fiche]
     entries.sort(key=lambda e: e["id"])
     with OUT_REMARQUABLES_INFO.open("w", encoding="utf-8") as f:
         json.dump(entries, f, ensure_ascii=False, separators=(",", ":"))
@@ -2360,6 +2462,8 @@ def write_remarquables_info(records: list[dict], ids_in_csv: set[int]) -> None:
     print(f"        - avec resume: {with_resume}")
     print(f"        - avec desc:   {with_desc}")
     print(f"        - avec annee plantation: {with_date}")
+    if sans_fiche:
+        print(f"        - {len(sans_fiche)} sans texte, fiche minimale")
     if orphans:
         print(f"        - {orphans} orphelins ignorés (idbase absent du CSV)")
     print(f"        → {OUT_REMARQUABLES_INFO.name} ({info_kb} Ko)")
@@ -2369,9 +2473,11 @@ def _fetch_essences_page(offset: int, limit: int) -> dict:
     # Pas de `select` : on fetche le record complet (~28 champs structurés).
     # Robuste aux renommages de colonnes amont ; le tri se fait au parse
     # (`_parse_essence_attributes`). Cf. cache versionné `.essences-cache-v2`.
+    # `order_by` : sans tri stable, la pagination peut sauter une fiche.
     params = urllib.parse.urlencode({
         "limit": limit,
         "offset": offset,
+        "order_by": "nom_latin",
     })
     url = f"{ESSENCES_URL}?{params}"
     req = urllib.request.Request(url, headers={"User-Agent": WIKI_USER_AGENT})
@@ -2388,6 +2494,8 @@ def fetch_essences() -> list[dict]:
     les records sont relus depuis le cache si présents. Records sans PDF associé
     skippés.
     """
+    if hors_ligne():
+        return _records_caches(ESSENCES_CACHE_DIR)
     ESSENCES_CACHE_DIR.mkdir(parents=True, exist_ok=True)
     records: list[dict] = []
     offset = 0
@@ -2560,16 +2668,88 @@ ESSENCE_TAXON_SYNONYMS: dict[tuple[str, str], tuple[str, str]] = {
 }
 
 
+# Fiche d'une sous-espèce qui a sa propre entrée au catalogue : sans cela, sa clé
+# réduite à l'espèce la mettrait en concurrence avec une autre fiche. `nom_latin` → taxon.
+ESSENCE_SOUS_ESPECES: dict[str, tuple[str, str]] = {
+    "Betula utilis subsp. albosinensis": ("Betula", "utilis subsp. albosinensis"),
+}
+
+
+# Coquilles et graphies flottantes des fiches de la Ville, texte des PDF compris.
+# Mot entier, appliqué dans l'ordre à tous les champs. Une valeur fausse se
+# corrige dans `essence-overrides.json`, pas ici.
+ESSENCE_COQUILLES: tuple[tuple[str, str], ...] = (
+    ("Persitant", "Persistant"),
+    ("Croissante lente", "Croissance lente"),
+    ("Ovoide", "Ovoïde"),
+    ("Etalé", "Étalé"),
+    ("Ecorce", "Écorce"),
+    ("Ecailles", "Écailles"),
+    ("Eglise", "Église"),
+    ("Marechal", "Maréchal"),
+    ("Etats-Unis", "États-Unis"),
+    ("Asie mineure", "Asie Mineure"),
+    ("Est de Amérique", "Est de l'Amérique"),
+    ("Anarcardiacées", "Anacardiacées"),
+    ("Sapindacée", "Sapindacées"),
+    ("Sensibiité", "Sensibilité"),
+    ("nénamoins", "néanmoins"),
+    ("compos é es", "composées"),
+    ("dress é es", "dressées"),
+    ("É pineux", "Épineux"),
+    ("d'une quinzaines", "d'une quinzaine"),
+    ("les avenue des", "les avenues des"),
+    ("Hôtel potentiel pour les chenilles processionnaires",
+     "Hôte potentiel des chenilles processionnaires"),
+    ("en terme d’habitats", "en termes d'habitats"),
+    ("Châtaigner", "Châtaignier"),
+    ("17éme", "17e"),
+    # Longévité : mêmes trois classes partout (« > à 200 » mélange signe et texte).
+    ("Grande (< 200 ans)", "Grande (> 200 ans)"),
+    ("Grande (> à 200 ans)", "Grande (> 200 ans)"),
+    ("Petite (< à 100 ans)", "Petite (< 100 ans)"),
+    ("Faible (< à 100 ans)", "Petite (< 100 ans)"),
+)
+
+
+def corriger_coquilles(essences_index: dict[tuple[str, str], dict]) -> None:
+    """Applique `ESSENCE_COQUILLES` à tous les textes de `value["ess"]`, en place."""
+    regles = [
+        (re.compile(rf"(?<!\w){re.escape(avant)}(?!\w)"), avant, apres)
+        for avant, apres in ESSENCE_COQUILLES]
+    vues: set[str] = set()
+
+    def corriger(valeur):
+        if isinstance(valeur, dict):
+            return {k: corriger(v) for k, v in valeur.items()}
+        if isinstance(valeur, list):
+            return [corriger(v) for v in valeur]
+        if not isinstance(valeur, str):
+            return valeur
+        for motif, avant, apres in regles:
+            valeur, n = motif.subn(apres, valeur)
+            if n:
+                vues.add(avant)
+        return espaces_propres(valeur)
+
+    for value in essences_index.values():
+        if "ess" in value:
+            value["ess"] = corriger(value["ess"])
+    inutiles = [avant for avant, _ in ESSENCE_COQUILLES if avant not in vues]
+    if inutiles:
+        print(f"[ess ] coquilles disparues de la source, à retirer de la table : {inutiles}")
+
+
 def _build_essences_index(records: list[dict]) -> dict[tuple[str, str], dict]:
     """`(genre, espece) → {"pdf": url, "ess": {…attributs}}`, record le plus générique.
 
     Plusieurs fiches peuvent partager une même paire `(genre, espece)` (ex:
     `Acer platanoides` et plusieurs cultivars `Acer platanoides 'Globosum'`).
     On garde la fiche au `nom_latin` le plus court — c'est l'espèce nue, pas
-    un cultivar. Égalité → premier rencontré. Le record choisi fournit à la
+    un cultivar. Égalité → plus petit id de PDF, quel que soit l'ordre de l'API. Le record choisi fournit à la
     fois l'URL PDF et les attributs structurés (cohérence : même fiche source).
     """
-    chosen: dict[tuple[str, str], tuple[int, dict]] = {}
+    chosen: dict[tuple[str, str], tuple[tuple[int, str], dict]] = {}
     for rec in records:
         nom_latin = (rec.get("nom_latin") or "").strip()
         taxon = _parse_essence_taxon(nom_latin)
@@ -2577,12 +2757,12 @@ def _build_essences_index(records: list[dict]) -> dict[tuple[str, str], dict]:
             continue
         # Remappe la graphie/synonymie de la fiche vers le taxon canonique du
         # species-index, AVANT la dédup et tout usage aval, pour cohérence.
-        taxon = ESSENCE_TAXON_SYNONYMS.get(taxon, taxon)
+        taxon = ESSENCE_SOUS_ESPECES.get(nom_latin) or ESSENCE_TAXON_SYNONYMS.get(taxon, taxon)
         pdf = rec.get("nom_fichier_pdf_associe") or {}
         url = pdf.get("url")
         if not url:
             continue
-        score = len(nom_latin)
+        score = (len(nom_latin), pdf.get("id") or "")
         prev = chosen.get(taxon)
         if prev is None or score < prev[0]:
             # `_pdf_id` / `_nom_latin` : champs internes (préfixe `_`) portant
@@ -2847,21 +3027,50 @@ def _photo_manifest_entries(sk: int, photos: list, pdf_url: str | None) -> list[
     ]
 
 
-def _write_species_photos(
+def _extraire_photos_officielles(
     essences_index: dict[tuple[str, str], dict],
     species_index: dict[tuple[str, str], int],
+) -> dict[int, dict]:
+    """`sk` → `{"pdf_id", "pdf_url", "photos", "warnings"}` pour les fiches de la
+    Ville des espèces de l'index, par sk croissant. Lit les PDF déjà cachés.
+
+    `photos` est vide pour une fiche « Photos à venir » : ces espèces passent à la
+    cascade comme celles sans fiche."""
+    import essence_pdf
+
+    officielles: dict[int, dict] = {}
+    for sk, value in sorted(
+        ((species_index[taxon], value)
+         for taxon, value in essences_index.items() if taxon in species_index),
+        key=lambda it: it[0],
+    ):
+        pdf_id = value.get("_pdf_id")
+        pdf_path = essence_pdf.PDF_CACHE_DIR / f"{pdf_id}.pdf"
+        if not pdf_id or not pdf_path.exists():
+            # Ses photos seraient remplacées par la cascade, puis effacées.
+            raise FileNotFoundError(f"fiche PDF absente du cache pour l'espèce {sk} : {pdf_id}")
+        photos, warnings = essence_pdf.extract_photos(pdf_path)
+        if any("extraction échouée" in w for w in warnings):
+            raise RuntimeError(f"photos illisibles dans la fiche de l'espèce {sk} ({pdf_id}) : {warnings}")
+        officielles[sk] = {
+            "pdf_id": pdf_id, "pdf_url": value.get("pdf"),
+            "photos": photos, "warnings": warnings,
+        }
+    return officielles
+
+
+def _write_species_photos(
+    officielles: dict[int, dict],
     fallback_photos: "dict[int, object] | None" = None,
 ) -> dict:
-    """Extrait + écrit les WebP des photos officielles et le manifest (S9 + S10).
+    """Écrit les WebP des photos officielles et de la cascade, et le manifest (S9 + S10).
 
-    Itère les taxons **matchés** (présents dans le species-index), extrait leurs
-    photos depuis les PDF déjà cachés (`essence_pdf.PDF_CACHE_DIR`, zéro réseau),
-    écrit `{sk}-{n}.webp` en **write-if-changed** (git propre au re-run, capte
+    `officielles` : sortie de `_extraire_photos_officielles`. Écrit `{sk}-{n}.webp` en **write-if-changed** (git propre au re-run, capte
     les évolutions d'algo), nettoie les orphelins du dossier, puis sérialise
     `species-photos.json` (trié par sk, déterministe, `ensure_ascii=False`).
 
     `fallback_photos` (S10) : photos de la cascade Wikidata P18 / iNaturalist,
-    keyées par `sk` (disjoints des sk S9 matchés), 1 `FallbackPhoto` par trou.
+    keyées par `sk` (disjoints des sk à photo officielle), 1 `FallbackPhoto` par trou.
     Elles sont repliées dans `expected_files` / `manifest_photos` / `total_bytes`
     **avant** le balayage d'orphelins et la sérialisation : un seul nettoyage,
     un seul manifest, union S9 ∪ S10 garantie (sinon les deux jeux s'effaceraient
@@ -2871,17 +3080,9 @@ def _write_species_photos(
     enrichir le sidecar `_write_essence_extras_trace`. Principe « ne jamais
     inventer » : une fiche sans photo ou sans PDF est simplement omise + comptée.
     """
-    import essence_pdf
     import species_photos_cascade
 
     OUT_SPECIES_PHOTOS_DIR.mkdir(parents=True, exist_ok=True)
-
-    # Ordre déterministe : par sk croissant.
-    matched = sorted(
-        ((species_index[taxon], value)
-         for taxon, value in essences_index.items() if taxon in species_index),
-        key=lambda it: it[0],
-    )
 
     manifest_photos: dict[str, list[dict]] = {}
     results_by_pdf_id: dict[str, dict] = {}
@@ -2889,21 +3090,11 @@ def _write_species_photos(
     n_species = n_photos = n_principal = n_detail = 0
     total_bytes = 0
     no_principal: list[int] = []
-    missing_pdf: list[int] = []
 
-    for sk, value in matched:
-        pdf_id = value.get("_pdf_id")
-        pdf_url = value.get("pdf")
-        if not pdf_id:
-            missing_pdf.append(sk)
-            continue
-        pdf_path = essence_pdf.PDF_CACHE_DIR / f"{pdf_id}.pdf"
-        if not pdf_path.exists():
-            missing_pdf.append(sk)
-            continue
-        photos, warnings = essence_pdf.extract_photos(pdf_path)
-        results_by_pdf_id[pdf_id] = {
-            "sk": sk, "photos": photos, "warnings": warnings,
+    for sk, officielle in officielles.items():
+        photos = officielle["photos"]
+        results_by_pdf_id[officielle["pdf_id"]] = {
+            "sk": sk, "photos": photos, "warnings": officielle["warnings"],
         }
         if not photos:
             no_principal.append(sk)
@@ -2921,7 +3112,8 @@ def _write_species_photos(
                 n_detail += 1
         n_species += 1
         n_photos += len(photos)
-        manifest_photos[str(sk)] = _photo_manifest_entries(sk, photos, pdf_url)
+        manifest_photos[str(sk)] = _photo_manifest_entries(
+            sk, photos, officielle["pdf_url"])
 
     # S10 — cascade Wikidata P18 / iNaturalist : replier les photos fallback
     # (sk disjoints des matchés S9) AVANT le balayage d'orphelins et le manifest.
@@ -2976,8 +3168,6 @@ def _write_species_photos(
         f"{total_bytes / (1024 * 1024):.1f} Mo, "
         f"{len(no_principal)} matchées sans principale"
     )
-    if missing_pdf:
-        print(f"[phot]   {len(missing_pdf)} matchées sans PDF en cache (ignorées)")
     if fallback_photos is not None:
         print(
             f"[cas ] {n_fallback} espèces via cascade "
@@ -4026,7 +4216,8 @@ def verify_species_invariants(
     finale après les checks demanderait un refactor invasif.
 
     Invariants :
-    1. **raise** si un `sk` connu pré-build a disparu du nouvel index.
+    1. **raise** si un `sk` connu pré-build a disparu du nouvel index, ou si une
+       fusion (`to`) ne mène pas directement à une espèce retenue.
     2. **raise** si une espèce avec count > 100 a perdu sa page WP entre 2
        builds (cache `.wikidata-cache/{sk}.json` actuellement `miss=True` ou
        sans `wp` non vide, alors que `pre_wp_present_by_sk[sk] == True`).
@@ -4051,6 +4242,13 @@ def verify_species_invariants(
     # 1. sk disparu.
     new_sk_set = frozenset(e["i"] for e in entries)
     disappeared = pre_sk_set - new_sk_set
+    fusionnees = {e["i"]: e["to"] for e in entries if "to" in e}
+    mauvaises = [sk for sk, to in fusionnees.items()
+                 if to not in new_sk_set or to in fusionnees or count_by_sk.get(sk, 0)]
+    if mauvaises:
+        raise AssertionError(
+            f"fusions incohérentes (cible inconnue ou elle-même fusionnée, ou "
+            f"espèce fusionnée qui a encore des arbres) : {mauvaises}")
     if disappeared:
         sample = sorted(disappeared)[:10]
         raise AssertionError(
@@ -4334,7 +4532,7 @@ def build(csv_path: Path, db_path: Path, geojson_path: Path) -> None:
     normalized_empty_espece = 0
     normalized_n_sp = 0
     fixups_applied = 0
-    remarquables = 0
+    ids_remarquables: set[int] = set()
     seen_ids: set[int] = set()
 
     # Agrégats par espèce, pour species-info.json (médianes + top arr).
@@ -4436,7 +4634,7 @@ def build(csv_path: Path, db_path: Path, geojson_path: Path) -> None:
                     1 if (row.get("remarquable", "") or "").strip().upper() == "OUI" else 0
                 )
                 if remarquable:
-                    remarquables += 1
+                    ids_remarquables.add(id_)
                 adresse = build_address(
                     row.get("complementadresse", ""),
                     row.get("adresse", ""),
@@ -4491,6 +4689,7 @@ def build(csv_path: Path, db_path: Path, geojson_path: Path) -> None:
             con.commit()
 
         gj.write("]}")
+    remarquables = len(ids_remarquables)
 
     cur.execute("VACUUM")
     con.close()
@@ -4537,25 +4736,26 @@ def build(csv_path: Path, db_path: Path, geojson_path: Path) -> None:
     essence_pdf.apply_essence_overrides(extras_by_pdf_id)
     essences_index = _build_essences_index(essences_records)
     _merge_pdf_extras(essences_index, extras_by_pdf_id)
+    corriger_coquilles(essences_index)
     matched = sum(1 for k in essences_index if k in species_index)
     print(
         f"[ess ] {len(essences_index)} taxons distincts dans le dataset, "
         f"{matched} matchent une espèce du species-index"
     )
-    # S9 — photos officielles : extraction/écriture WebP + manifest (taxons
-    # matchés seulement). Consomme les PDF déjà cachés par `extract_all`.
-    # S10 — cascade Wikidata P18 / iNaturalist pour les espèces identifiées sans
-    # fiche officielle (trous). Réseau au 1er run, offline ensuite (cache +
-    # ledger). `CANOPANAME_OFFLINE=1` force le mode reproductible sans réseau.
+    # S9 — photos officielles des fiches de la Ville, depuis les PDF déjà cachés
+    # par `extract_all`. S10 — cascade Wikidata P18 / iNaturalist pour les espèces
+    # identifiées qui n'en ont pas (trous), sauf les noms fusionnés. Réseau au 1er run, offline ensuite (cache +
+    # ledger).
     import species_photos_cascade
-    covered_sks = {
-        species_index[t] for t in essences_index if t in species_index
-    }
-    offline = os.environ.get("CANOPANAME_OFFLINE") == "1"
+    officielles = _extraire_photos_officielles(essences_index, species_index)
+    covered_sks = {sk for sk, o in officielles.items() if o["photos"]}
+    covered_sks |= {sk for taxon, sk in species_index.items()
+                    if espece_retenue(*taxon) != taxon}
+    offline = hors_ligne()
+    wikidata_resolution = resoudre_wikidata(species_index)
     fallback_photos = species_photos_cascade.resolve_fallback_photos(
         species_index, covered_sks, offline=offline)
-    photo_results = _write_species_photos(
-        essences_index, species_index, fallback_photos=fallback_photos)
+    photo_results = _write_species_photos(officielles, fallback_photos=fallback_photos)
     _write_essence_extras_trace(
         essences_records, essences_index, extras_by_pdf_id, species_index,
         photo_results)
@@ -4566,7 +4766,7 @@ def build(csv_path: Path, db_path: Path, geojson_path: Path) -> None:
 
     write_species_info(species_index, count_by_sk, heights_by_sk, circs_by_sk,
                        arr_by_sk, arr_total, total_arbres=inserted,
-                       essences=essences_index)
+                       essences=essences_index, wikidata_resolution=wikidata_resolution)
 
     # species-index.json écrit ICI (post write_species_info) : la cascade nv
     # consomme les caches Wikidata fraîchement peuplés (`vernacularNames`,
@@ -4624,7 +4824,8 @@ def build(csv_path: Path, db_path: Path, geojson_path: Path) -> None:
     )
 
     remarquables_records = fetch_remarquables()
-    write_remarquables_info(remarquables_records, ids_in_csv=seen_ids)
+    write_remarquables_info(
+        remarquables_records, ids_in_csv=seen_ids, ids_remarquables=ids_remarquables)
 
     write_splash_tips(
         species_index=species_index,

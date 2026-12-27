@@ -69,7 +69,7 @@ import kotlinx.coroutines.launch
  * L'entrée `(G, sp.)` n'est pas exposée comme card d'espèce dans le Catalogue
  * — c'est cette fiche qui l'absorbe.
  *
- * Couvre les 202 genres utiles (199 avec espèces identifiées + 3 only-unknown
+ * Couvre tous les genres utiles (avec espèces identifiées, ou only-unknown :
  * Genista/Vitex/Ziziphus, exclut « Non spécifié »). Les sections optionnelles
  * absentes pour les cas dégénérés :
  * - genre only-unknown → pas de section « Espèces du genre » ;
@@ -154,7 +154,7 @@ fun GenreDetailScreen(
             )
     }
     val spEntry: SpeciesEntry? = remember(allEntriesOfGenre) {
-        allEntriesOfGenre.firstOrNull { it.unknownSpecies }
+        allEntriesOfGenre.firstOrNull { it.unknownSpecies && it.fusionneeDans == null }
     }
 
     // Captures `(G, sp.)` du genre — alimentent la galerie photos sp.

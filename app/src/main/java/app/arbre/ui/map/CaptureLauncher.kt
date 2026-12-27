@@ -138,7 +138,9 @@ fun rememberCaptureController(
         // lever le voile ICI garantit que la carte n'est jamais rendue entre
         // la validation photo et la fiche espèce. Rien de bloquant avant le
         // `scope.launch`.
+        // `retenue` : l'app a pu être mise à jour pendant que la caméra était ouverte.
         val pending = viewModel.consumePending()
+            ?.let { it.copy(speciesIndex = speciesIndex.retenue(it.speciesIndex)) }
             ?: return@rememberLauncherForActivityResult
         // Pas de voile sur annulation (`success == false`) : on reste sur la
         // carte, la snackbar du launch ci-dessous fait le feedback.

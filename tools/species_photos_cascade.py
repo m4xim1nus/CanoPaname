@@ -33,6 +33,7 @@ mauvais taxon ou erreur réseau → sk absent du résultat, jamais de crash.
 from __future__ import annotations
 
 import hashlib
+import http.client
 import html
 import json
 import re
@@ -44,12 +45,16 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+PHOTOS_DIR = ROOT / "app" / "src" / "main" / "assets" / "species-photos"
 CACHE_DIR = Path(__file__).resolve().parent / ".species-photos-cache"
 WIKIDATA_CACHE_DIR = Path(__file__).resolve().parent / ".wikidata-cache"
 
 CAP = 800          # cap long-edge px des vignettes de référence
 QUALITY = 78       # quality WebP
 INAT_THROTTLE_S = 1.0   # ~60 req/min max sur l'API iNat
+# Toutes les licences CC BY posées sur iNaturalist sont dans cette version
+# (`CC_VERSION`, app/models/shared/license_module.rb du code d'iNaturalist).
+INAT_CC_VERSION = "4.0"
 CACHE_SCHEMA = 1        # version du ledger resolved/{sk}.json
 
 _RETRIES = 4            # 4 essais, backoff 4 / 8 / 16 / 32 s (cf. build_dataset)
@@ -57,6 +62,19 @@ _HTTP_TIMEOUT_S = 30
 _P18_BATCH = 50
 _COMMONS_BATCH = 50     # plafond MediaWiki de titres par requête anonyme
 _ARTIST_MAX = 120
+
+# Photo Commons choisie à la main quand celle de Wikidata ou d'iNaturalist montre
+# mal l'espèce, ou une autre. Après un ajout, supprimer `resolved/{sk}.json`.
+PHOTOS_CHOISIES: dict[str, str] = {
+    # P18 est une planche légendée « Salix fragilis ».
+    "Salix viminalis": "Salix viminalis Korb-Weide.jpg",
+    # P18 est une planche légendée « Ulmus campestris ».
+    "Ulmus minor": "Uetersen Feldulme LMG 01.jpg",
+    # Seule photo libre d'iNaturalist : une plantule.
+    "Malus toringo": "Malus sieboldii A.jpg",
+    # Seule photo libre d'iNaturalist : un chemin en forêt.
+    "Carya ovata": "Shagbark hickory 2trunks spring.jpg",
+}
 
 _COMMONS_API = "https://commons.wikimedia.org/w/api.php"
 _INAT_TAXA = "https://api.inaturalist.org/v1/taxa"
@@ -410,24 +428,29 @@ def _user_agent() -> str:
     return WIKI_USER_AGENT
 
 
+class EchecReseau(Exception):
+    """La source n'a pas répondu : ne rien en conclure, ne rien mettre en cache."""
+
+
 def _http_get(url: str) -> bytes | None:
-    """GET brut avec retry/backoff 429/5xx (4 essais, 4/8/16/32 s). None sinon."""
+    """GET brut avec retry/backoff 429/5xx (4 essais, 4/8/16/32 s). None si la page
+    n'existe pas (404, 410), `EchecReseau` pour tout autre échec."""
     req = urllib.request.Request(url, headers={"User-Agent": _user_agent()})
     for attempt in range(_RETRIES):
         try:
             with urllib.request.urlopen(req, timeout=_HTTP_TIMEOUT_S) as resp:
                 return resp.read()
         except urllib.error.HTTPError as e:
-            if e.code == 404:
+            if e.code in (404, 410):
                 return None
             if e.code == 429 or 500 <= e.code < 600:
                 time.sleep(2 ** (attempt + 2))
                 continue
-            return None
-        except (urllib.error.URLError, TimeoutError, OSError):
+            raise EchecReseau(f"HTTP {e.code} : {url}") from e
+        except (OSError, http.client.HTTPException):  # URLError et TimeoutError compris
             time.sleep(2 ** (attempt + 2))
             continue
-    return None
+    raise EchecReseau(url)
 
 
 def _http_get_json(url: str) -> dict | None:
@@ -436,8 +459,8 @@ def _http_get_json(url: str) -> dict | None:
         return None
     try:
         return json.loads(raw)
-    except (json.JSONDecodeError, ValueError):
-        return None
+    except ValueError as e:
+        raise EchecReseau(f"réponse illisible : {url}") from e
 
 
 # ---------------------------------------------------------------------------
@@ -449,7 +472,7 @@ def fetch_p18_batch(qids: list[str]) -> dict[str, str | None]:
 
     Lit d'abord le cache `p18/{qid}.json` (`{"file": name|null}`) ; ne
     ré-interroge que les QID inconnus. Un QID sans P18 est caché `null` (pas de
-    re-tentative). Ne lève jamais.
+    re-tentative) ; un QID dont le lot a échoué est absent du résultat.
     """
     cache_dir = _cache_sub("p18")
     out: dict[str, str | None] = {}
@@ -483,10 +506,7 @@ def fetch_p18_batch(qids: list[str]) -> dict[str, str | None]:
                         found[qid] = name
         except Exception as e:  # pragma: no cover - réseau/SPARQL
             print(f"[cas ] P18 batch {i}-{i + len(batch)} a échoué : {e}")
-            # On ne cache pas ce batch : re-tentable au prochain run.
-            for qid in batch:
-                out.setdefault(qid, None)
-            continue
+            continue  # ni caché ni rendu : re-tentable au prochain run
         for qid in batch:
             name = found.get(qid)
             out[qid] = name
@@ -522,6 +542,8 @@ def fetch_commons_meta(filename: str) -> dict | None:
     }
     url = f"{_COMMONS_API}?{urllib.parse.urlencode(params)}"
     api_json = _http_get_json(url)
+    if api_json is not None and "query" not in api_json:
+        raise EchecReseau(f"erreur Commons : {str(api_json)[:200]}")
     meta = parse_commons_imageinfo(api_json) if api_json else None
     if meta is None:
         _write_json(cache_path, {"miss": True})
@@ -575,7 +597,11 @@ def fetch_commons_cc_by_versions(titles: list[str]) -> dict[str, str | None]:
             "iiprop": "extmetadata",
             "iiextmetadatafilter": "LicenseShortName|License",
         }
-        api_json = _http_get_json(f"{_COMMONS_API}?{urllib.parse.urlencode(params)}")
+        try:
+            api_json = _http_get_json(f"{_COMMONS_API}?{urllib.parse.urlencode(params)}")
+        except EchecReseau as e:
+            print(f"[cas ] versions CC BY non lues : {e}")
+            continue
         if api_json:
             out.update(parse_commons_cc_by_versions(api_json, batch))
     return out
@@ -687,11 +713,12 @@ def _encode(raw: bytes) -> bytes | None:
     return encode_raw_to_webp(raw, CAP, QUALITY)
 
 
-def _reconstruct_from_ledger(ledger: dict) -> FallbackPhoto | None:
+def _reconstruct_from_ledger(sk: int, ledger: dict) -> FallbackPhoto | None:
     """Reconstruit un FallbackPhoto depuis un ledger + l'image brute cachée.
 
-    Ré-encode via `encode_raw_to_webp` (déterministe). None si `chosen == none`,
-    image absente, ou ré-encodage raté.
+    Ré-encode via `encode_raw_to_webp` (déterministe). Les ledgers sont commités,
+    pas les images (110 Mo) : sur un clone neuf, reprend le WebP déjà embarqué.
+    None si `chosen == none`, ou ni image ni WebP.
     """
     if ledger.get("chosen") in (None, "none"):
         return None
@@ -699,13 +726,11 @@ def _reconstruct_from_ledger(ledger: dict) -> FallbackPhoto | None:
     if not img_sha:
         return None
     img_path = CACHE_DIR / "images" / f"{img_sha}.bin"
-    if not img_path.exists():
-        return None
-    try:
-        raw = img_path.read_bytes()
-    except OSError:
-        return None
-    webp = _encode(raw)
+    embarquee = PHOTOS_DIR / f"{sk}-0.webp"
+    if img_path.exists():
+        webp = _encode(img_path.read_bytes())
+    else:
+        webp = embarquee.read_bytes() if embarquee.exists() else None
     if not webp:
         return None
     src = "wikimedia-commons" if ledger.get("chosen") == "p18" else "inaturalist"
@@ -717,6 +742,13 @@ def _reconstruct_from_ledger(ledger: dict) -> FallbackPhoto | None:
         u=ledger.get("u") or "",
         ver=ledger.get("ver"),
     )
+
+
+def _reconstructible(sk: int, ledger: dict) -> bool:
+    """Le ledger suffit-il, sans réseau ? (choix « aucune photo », ou image présente)"""
+    return ledger.get("chosen") == "none" or bool(ledger.get("img")) and (
+        (CACHE_DIR / "images" / f"{ledger['img']}.bin").exists()
+        or (PHOTOS_DIR / f"{sk}-0.webp").exists())
 
 
 def _write_ledger(sk: int, *, chosen: str, lic: str | None = None,
@@ -734,8 +766,7 @@ def _write_ledger(sk: int, *, chosen: str, lic: str | None = None,
     })
 
 
-def _try_p18(sk: int, qid: str, p18: dict[str, str | None]) -> FallbackPhoto | None:
-    filename = p18.get(qid)
+def _try_commons(sk: int, filename: str | None) -> FallbackPhoto | None:
     if not filename:
         return None
     meta = fetch_commons_meta(filename)
@@ -800,8 +831,9 @@ def _try_inat(sk: int, latin: str) -> FallbackPhoto | None:
 
 
 def _inat_native_url(latin: str, page_url: str) -> str | None:
-    """Page d'origine d'une photo iNat importée d'ailleurs, lue dans le cache
-    de la fiche taxon (`native_page_url`). None pour une photo déposée sur iNat."""
+    """Page d'origine d'une photo iNat, lue dans le cache de la fiche taxon :
+    `native_page_url` si elle est importée d'ailleurs, `page_url` si elle a été
+    déposée sur iNat. None si la photo n'est pas dans le cache."""
     search = _read_json(CACHE_DIR / "inat" / f"{_slug(latin)}.json") or {}
     taxon_id = _find_inat_taxon_id(search, latin)
     detail = _read_json(CACHE_DIR / "inat" / f"detail-{taxon_id}.json") or {}
@@ -810,8 +842,18 @@ def _inat_native_url(latin: str, page_url: str) -> str | None:
         for tp in taxon.get("taxon_photos") or []:
             photo = tp.get("photo") or {}
             if page_url.endswith(f"/photos/{photo.get('id')}"):
-                return photo.get("native_page_url")
+                return photo.get("native_page_url") or page_url
     return None
+
+
+def _version_page_flickr(url: str) -> str | None:
+    """Version CC BY affichée par une page Flickr, ou None si la page ne le dit pas."""
+    try:
+        page = (_http_get(url) or b"").decode("utf-8", "replace")
+    except EchecReseau:
+        return None
+    versions = set(re.findall(r"creativecommons\.org/licenses/by/(\d\.\d)/", page))
+    return versions.pop() if len(versions) == 1 else None
 
 
 def _resolve_cc_by_versions(
@@ -821,11 +863,19 @@ def _resolve_cc_by_versions(
 ) -> None:
     """Complète `ver` des photos CC BY et le mémorise dans le ledger (`ver`).
 
-    La version vient des métadonnées du fichier Commons : celui de P18, ou celui
-    dont une photo iNat est la copie. L'API iNaturalist, elle, ne donne que
-    « cc-by » : la version reste inconnue (`ver: null`), jamais devinée.
+    La version se lit à la source : les métadonnées du fichier Commons (celui de P18,
+    ou celui dont une photo iNat est la copie), la page Flickr d'origine, ou, pour
+    une photo déposée sur iNaturalist, la version unique de ses licences
+    (`INAT_CC_VERSION`). Ailleurs elle reste inconnue (`ver: null`), jamais devinée.
     """
     titles: dict[int, str | None] = {}
+
+    def memoriser(sk: int, version: str | None) -> None:
+        path = _cache_sub("resolved") / f"{sk}.json"
+        ledger = _read_json(path) or {}
+        ledger["ver"] = photos[sk].ver = version
+        _write_json(path, ledger)
+
     for sk, photo in photos.items():
         ledger = _read_json(_cache_sub("resolved") / f"{sk}.json") or {}
         if photo.lic != "cc-by" or "ver" in ledger:
@@ -833,6 +883,16 @@ def _resolve_cc_by_versions(
         source_url: str | None = photo.u
         if photo.src == "inaturalist":
             source_url = _inat_native_url(latin_by_sk[sk], photo.u)
+            if source_url is None:
+                continue  # fiche iNat pas en cache (clone neuf) : on ne sait pas
+            if source_url == photo.u:
+                memoriser(sk, INAT_CC_VERSION)
+                continue
+            if urllib.parse.urlsplit(source_url or "").netloc.endswith("flickr.com"):
+                version = None if offline else _version_page_flickr(source_url)
+                if version:  # sinon page injoignable : à re-tenter
+                    memoriser(sk, version)
+                continue
         titles[sk] = commons_title_from_url(source_url)
 
     wanted = sorted({t for t in titles.values() if t})
@@ -840,10 +900,7 @@ def _resolve_cc_by_versions(
     for sk, title in titles.items():
         if title is not None and title not in versions:
             continue  # hors ligne ou échec réseau : à re-tenter
-        path = _cache_sub("resolved") / f"{sk}.json"
-        ledger = _read_json(path) or {}
-        ledger["ver"] = photos[sk].ver = versions[title] if title else None
-        _write_json(path, ledger)
+        memoriser(sk, versions[title] if title else None)
 
     cc_by = [p for p in photos.values() if p.lic == "cc-by"]
     if cc_by:
@@ -878,7 +935,7 @@ def resolve_fallback_photos(
         pending_qids: list[str] = []
         for sk, _genre, _espece in trous:
             ledger = _read_json(_cache_sub("resolved") / f"{sk}.json")
-            if ledger is not None and ledger.get("v") == CACHE_SCHEMA:
+            if ledger is not None and ledger.get("v") == CACHE_SCHEMA and _reconstructible(sk, ledger):
                 continue
             qid = _read_qid(sk)
             if qid:
@@ -892,19 +949,27 @@ def resolve_fallback_photos(
         latin = f"{genre} {espece}"
         ledger = _read_json(_cache_sub("resolved") / f"{sk}.json")
         if ledger is not None and ledger.get("v") == CACHE_SCHEMA:
-            photo = _reconstruct_from_ledger(ledger)
+            photo = _reconstruct_from_ledger(sk, ledger)
             if photo is not None:
                 result[sk] = photo
                 n_reused += 1
-            continue
+            if photo is not None or offline or ledger.get("chosen") == "none":
+                continue
         if offline:
             continue  # pas de ledger, offline → miss
 
         try:
-            photo = None
-            qid = _read_qid(sk)
-            if qid:
-                photo = _try_p18(sk, qid, p18)
+            choisie = filename = PHOTOS_CHOISIES.get(latin)
+            if filename is None:
+                if not (WIKIDATA_CACHE_DIR / f"{sk}.json").exists():
+                    raise EchecReseau("espèce pas encore cherchée sur Wikidata")
+                qid = _read_qid(sk)
+                if qid and qid not in p18:
+                    raise EchecReseau(f"P18 de {qid}")
+                filename = p18[qid] if qid else None
+            photo = _try_commons(sk, filename)
+            if photo is None and choisie:
+                raise LookupError(f"photo choisie à la main introuvable ou non libre : {choisie}")
             if photo is not None:
                 result[sk] = photo
                 n_p18 += 1
@@ -915,8 +980,8 @@ def resolve_fallback_photos(
                 n_inat += 1
                 continue
             _write_ledger(sk, chosen="none")
-        except Exception as e:  # pragma: no cover - robustesse totale
-            print(f"[cas ] sk {sk} ({latin}) : erreur ignorée {e}")
+        except Exception as e:  # rien n'est mémorisé : re-tenté au prochain build
+            print(f"[cas ] ⚠ sk {sk} ({latin}) sans photo cette fois : {e}")
             continue
 
     _resolve_cc_by_versions(

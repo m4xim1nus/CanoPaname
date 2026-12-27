@@ -96,6 +96,17 @@ class ApplySpeciesFixupsTest(unittest.TestCase):
             ("Olea", "europaea"),
         )
 
+    def test_no_chain(self):
+        """A → B → C : les captures faites sous A resteraient sur B, sans arbre."""
+        self.assertEqual(set(SPECIES_FIXUPS.values()) & SPECIES_FIXUPS.keys(), set())
+
+    def test_espece_retenue(self):
+        for pair, retenue in (
+            (("Sorbus", "aria"), ("Aria", "edulis")), (("Acer", "n. sp."), ("Acer", "sp.")),
+            (("Aria", "edulis"), ("Aria", "edulis")),
+        ):
+            self.assertEqual(build_dataset.espece_retenue(*pair), retenue)
+
     def test_fixups_table_has_at_least_olea(self):
         # Sentinel : si on regression la table on perd les 33 oliviers.
         self.assertIn(("Olea", "europea"), SPECIES_FIXUPS)
@@ -2410,6 +2421,21 @@ class EssenceTaxonSynonymsTest(unittest.TestCase):
         # Le cultivar est réduit à l'espèce nue, pas remappé par synonymie.
         self.assertIn(("Quercus", "robur"), idx)
 
+    def test_sous_espece_avec_sa_propre_entree(self):
+        """Bouleau rouge de Chine et bouleau blanc de l'Himalaya : une fiche chacun."""
+        recs = [self._rec("Betula utilis subsp. albosinensis", "p1"),
+                self._rec("Betula utilis subsp. jacquemontii", "p2")]
+        for ordre in (recs, recs[::-1]):
+            idx = build_dataset._build_essences_index(ordre)
+            self.assertEqual(idx[("Betula", "utilis")]["_pdf_id"], "p2")
+            self.assertEqual(idx[("Betula", "utilis subsp. albosinensis")]["_pdf_id"], "p1")
+
+    def test_egalite_independante_de_l_ordre(self):
+        recs = [self._rec("Acer rubrum 'B'", "p2"), self._rec("Acer rubrum 'A'", "p1")]
+        for ordre in (recs, recs[::-1]):
+            self.assertEqual(
+                build_dataset._build_essences_index(ordre)[("Acer", "rubrum")]["_pdf_id"], "p1")
+
     def test_table_sens_fiche_vers_canonique(self):
         # La table mappe (graphie fiche) → (taxon canonique species-index).
         self.assertEqual(
@@ -2801,22 +2827,33 @@ class CcByVersionTest(unittest.TestCase):
     def _photo(self, src, u):
         return FallbackPhoto(webp=b"", lic="cc-by", src=src, by="x", u=u)
 
-    def _resolve(self, versions, *, offline=False):
-        """Une photo Commons (sk 1) et une photo déposée sur iNat (sk 2)."""
+    PAGE_FLICKR = b'<a href="https://creativecommons.org/licenses/by/2.0/deed.en">'
+
+    def _resolve(self, versions, *, offline=False, flickr=PAGE_FLICKR):
+        """Une photo Commons (sk 1), et trois d'iNat : déposée là (2), copiée de
+        Flickr (3) et de BioLib (4)."""
+        inat = "https://www.inaturalist.org/photos/"
         photos = {
             1: self._photo("wikimedia-commons", "https://commons.wikimedia.org/wiki/File:A.jpg"),
-            2: self._photo("inaturalist", "https://www.inaturalist.org/photos/42"),
+            **{sk: self._photo("inaturalist", f"{inat}4{sk}") for sk in (2, 3, 4)},
         }
+        origines = {2: None, 3: "https://www.flickr.com/photos/x/1/", 4: "https://www.biolib.cz/1.jpg"}
         with tempfile.TemporaryDirectory() as d:
             resolved = Path(d) / "resolved"
             for sk in photos:
                 cascade._write_json(resolved / f"{sk}.json", {"sk": sk, "lic": "cc-by"})
+            for sk, origine in origines.items():
+                taxon = {"id": sk, "name": f"Acer e{'abcde'[sk]}", "taxon_photos": [
+                    {"photo": {"id": int(f"4{sk}"), "native_page_url": origine}}]}
+                cascade._write_json(Path(d) / "inat" / f"acer-e{'abcde'[sk]}.json", {"results": [taxon]})
+                cascade._write_json(Path(d) / "inat" / f"detail-{sk}.json", {"results": [taxon]})
             with mock.patch.object(cascade, "CACHE_DIR", Path(d)), \
                     mock.patch("builtins.print"), \
+                    mock.patch.object(cascade, "_http_get", return_value=flickr) as self.http, \
                     mock.patch.object(cascade, "fetch_commons_cc_by_versions",
                                       return_value=versions) as fetch:
                 cascade._resolve_cc_by_versions(
-                    photos, {1: "Acer rubrum", 2: "Acer nigrum"}, offline=offline)
+                    photos, {sk: f"Acer e{'abcde'[sk]}" for sk in photos}, offline=offline)
             ledgers = {sk: cascade._read_json(resolved / f"{sk}.json") for sk in photos}
         return photos, ledgers, fetch
 
@@ -2824,17 +2861,20 @@ class CcByVersionTest(unittest.TestCase):
         photos, ledgers, _ = self._resolve({"File:A.jpg": "2.0"})
         self.assertEqual(build_fallback_manifest_entry(1, photos[1])["lic"], "cc-by-2.0")
         self.assertEqual(ledgers[1]["ver"], "2.0")
-        # iNaturalist ne publie pas la version : « cc-by » nu, sans deviner.
-        self.assertEqual(build_fallback_manifest_entry(2, photos[2])["lic"], "cc-by")
-        self.assertIsNone(ledgers[2]["ver"])
+        self.assertEqual([ledgers[sk]["ver"] for sk in (2, 3)], ["4.0", "2.0"])
+        # Origine sans version lisible : « cc-by » nu, sans deviner.
+        self.assertEqual(build_fallback_manifest_entry(4, photos[4])["lic"], "cc-by")
+        self.assertIsNone(ledgers[4]["ver"])
 
     def test_network_failure_is_retried_later(self):
-        _, ledgers, _ = self._resolve({})
+        _, ledgers, _ = self._resolve({}, flickr=None)
         self.assertNotIn("ver", ledgers[1])
+        self.assertNotIn("ver", ledgers[3])
 
     def test_offline_never_calls_the_network(self):
         _, ledgers, fetch = self._resolve({}, offline=True)
         fetch.assert_not_called()
+        self.http.assert_not_called()
         self.assertNotIn("ver", ledgers[1])
 
     def test_manifest_lists_only_used_versions(self):
@@ -2904,6 +2944,263 @@ class AppelsDeNoteTest(unittest.TestCase):
             build_dataset.sans_appels_de_note(
                 "chêne brosse (Anjou)[réf.\xa0nécessaire], ou chêne noir [réf. souhaitée]. Haut de 20 m [sic]."),
             "chêne brosse (Anjou), ou chêne noir. Haut de 20 m [sic].")
+
+    def test_espaces(self):
+        self.assertEqual(
+            build_dataset.espaces_propres("Famille des  Tiliaceae , 20\xa0m .\nHaut de ,5 m"),
+            "Famille des Tiliaceae, 20\xa0m.\nHaut de ,5 m")
+
+
+class CorrectionsResumesTest(unittest.TestCase):
+    TEXTE = "Le chêne  est un un arbre."
+
+    def _corriger(self, remplacer):
+        return build_dataset.corriger_resume(
+            "Quercus robur", self.TEXTE, {"Quercus robur": {"remplacer": remplacer}})
+
+    def test_remplace_apres_nettoyage(self):
+        self.assertEqual(self._corriger([["chêne est un un", "chêne est un"]]), "Le chêne est un arbre.")
+
+    def test_retire_le_resume(self):
+        self.assertIsNone(self._corriger(None))
+
+    def test_extrait_disparu_ou_ambigu(self):
+        for avant in ("hêtre", "un "):
+            with self.assertRaises(ValueError):
+                self._corriger([[avant, ""]])
+
+    def test_fichier_du_disque(self):
+        for latin, c in build_dataset.lire_corrections_resumes().items():
+            self.assertTrue(c["motif"], latin)
+            self.assertTrue(c["remplacer"] is None or all(len(p) == 2 for p in c["remplacer"]), latin)
+
+
+class CoquillesEssencesTest(unittest.TestCase):
+    def test_mots_entiers_partout(self):
+        index = {("Acer", "a"): {"pdf": "Ovoide.pdf", "ess": {
+            "port": "Ovoide", "fam": "Sapindacées", "flor": 3,
+            "limites": ["Croissante lente"], "iddesc": {"ecorce": "Ecorce  grise"}}}}
+        with mock.patch("builtins.print"):
+            build_dataset.corriger_coquilles(index)
+        self.assertEqual(index[("Acer", "a")], {"pdf": "Ovoide.pdf", "ess": {
+            "port": "Ovoïde", "fam": "Sapindacées", "flor": 3,
+            "limites": ["Croissance lente"], "iddesc": {"ecorce": "Écorce grise"}}})
+
+
+class ChoisirTaxonsTest(unittest.TestCase):
+    """Le nom latin de plusieurs entités Wikidata : même choix dans tous les ordres."""
+
+    @staticmethod
+    def _ligne(qid, liens, fr=None, vern=None):
+        valeurs = {"taxon": f"http://www.wikidata.org/entity/{qid}", "taxonName": "Vitex agnus-castus",
+                   "sitelinks": liens, "frTitle": fr, "vernacularName": vern}
+        return {k: {"value": v} for k, v in valeurs.items() if v is not None}
+
+    def _choix(self, lignes):
+        origine = ("Vitex", "agnus-castus")
+        choix = [
+            build_dataset._choisir_taxons(ordre, {"Vitex agnus-castus": origine})[origine]
+            for ordre in (lignes, lignes[::-1])]
+        self.assertEqual(choix[0], choix[1])
+        return choix[0]
+
+    def test_article_francais_puis_liens(self):
+        with mock.patch("builtins.print"):
+            choix = self._choix([
+                self._ligne("Q9", "90"), self._ligne("Q6170892", "12", "Poivre de Timut"),
+                self._ligne("Q259318", "47", "Vitex agnus-castus", "Gattilier"),
+                self._ligne("Q259318", "47", "Vitex agnus-castus", "Arbre au poivre")])
+        self.assertEqual(choix["qid"], "Q259318")
+        self.assertEqual(choix["vernacularNames"], ["Arbre au poivre", "Gattilier"])
+
+    def test_egalite_plus_petit_qid(self):
+        with mock.patch("builtins.print"):
+            self.assertEqual(self._choix([self._ligne("Q100", "1"), self._ligne("Q20", "1")])["qid"], "Q20")
+
+    def test_echec_reseau_non_cache(self):
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(build_dataset, "WIKIDATA_CACHE_DIR", Path(tmp)), \
+                mock.patch.object(build_dataset, "_sparql_post", side_effect=OSError("panne")), \
+                mock.patch("builtins.print"):
+            resolution = build_dataset.resolve_via_wikidata([(1, "Acer", "rubrum")])
+            self.assertIsNone(build_dataset.fetch_species_info(1, "Acer", "rubrum", resolution))
+            self.assertEqual(list(Path(tmp).iterdir()), [])
+
+
+class CascadePanneTest(unittest.TestCase):
+    """Une panne ne vaut pas « aucune photo » : rien n'est écrit, le build suivant réessaie."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name)
+        (self.dir / "wikidata").mkdir()
+        for nom, valeur in (("CACHE_DIR", self.dir), ("PHOTOS_DIR", self.dir / "webp"),
+                            ("WIKIDATA_CACHE_DIR", self.dir / "wikidata"), ("INAT_THROTTLE_S", 0)):
+            p = mock.patch.object(cascade, nom, valeur)
+            p.start()
+            self.addCleanup(p.stop)
+        p = mock.patch("builtins.print")
+        p.start()
+        self.addCleanup(p.stop)
+        self.ledger = self.dir / "resolved" / "1.json"
+        cascade._write_json(self.dir / "wikidata" / "1.json", {"miss": True})
+
+    def _resoudre(self, http, p18=None, offline=False):
+        p18 = mock.Mock(side_effect=p18 or OSError("panne"))
+        with mock.patch.object(cascade, "_http_get", side_effect=http), \
+                mock.patch.object(build_dataset, "_sparql_post", p18):
+            return cascade.resolve_fallback_photos({("Acer", "rubrum"): 1}, set(), offline=offline), p18
+
+    def _get(self, effet):
+        with mock.patch.object(cascade.urllib.request, "urlopen", side_effect=effet), \
+                mock.patch.object(cascade.time, "sleep"):
+            return cascade._http_get_json("https://x.test/")
+
+    def _http_erreur(self, code):
+        return cascade.urllib.error.HTTPError("https://x.test/", code, "", None, None)
+
+    def test_panne_et_absence_se_distinguent(self):
+        for panne in (OSError("panne"), cascade.http.client.IncompleteRead(b""), TimeoutError(),
+                      self._http_erreur(503), self._http_erreur(403), [BytesIO(b"<html>")]):
+            with self.assertRaises(cascade.EchecReseau):
+                self._get(panne)
+        for code in (404, 410):
+            self.assertIsNone(self._get(self._http_erreur(code)))
+        self.assertEqual(self._get([BytesIO(b'{"a": 1}')]), {"a": 1})
+
+    def test_erreur_commons_en_200(self):
+        with mock.patch.object(cascade, "_http_get", return_value=b'{"error": {"code": "maxlag"}}'), \
+                self.assertRaises(cascade.EchecReseau):
+            cascade.fetch_commons_meta("A.jpg")
+        self.assertEqual(list(self.dir.rglob("commons/*.json")), [])
+
+    def test_versions_en_panne(self):
+        with mock.patch.object(cascade, "_http_get", side_effect=cascade.EchecReseau("panne")):
+            self.assertEqual(cascade.fetch_commons_cc_by_versions(["File:A.jpg"]), {})
+            self.assertIsNone(cascade._version_page_flickr("https://www.flickr.com/photos/x/1/"))
+
+    def test_photo_choisie_a_la_main(self):
+        photo = FallbackPhoto(webp=b"W", lic="pd", src="wikimedia-commons", by="x", u="u")
+        with mock.patch.dict(cascade.PHOTOS_CHOISIES, {"Acer rubrum": "Choisie.jpg"}), \
+                mock.patch.object(cascade, "_try_commons", side_effect=[photo, None]) as commons:
+            photos, _ = self._resoudre(AssertionError)
+            self.assertEqual(photos, {1: photo})
+            commons.assert_called_with(1, "Choisie.jpg")
+            # Supprimée de Commons : pas de repli sur la photo qu'on a voulu écarter.
+            self.assertEqual(self._resoudre(AssertionError)[0], {})
+        self.assertFalse(self.ledger.exists())
+
+    def test_espece_pas_encore_cherchee_sur_wikidata(self):
+        (self.dir / "wikidata" / "1.json").unlink()
+        self.assertEqual(self._resoudre([b'{"results": []}'])[0], {})
+        self.assertFalse(self.ledger.exists())
+
+    def test_inat_en_panne(self):
+        photos, _ = self._resoudre(cascade.EchecReseau("panne"))
+        self.assertEqual(photos, {})
+        self.assertEqual(list(self.dir.rglob("inat/*.json")), [])
+        self.assertFalse(self.ledger.exists())
+
+    def test_wikidata_en_panne(self):
+        cascade._write_json(self.dir / "wikidata" / "1.json", {"qid": "Q1"})
+        photos, _ = self._resoudre([b'{"results": []}'])
+        self.assertEqual(photos, {})
+        self.assertFalse(self.ledger.exists())
+
+    def test_aucune_photo_est_memorise(self):
+        self._resoudre([b'{"results": []}'])
+        self.assertEqual(cascade._read_json(self.ledger)["chosen"], "none")
+
+    def test_webp_embarque_repris_sans_image(self):
+        cascade._write_json(self.ledger, {
+            "sk": 1, "chosen": "p18", "lic": "pd", "by": "X", "u": "u", "img": "abc", "v": cascade.CACHE_SCHEMA})
+        (self.dir / "webp").mkdir()
+        (self.dir / "webp" / "1-0.webp").write_bytes(b"RIFF")
+        photos, _ = self._resoudre(AssertionError, offline=True)
+        self.assertEqual(photos[1].webp, b"RIFF")
+
+    def test_image_perdue_repasse_par_wikidata(self):
+        cascade._write_json(self.dir / "wikidata" / "1.json", {"qid": "Q1"})
+        cascade._write_json(self.ledger, {
+            "sk": 1, "chosen": "p18", "lic": "pd", "by": "X", "u": "u", "img": "abc", "v": cascade.CACHE_SCHEMA})
+        avant = self.ledger.read_text(encoding="utf-8")
+        _, p18 = self._resoudre(cascade.EchecReseau("panne"))
+        p18.assert_called_once()
+        self.assertEqual(self.ledger.read_text(encoding="utf-8"), avant)
+        photo = FallbackPhoto(webp=b"W", lic="pd", src="wikimedia-commons", by="x", u="u")
+        reponse = {"results": {"bindings": [{
+            "item": {"value": "http://www.wikidata.org/entity/Q1"},
+            "image": {"value": "http://commons.wikimedia.org/wiki/Special:FilePath/A.jpg"}}]}}
+        with mock.patch.object(cascade, "_try_commons", return_value=photo) as commons:
+            photos, _ = self._resoudre(AssertionError, p18=[reponse])
+        self.assertEqual(photos, {1: photo})
+        commons.assert_called_once_with(1, "A.jpg")
+
+    def test_clone_neuf_ne_fige_pas_la_version(self):
+        cascade._write_json(self.ledger, {"sk": 1, "lic": "cc-by"})
+        photo = FallbackPhoto(webp=b"", lic="cc-by", src="inaturalist", by="x",
+                              u="https://www.inaturalist.org/photos/1")
+        cascade._resolve_cc_by_versions({1: photo}, {1: "Acer rubrum"}, offline=True)
+        self.assertNotIn("ver", cascade._read_json(self.ledger))
+
+
+class HorsLigneTest(unittest.TestCase):
+    def test_lit_les_caches_sans_reseau(self):
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.dict(build_dataset.os.environ, {"CANOPANAME_OFFLINE": "1"}), \
+                mock.patch.object(build_dataset, "ESSENCES_CACHE_DIR", Path(tmp)), \
+                mock.patch.object(build_dataset, "REMARQUABLES_CACHE_DIR", Path(tmp)), \
+                mock.patch.object(build_dataset.urllib.request, "urlopen", side_effect=AssertionError), \
+                mock.patch("builtins.print"):
+            for nom in ("b", "a"):
+                (Path(tmp) / f"{nom}.json").write_text(json.dumps({"n": nom}), encoding="utf-8")
+            attendu = [{"n": "a"}, {"n": "b"}]
+            self.assertEqual(build_dataset.fetch_essences(), attendu)
+            self.assertEqual(build_dataset.fetch_remarquables(), attendu)
+
+
+class PhotosOfficiellesTest(unittest.TestCase):
+    """Sans la fiche, la cascade remplacerait les photos de la Ville : on s'arrête."""
+
+    def _extraire(self, resultat, avec_pdf=True):
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(essence_pdf, "PDF_CACHE_DIR", Path(tmp)), \
+                mock.patch.object(essence_pdf, "extract_photos", return_value=resultat):
+            if avec_pdf:
+                (Path(tmp) / "p1.pdf").write_bytes(b"")
+            return build_dataset._extraire_photos_officielles(
+                {("Acer", "rubrum"): {"_pdf_id": "p1", "pdf": "u"}}, {("Acer", "rubrum"): 1})
+
+    def test_fiche_sans_photo(self):
+        self.assertEqual(self._extraire(([], ["photos à venir"]))[1]["photos"], [])
+
+    def test_pdf_absent_ou_illisible(self):
+        with self.assertRaises(FileNotFoundError):
+            self._extraire(([], []), avec_pdf=False)
+        with self.assertRaises(RuntimeError):
+            self._extraire(([], ["photos: extraction échouée: x"]))
+
+
+class FusionsDansIndexTest(unittest.TestCase):
+    def test_to_du_fichier_embarque(self):
+        entries = json.loads(build_dataset.OUT_SPECIES_INDEX.read_text(encoding="utf-8"))
+        par_nom = {(e["g"], e["e"]): e for e in entries}
+        for ancien, retenu in SPECIES_FIXUPS.items():
+            if ancien in par_nom:
+                self.assertEqual(par_nom[ancien].get("to"), par_nom[retenu]["i"], ancien)
+        self.assertFalse([e for e in entries if "to" in e and "n" in e])
+
+
+class RemarquablesInfoTest(unittest.TestCase):
+    def test_chaque_remarquable_a_une_fiche(self):
+        records = [{"arbres_idbase": 1, "com_resume": "Beau"}, {"arbres_idbase": 2}]
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(build_dataset, "OUT_REMARQUABLES_INFO", Path(tmp) / "r.json"), \
+                mock.patch("builtins.print"):
+            build_dataset.write_remarquables_info(records, {1, 2, 3}, {1, 2, 3})
+            fiches = json.loads((Path(tmp) / "r.json").read_text(encoding="utf-8"))
+        self.assertEqual(fiches, [{"id": 1, "resume": "Beau"}, {"id": 2}, {"id": 3}])
 
 
 class RefreshDecembre2026Test(unittest.TestCase):

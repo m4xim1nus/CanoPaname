@@ -131,7 +131,7 @@ fun computeSeries(
             if (c.remarquable) c.arbreId else null
         }
         ProgressionMetric.GENRES_DEC -> firstTsByKey(ctx.captures) { c ->
-            ctx.arbresById[c.arbreId]?.genre
+            ctx.speciesIndex.genreOf(c.speciesIndex)
         }
         ProgressionMetric.ARR_VIS -> firstTsByKey(ctx.captures) { c ->
             val arbre = ctx.arbresById[c.arbreId] ?: return@firstTsByKey null

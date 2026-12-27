@@ -1,0 +1,1672 @@
+{
+ "_meta": {
+  "role": "Corrections des résumés Wikipédia, appliquées par build_dataset.py. Clé : nom latin. `remplacer` : paires [avant, après] appliquées dans l'ordre, chaque « avant » présent une seule fois ; null retire le résumé.",
+  "relu": "2026-12-27"
+ },
+ "Abies bracteata": {
+  "motif": "erreur de fait : côte centrale de la Californie, pas sud-ouest",
+  "remplacer": [
+   [
+    "dans le sud-ouest de la Californie",
+    "sur la côte centrale de la Californie"
+   ]
+  ]
+ },
+ "Abies cephalonica": {
+  "motif": "erreur de fait : d'autres Abies sont insulaires (A. nebrodensis, A. sachalinensis)",
+  "remplacer": [
+   [
+    ", et le seul taxon parmi les Abies que l'on trouve sur des îles",
+    ""
+   ]
+  ]
+ },
+ "Abies cilicica": {
+  "motif": "« Sapin de Taurus », virgule manquante",
+  "remplacer": [
+   [
+    "Sapin de Taurus est",
+    "Sapin du Taurus, est"
+   ]
+  ]
+ },
+ "Abies concolor": {
+  "motif": "virgule entre sujet et verbe",
+  "remplacer": [
+   [
+    "Sapin du Colorado, est",
+    "Sapin du Colorado est"
+   ]
+  ]
+ },
+ "Abies numidica": {
+  "motif": "virgule entre sujet et verbe",
+  "remplacer": [
+   [
+    "Sapin d'Algérie, est",
+    "Sapin d'Algérie est"
+   ]
+  ]
+ },
+ "Acer buergerianum": {
+  "motif": "erreur de fait : Bürger était allemand, au service des Pays-Bas",
+  "remplacer": [
+   [
+    "au néerlandais Heinrich",
+    "à l'Allemand Heinrich"
+   ]
+  ]
+ },
+ "Acer carpinifolium": {
+  "motif": "accord",
+  "remplacer": [
+   [
+    "un érables",
+    "un érable"
+   ]
+  ]
+ },
+ "Acer cissifolium": {
+  "motif": "préposition erronée",
+  "remplacer": [
+   [
+    "au sud de Hokkaidō",
+    "du sud de Hokkaidō"
+   ]
+  ]
+ },
+ "Acer heldreichii": {
+  "motif": "point final manquant",
+  "remplacer": [
+   [
+    "famille des Aceraceae",
+    "famille des Aceraceae."
+   ]
+  ]
+ },
+ "Acer japonicum": {
+  "motif": "virgule fautive",
+  "remplacer": [
+   [
+    "suédois, Carl",
+    "suédois Carl"
+   ]
+  ]
+ },
+ "Acer monspessulanum": {
+  "motif": "accent",
+  "remplacer": [
+   [
+    "L'erable",
+    "L'érable"
+   ]
+  ]
+ },
+ "Acer opalus": {
+  "motif": "virgule manquante",
+  "remplacer": [
+   [
+    "Mill. est",
+    "Mill., est"
+   ]
+  ]
+ },
+ "Acer rubrum": {
+  "motif": "accord, article erroné (« le plaine »)",
+  "remplacer": [
+   [
+    "largement cultivé comme",
+    "largement cultivée comme"
+   ],
+   [
+    "pour synonymes le plaine ou plaine rouge",
+    "pour synonymes plaine ou plaine rouge"
+   ]
+  ]
+ },
+ "Acer rufinerve": {
+  "motif": "apostrophe, virgules, accord",
+  "remplacer": [
+   [
+    "Acer rufinerve aussi connu",
+    "Acer rufinerve, aussi connu"
+   ],
+   [
+    "d‘Érable à feuilles",
+    "d'Érable à feuilles"
+   ],
+   [
+    "peau de serpent est",
+    "peau de serpent, est"
+   ],
+   [
+    "cultivée dans",
+    "cultivé dans"
+   ]
+  ]
+ },
+ "Acer saccharum": {
+  "motif": "erreur de fait : arbre du Québec = bouleau jaune, de l'Ontario = pin blanc",
+  "remplacer": [
+   [
+    "du Québec et de l’Ontario, ainsi que des États",
+    "des États"
+   ],
+   [
+    "reconnaissable par son",
+    "reconnaissable à son"
+   ]
+  ]
+ },
+ "Acer tataricum subsp. ginnala": {
+  "motif": "élision",
+  "remplacer": [
+   [
+    "sous-espèce de Acer",
+    "sous-espèce d’Acer"
+   ]
+  ]
+ },
+ "Acer triflorum": {
+  "motif": "verbe manquant",
+  "remplacer": [
+   [
+    "cet arbre peu présent",
+    "cet arbre est peu présent"
+   ]
+  ]
+ },
+ "Aesculus glabra": {
+  "motif": "espace manquante",
+  "remplacer": [
+   [
+    "»(«",
+    "» («"
+   ]
+  ]
+ },
+ "Aesculus x carnea": {
+  "motif": "accord",
+  "remplacer": [
+   [
+    "fleurs rouge ou",
+    "fleurs rouges ou"
+   ]
+  ]
+ },
+ "Alangium platanifolium": {
+  "motif": "accord, phrase bancale",
+  "remplacer": [
+   [
+    "un arbre et elle pousse",
+    "un arbre qui pousse"
+   ]
+  ]
+ },
+ "Alnus glutinosa": {
+  "motif": "énumération bancale",
+  "remplacer": [
+   [
+    "l’aulne noir, l’aulne poisseux, est",
+    "aulne noir ou aulne poisseux, est"
+   ]
+  ]
+ },
+ "Aralia elata": {
+  "motif": "« composées 2 pennées », virgules",
+  "remplacer": [
+   [
+    "composées 2 pennées, font",
+    "composées, deux fois pennées, font"
+   ],
+   [
+    "de Mandchourie, et de",
+    "de Mandchourie et de"
+   ]
+  ]
+ },
+ "Araucaria araucana": {
+  "motif": "scorie wiki « (en) », ponctuation",
+  "remplacer": [
+   [
+    "national (en) du",
+    "national du"
+   ],
+   [
+    "du Chili ou parfois le désespoir des singes, est",
+    "du Chili, ou parfois désespoir des singes, est"
+   ]
+  ]
+ },
+ "Betula albosinensis": {
+  "motif": "liste de synonymes",
+  "remplacer": [
+   [
+    " syn. B. bhojpattra var. sinensis, B. utilis var. sinensis,",
+    ""
+   ]
+  ]
+ },
+ "Betula davurica": {
+  "motif": "mot en trop, virgule manquante",
+  "remplacer": [
+   [
+    "Mongolie est",
+    "Mongolie, est"
+   ],
+   [
+    "présente en de la",
+    "présente de la"
+   ]
+  ]
+ },
+ "Betula nigra": {
+  "motif": "espace manquante avant le point-virgule",
+  "remplacer": [
+   [
+    "bouleau; il",
+    "bouleau ; il"
+   ]
+  ]
+ },
+ "Betula papyrifera": {
+  "motif": "phrase incompréhensible, contredit la fiche",
+  "remplacer": [
+   [
+    " C'est notamment l'espèce du bouleau à papier, mais l'espèce comprend une seconde variété.",
+    ""
+   ]
+  ]
+ },
+ "Betula populifolia": {
+  "motif": "verbe manquant",
+  "remplacer": [
+   [
+    "Aussi communément nommé",
+    "Il est aussi communément nommé"
+   ]
+  ]
+ },
+ "Betula pubescens": {
+  "motif": "accord",
+  "remplacer": [
+   [
+    "Bouleau largement répandu ",
+    "bouleau largement répandue "
+   ]
+  ]
+ },
+ "Broussonetia papyrifera": {
+  "motif": "ponctuation",
+  "remplacer": [
+   [
+    "ou encore en Nouvelle-Calédonie, Arbre",
+    "ou encore, en Nouvelle-Calédonie, Arbre"
+   ]
+  ]
+ },
+ "Butia capitata": {
+  "motif": "point manquant, liste de synonymes",
+  "remplacer": [
+   [
+    "cultivé Son nom",
+    "cultivé. Son nom"
+   ],
+   [
+    " On le connaît aussi sous les appellations Cocos erythrospatha, Calappa capitata, Syagrus capitata…",
+    ""
+   ]
+  ]
+ },
+ "Buxus balearica": {
+  "motif": "verbes manquants, accord",
+  "remplacer": [
+   [
+    "Ses feuilles entières de 2",
+    "Ses feuilles entières, de 2"
+   ],
+   [
+    "de large, brillantes",
+    "de large, sont brillantes"
+   ],
+   [
+    "plus claire en",
+    "plus claires en"
+   ],
+   [
+    "Petites fleurs apétales dans les faisceaux axillaires",
+    "Ses petites fleurs apétales sont groupées en faisceaux axillaires"
+   ]
+  ]
+ },
+ "Buxus sempervirens": {
+  "motif": "fait : le fruit du buis est une capsule sèche, sans suc sucré",
+  "remplacer": [
+   [
+    " Les abeilles aiment visiter ses fruits au suc très sucré à l'automne.",
+    ""
+   ]
+  ]
+ },
+ "Caragana arborescens": {
+  "motif": "virgule manquante",
+  "remplacer": [
+   [
+    "\"acacia de Sibérie\" est",
+    "\"acacia de Sibérie\", est"
+   ]
+  ]
+ },
+ "Carya cordiformis": {
+  "motif": "virgule entre sujet et verbe",
+  "remplacer": [
+   [
+    "cordiforme, est",
+    "cordiforme est"
+   ]
+  ]
+ },
+ "Catalpa ovata": {
+  "motif": "titres chinois non traduits, illisibles pour un promeneur",
+  "remplacer": [
+   [
+    "\"Roi de tous les arbres / 百木之王\"",
+    "« Roi de tous les arbres »"
+   ],
+   [
+    "C. ovata est enregistré",
+    "Il est mentionné"
+   ],
+   [
+    " comme 尚書, 诗经 ou 山海经",
+    ""
+   ]
+  ]
+ },
+ "Catalpa speciosa": {
+  "motif": "redondance",
+  "remplacer": [
+   [
+    "également aussi appelé",
+    "également appelé"
+   ]
+  ]
+ },
+ "Cercis siliquastrum": {
+  "motif": "orthographe : siliquastre",
+  "remplacer": [
+   [
+    "silicastre",
+    "siliquastre"
+   ]
+  ]
+ },
+ "Chimonanthus praecox": {
+  "motif": "romanisation cantonaise illisible",
+  "remplacer": [
+   [
+    "蜡梅 / 蠟梅, làméi, cantonais Jyutping : laap⁶ mui⁴ en chinois",
+    "làméi (蜡梅) en chinois"
+   ]
+  ]
+ },
+ "Chionanthus virginicus": {
+  "motif": "faute dans le nom anglais, virgule",
+  "remplacer": [
+   [
+    "White fringertree",
+    "White fringetree"
+   ],
+   [
+    "franges » proche",
+    "franges », proche"
+   ]
+  ]
+ },
+ "Cinnamomum camphora": {
+  "motif": "élision, verbe manquant",
+  "remplacer": [
+   [
+    "vernaculaires de arbre à camphre",
+    "vernaculaires d'arbre à camphre"
+   ],
+   [
+    "ravintsara, une espèce",
+    "ravintsara, est une espèce"
+   ]
+  ]
+ },
+ "Cordyline australis": {
+  "motif": "accord",
+  "remplacer": [
+   [
+    "Elle atteignent",
+    "Elle atteint"
+   ]
+  ]
+ },
+ "Cornus kousa": {
+  "motif": "virgule entre sujet et verbe",
+  "remplacer": [
+   [
+    "du Japon, est",
+    "du Japon est"
+   ]
+  ]
+ },
+ "Cornus officinalis": {
+  "motif": "phrase incompréhensible depuis la perte de « (Cornus kousa) »",
+  "remplacer": [
+   [
+    "son homonyme, le cornouiller du Japon",
+    "son homonyme Cornus kousa"
+   ]
+  ]
+ },
+ "Corylus chinensis": {
+  "motif": "fait périmé : l'UICN classe l'espèce en préoccupation mineure depuis 2018",
+  "remplacer": [
+   [
+    "En 1998, cette espèce de noisetier a été évaluée en danger de disparition par l'UICN alors qu'elle n'était que vulnérable en 1997.",
+    "Évaluée en danger de disparition par l'UICN en 1998, cette espèce de noisetier est classée en « préoccupation mineure » depuis 2018."
+   ]
+  ]
+ },
+ "Corylus colurna": {
+  "motif": "phrase bancale sur l'aire",
+  "remplacer": [
+   [
+    "des Balkans depuis le nord de la Turquie jusqu'au nord de l'Iran",
+    "des Balkans au nord de l'Iran en passant par le nord de la Turquie"
+   ]
+  ]
+ },
+ "Crataegus pinnatifida": {
+  "motif": "majuscule fautive",
+  "remplacer": [
+   [
+    "Extrême-orientale",
+    "extrême-orientale"
+   ]
+  ]
+ },
+ "Cunninghamia lanceolata": {
+  "motif": "renvoi wiki",
+  "remplacer": [
+   [
+    "Pour plus d’informations, voir: Cunninghamia",
+    ""
+   ]
+  ]
+ },
+ "Cupressus funebris": {
+  "motif": "sujet manquant",
+  "remplacer": [
+   [
+    "Et pousse plutôt",
+    "Il pousse plutôt"
+   ]
+  ]
+ },
+ "Cydonia oblonga": {
+  "motif": "point manquant",
+  "remplacer": [
+   [
+    "Rosacées C'est",
+    "Rosacées. C'est"
+   ]
+  ]
+ },
+ "Diospyros virginiana": {
+  "motif": "mots manquants",
+  "remplacer": [
+   [
+    "une espèce plante à",
+    "une espèce de plantes à"
+   ]
+  ]
+ },
+ "Euonymus europaeus": {
+  "motif": "tournure bancale",
+  "remplacer": [
+   [
+    "Le Fusain, le Fusain d'Europe, est",
+    "Le Fusain d'Europe, ou simplement Fusain, est"
+   ]
+  ]
+ },
+ "Fagus engleriana": {
+  "motif": "parenthèse non fermée, anglais",
+  "remplacer": [
+   [
+    "l'Engler's beech (le hêtre",
+    "le hêtre"
+   ]
+  ]
+ },
+ "Firmiana simplex": {
+  "motif": "erreur de fait : Asie de l'Est (Chine, Japon, Taïwan, Viêt Nam)",
+  "remplacer": [
+   [
+    "d'Asie du Sud-Est",
+    "d'Asie de l'Est"
+   ]
+  ]
+ },
+ "Halesia carolina": {
+  "motif": "synonymes de nomenclature, inutiles au promeneur",
+  "remplacer": [
+   [
+    " Il a pour synonymes H. parviflora et H. tetraptera",
+    ""
+   ]
+  ]
+ },
+ "Hamamelis virginiana": {
+  "motif": "fait : d'autres hamamélis sont indigènes d'Amérique du Nord (H. vernalis, H. ovalis) ; majuscules",
+  "remplacer": [
+   [
+    "C'est la seule espèce du genre Hamamelis qui se rencontre",
+    "C'est une espèce du genre Hamamelis qui se rencontre"
+   ],
+   [
+    "Wisconsin au Nord",
+    "Wisconsin au nord"
+   ],
+   [
+    "Texas au Sud",
+    "Texas au sud"
+   ]
+  ]
+ },
+ "Ilex aquifolium": {
+  "motif": "erreur de fait : Ilex colchica est aussi indigène en Bulgarie (POWO)",
+  "remplacer": [
+   [
+    "et la seule qui",
+    "et presque la seule qui"
+   ]
+  ]
+ },
+ "Juglans cinerea": {
+  "motif": "article manquant",
+  "remplacer": [
+   [
+    "l'est d'Amérique",
+    "l'est de l'Amérique"
+   ]
+  ]
+ },
+ "Juglans microcarpa": {
+  "motif": "accord, phrases mal reliées",
+  "remplacer": [
+   [
+    "de haut, son",
+    "de haut. Son"
+   ],
+   [
+    "plus petit que le noyer commun, sa noix",
+    "plus petites que celles du noyer commun et sa noix"
+   ]
+  ]
+ },
+ "Juniperus thurifera": {
+  "motif": "erreur de fait : préoccupation mineure à l'UICN",
+  "remplacer": [
+   [
+    " C'est une espèce très menacée de genévrier.",
+    ""
+   ]
+  ]
+ },
+ "Juniperus virginiana": {
+  "motif": "allégations médicales sans source sur l'huile essentielle",
+  "remplacer": [
+   [
+    " L'huile essentielle issue du bois est riche en sesquiterpènes (thuyopsène), aux propriétés anti-inflammatoires et en sesquiterpénol (cédrol) ; elle est aussi décongestionnante et stimulante pour les circulations veineuse et lymphatique.",
+    ""
+   ]
+  ]
+ },
+ "Kalopanax septemlobus": {
+  "motif": "traduction bancale",
+  "remplacer": [
+   [
+    "du Japon à l'ouest jusqu'au",
+    "du Japon jusqu'au"
+   ]
+  ]
+ },
+ "Keteleeria fortunei": {
+  "motif": "traduction automatique incompréhensible",
+  "remplacer": [
+   [
+    "une ancienne espèce relique",
+    "une espèce relique"
+   ],
+   [
+    ", « principalement distribuée dans la zone subtropicale sud à la zone subtropicale moyenne »",
+    ""
+   ]
+  ]
+ },
+ "Larix decidua": {
+  "motif": "virgule manquante",
+  "remplacer": [
+   [
+    "Mélèze commun est",
+    "Mélèze commun, est"
+   ]
+  ]
+ },
+ "Ligustrum ovalifolium": {
+  "motif": "accord",
+  "remplacer": [
+   [
+    "bien qu'elle soit",
+    "bien qu'il soit"
+   ]
+  ]
+ },
+ "Ligustrum sinense": {
+  "motif": "verbe manquant",
+  "remplacer": [
+   [
+    "où elle devenue",
+    "où elle est devenue"
+   ]
+  ]
+ },
+ "Liquidambar formosana": {
+  "motif": "noms anglais, coquille, phrase mal construite",
+  "remplacer": [
+   [
+    "Il est communémment dénommé Formosan gum, Chinese sweet gum ou Formosa sweet gum originaire",
+    "Elle est originaire"
+   ]
+  ]
+ },
+ "Liquidambar styraciflua": {
+  "motif": "accord",
+  "remplacer": [
+   [
+    "auparavant classé dans",
+    "auparavant classée dans"
+   ]
+  ]
+ },
+ "Liriodendron tulipifera": {
+  "motif": "accord",
+  "remplacer": [
+   [
+    "arbre feuillus",
+    "arbre feuillu"
+   ]
+  ]
+ },
+ "Maackia amurensis": {
+  "motif": "nom français du fleuve (comme le titre), point final manquant",
+  "remplacer": [
+   [
+    "de l’Amur",
+    "de l’Amour"
+   ],
+   [
+    "l'est de l'Asie",
+    "l'est de l'Asie."
+   ]
+  ]
+ },
+ "Maclura tricuspidata": {
+  "motif": "accord",
+  "remplacer": [
+   [
+    "parfois cultivé pour",
+    "parfois cultivée pour"
+   ]
+  ]
+ },
+ "Magnolia denudata": {
+  "motif": "apostrophe parasite",
+  "remplacer": [
+   [
+    "Il 'est un arbuste",
+    "C'est un arbuste"
+   ]
+  ]
+ },
+ "Magnolia liliiflora": {
+  "motif": "article",
+  "remplacer": [
+   [
+    "et de Yunnan",
+    "et du Yunnan"
+   ]
+  ]
+ },
+ "Magnolia virginiana": {
+  "motif": "mots manquants",
+  "remplacer": [
+   [
+    "une espèce Plante à",
+    "une espèce de plantes à"
+   ]
+  ]
+ },
+ "Malus domestica": {
+  "motif": "virgule entre sujet et verbe",
+  "remplacer": [
+   [
+    "Pommier commun, est",
+    "Pommier commun est"
+   ]
+  ]
+ },
+ "Malus prunifolia": {
+  "motif": "nomenclature inutile",
+  "remplacer": [
+   [
+    " Il a été décrit botaniquement par Carl Ludwig Willdenow (Willd.) initialement comme Pyrus, puis associé au genre Malus en 1803.",
+    ""
+   ]
+  ]
+ },
+ "Malus sieversii": {
+  "motif": "erreur de fait : ancêtre principal, pas unique ; énumération bancale",
+  "remplacer": [
+   [
+    "l'unique ancêtre de la plupart des cultivars de pommier domestique sauf pour certains cultivars peu nombreux issus d'hybridations principalement avec M. sylvestris ou Malus floribunda",
+    "le principal ancêtre du pommier domestique, auquel le pommier sauvage européen (M. sylvestris) a aussi largement contribué"
+   ],
+   [
+    "géographiques, pédoclimatiques",
+    "géographiques et pédoclimatiques"
+   ],
+   [
+    "sa protection pose donc",
+    "sa protection pose"
+   ]
+  ]
+ },
+ "Malus tschonoskii": {
+  "motif": "virgule manquante",
+  "remplacer": [
+   [
+    "pommier pyramidal est",
+    "pommier pyramidal, est"
+   ]
+  ]
+ },
+ "Nothofagus obliqua": {
+  "motif": "parenthèse orpheline, article",
+  "remplacer": [
+   [
+    " (Mirb.) Oerst. 1871), également",
+    ", également"
+   ],
+   [
+    "entre les 33 et 43°",
+    "entre 33 et 43°"
+   ]
+  ]
+ },
+ "Nyssa aquatica": {
+  "motif": "énumération de noms anglais mal ponctuée",
+  "remplacer": [
+   [
+    "aux États-Unis, cottongum, wild olive, large tupelo tupelo-gum ou water-gum est",
+    "aux États-Unis, est"
+   ]
+  ]
+ },
+ "Parrotiopsis jacquemontiana": {
+  "motif": "construction fautive",
+  "remplacer": [
+   [
+    "au Cachemire, Murree, Hazara, le district de Swat, et Kurram",
+    "au Cachemire et dans les régions de Murree, Hazara, Swat et Kurram"
+   ]
+  ]
+ },
+ "Paulownia fortunei": {
+  "motif": "fait : espèce sauvage, pas un hybride horticole (contradiction interne)",
+  "remplacer": [
+   [
+    " Le Paulownia Fortunei est une variété horticole, issue du croisement entre le Paulownia Tomentosa et le Paulownia Kawakamii.",
+    ""
+   ]
+  ]
+ },
+ "Paulownia tomentosa": {
+  "motif": "préposition manquante",
+  "remplacer": [
+   [
+    "de Chine et Corée",
+    "de Chine et de Corée"
+   ]
+  ]
+ },
+ "Phillyrea angustifolia": {
+  "motif": "majuscule, ponctuation",
+  "remplacer": [
+   [
+    "en provençal traduit en Français par",
+    "en provençal, traduit en français par"
+   ]
+  ]
+ },
+ "Picea glauca": {
+  "motif": "accord",
+  "remplacer": [
+   [
+    "Il est répandu et commun",
+    "Elle est répandue et commune"
+   ],
+   [
+    "On le cultive",
+    "On la cultive"
+   ]
+  ]
+ },
+ "Picea mariana": {
+  "motif": "virgule entre sujet et verbe",
+  "remplacer": [
+   [
+    "sapinette noire, est",
+    "sapinette noire est"
+   ]
+  ]
+ },
+ "Picea pungens": {
+  "motif": "accent",
+  "remplacer": [
+   [
+    "L'épicea",
+    "L'épicéa"
+   ]
+  ]
+ },
+ "Picea sitchensis": {
+  "motif": "virgule entre sujet et verbe",
+  "remplacer": [
+   [
+    "Épinette de Sitka, est",
+    "Épinette de Sitka est"
+   ]
+  ]
+ },
+ "Picea wilsonii": {
+  "motif": "erreur de fait : endémique de Chine, pas de l'Himalaya",
+  "remplacer": [
+   [
+    "natif du Sikkim et du Bhoutan. C'est une espèce himalayenne.",
+    "natif de Chine."
+   ]
+  ]
+ },
+ "Pinus bungeana": {
+  "motif": "article manquant, syntaxe, typographie de la température",
+  "remplacer": [
+   [
+    "du centre de Chine",
+    "du centre de la Chine"
+   ],
+   [
+    "et étant résistant au froid, jusqu'à- 26°C",
+    "et résistant au froid, jusqu'à −26 °C"
+   ]
+  ]
+ },
+ "Pinus coulteri": {
+  "motif": "énumération bancale ; erreur de fait : « physician » = médecin, pas physicien",
+  "remplacer": [
+   [
+    "à gros cônes dit aussi",
+    "à gros cônes, dit aussi"
+   ],
+   [
+    "faiseur de veuves, pin des veuves est",
+    "faiseur de veuves ou pin des veuves, est"
+   ],
+   [
+    "physicien irlandais",
+    "médecin irlandais"
+   ]
+  ]
+ },
+ "Pinus halepensis": {
+  "motif": "erreur de fait : Philip Miller, né en Angleterre d'une famille écossaise",
+  "remplacer": [
+   [
+    "botaniste écossais",
+    "botaniste britannique"
+   ]
+  ]
+ },
+ "Pinus nigra subsp. salzmannii": {
+  "motif": "virgule entre sujet et verbe",
+  "remplacer": [
+   [
+    "pin des Cévennes, est",
+    "pin des Cévennes est"
+   ]
+  ]
+ },
+ "Pinus rigida": {
+  "motif": "« nord-est » contredit par la Géorgie ; majuscule",
+  "remplacer": [
+   [
+    "natif du nord-est des",
+    "natif de l'est des"
+   ],
+   [
+    "l'état du Maine",
+    "l'État du Maine"
+   ]
+  ]
+ },
+ "Pistacia terebinthus": {
+  "motif": "virgule entre sujet et verbe",
+  "remplacer": [
+   [
+    "ou Térébinthe, est",
+    "ou Térébinthe est"
+   ]
+  ]
+ },
+ "Populus alba": {
+  "motif": "virgule fautive",
+  "remplacer": [
+   [
+    "aussi appelé, Abèle",
+    "aussi appelé Abèle"
+   ]
+  ]
+ },
+ "Populus balsamifera": {
+  "motif": "deux coquilles",
+  "remplacer": [
+   [
+    "s'entend entre",
+    "s'étend entre"
+   ],
+   [
+    "démarque pas l'odeur",
+    "démarque par l'odeur"
+   ]
+  ]
+ },
+ "Populus deltoides": {
+  "motif": "virgule manquante",
+  "remplacer": [
+   [
+    "triangulaires d'où",
+    "triangulaires, d'où"
+   ]
+  ]
+ },
+ "Populus trichocarpa": {
+  "motif": "accord",
+  "remplacer": [
+   [
+    "leur aires",
+    "leurs aires"
+   ]
+  ]
+ },
+ "Populus x canadensis": {
+  "motif": "fait : hybride apparu en culture en France au XVIIIe s., pas originaire d'Amérique ; accord « leur aires »",
+  "remplacer": [
+   [
+    "un peuplier originaire d'Amérique du Nord et un hybride entre",
+    "un hybride, apparu en France au XVIIIe siècle, entre"
+   ],
+   [
+    " quand leur aires se chevauchent, notamment au Canada et en Europe",
+    ""
+   ]
+  ]
+ },
+ "Prunus armeniaca": {
+  "motif": "liste de synonymes d'auteurs collée, mot manquant",
+  "remplacer": [
+   [
+    "parfois appelé commun",
+    "parfois appelé abricotier commun"
+   ],
+   [
+    "Armeniaca ansu (Maxim.) Kostina [≡ Prunus armeniaca var. ansu]\nArmeniaca vulgaris Lam. [= Prunus armeniaca var. armeniaca]\nPrunus ansu (Maxim.) Kom. [≡ Prunus armeniaca var. ansu].",
+    ""
+   ]
+  ]
+ },
+ "Prunus cerasus": {
+  "motif": "article manquant",
+  "remplacer": [
+   [
+    "et de famille des",
+    "et de la famille des"
+   ]
+  ]
+ },
+ "Prunus domestica": {
+  "motif": "jargon de classification inutile",
+  "remplacer": [
+   [
+    " au clade Amygdalus-Prunus, section Prunus,",
+    ""
+   ]
+  ]
+ },
+ "Prunus japonica": {
+  "motif": "erreur de fait : arbuste de 1,5 m (RHS, POWO)",
+  "remplacer": [
+   [
+    "un arbre ornemental",
+    "un arbuste ornemental"
+   ]
+  ]
+ },
+ "Prunus maackii": {
+  "motif": "« que l'on le trouve »",
+  "remplacer": [
+   [
+    "que l'on le trouve",
+    "que l'on trouve"
+   ]
+  ]
+ },
+ "Prunus pendula": {
+  "motif": "synonymie collée entre parenthèses, « que l'on le trouve »",
+  "remplacer": [
+   [
+    " (Nb Cerasus spachiana f. spachiana, Synonyme : Prunus pendula Maxim., 1884）",
+    " "
+   ],
+   [
+    "que l'on le trouve",
+    "que l'on trouve"
+   ],
+   [
+    "Asie de l'est",
+    "Asie de l'Est"
+   ]
+  ]
+ },
+ "Prunus sargentii": {
+  "motif": "tournure fautive",
+  "remplacer": [
+   [
+    "natif au Japon",
+    "indigène au Japon"
+   ]
+  ]
+ },
+ "Prunus serotina": {
+  "motif": "majuscules",
+  "remplacer": [
+   [
+    "Nord-Américain",
+    "nord-américain"
+   ]
+  ]
+ },
+ "Prunus serrula": {
+  "motif": "fait : l'introducteur est Ernest Henry Wilson, pas Edward Adrian Wilson (explorateur polaire)",
+  "remplacer": [
+   [
+    "Edward Adrian Wilson",
+    "Ernest Henry Wilson"
+   ]
+  ]
+ },
+ "Prunus x gondouinii": {
+  "motif": "fait : petit arbre de 5 à 7 m, pas un arbuste",
+  "remplacer": [
+   [
+    "un arbuste hybride",
+    "un petit arbre hybride"
+   ]
+  ]
+ },
+ "Prunus x subhirtella": {
+  "motif": "erreur de fait : hybride inconnu à l'état sauvage, originaire du Japon (POWO, Wikipédia EN)",
+  "remplacer": [
+   [
+    "On la trouve en Asie de l'est, à l'état sauvage.",
+    "Elle est originaire du Japon."
+   ]
+  ]
+ },
+ "Pyrus calleryana": {
+  "motif": "erreur de fait : l'espèce est aussi (et d'abord) chinoise, le texte se contredisait",
+  "remplacer": [
+   [
+    "originaire de Corée et du Japon",
+    "originaire de Chine, du Viêt Nam, de Taïwan, de Corée et du Japon"
+   ]
+  ]
+ },
+ "Pyrus pyraster": {
+  "motif": "accord",
+  "remplacer": [
+   [
+    "présent dans les haies",
+    "présente dans les haies"
+   ]
+  ]
+ },
+ "Quercus acutissima": {
+  "motif": "majuscule",
+  "remplacer": [
+   [
+    "IL est",
+    "Il est"
+   ]
+  ]
+ },
+ "Quercus alba": {
+  "motif": "accord",
+  "remplacer": [
+   [
+    "certaines région ",
+    "certaines régions "
+   ]
+  ]
+ },
+ "Quercus alnifolia": {
+  "motif": "erreur de fait : section Ilex, pas Lobatae (chênes américains)",
+  "remplacer": [
+   [
+    "du sous-genre Quercus (chêne) et de la section Lobatae",
+    "du genre Quercus (chêne) et de la section Ilex"
+   ]
+  ]
+ },
+ "Quercus berberidifolia": {
+  "motif": "accord",
+  "remplacer": [
+   [
+    "coriace sur",
+    "coriaces sur"
+   ]
+  ]
+ },
+ "Quercus canariensis": {
+  "motif": "accord",
+  "remplacer": [
+   [
+    "mais absent des",
+    "mais absente des"
+   ]
+  ]
+ },
+ "Quercus cerris": {
+  "motif": "virgule entre sujet et verbe",
+  "remplacer": [
+   [
+    "Chêne cerris, est",
+    "Chêne cerris est"
+   ]
+  ]
+ },
+ "Quercus dentata": {
+  "motif": "virgule manquante",
+  "remplacer": [
+   [
+    "chêne daimyo est",
+    "chêne daimyo, est"
+   ]
+  ]
+ },
+ "Quercus glauca": {
+  "motif": "virgule manquante",
+  "remplacer": [
+   [
+    "Quercus glauca encore",
+    "Quercus glauca, encore"
+   ]
+  ]
+ },
+ "Quercus ilex": {
+  "motif": "accord, répétition de « présent »",
+  "remplacer": [
+   [
+    "présent sous forme de bois clairs et garrigues essentiellement présent dans",
+    "présente sous forme de bois clairs et de garrigues, essentiellement dans"
+   ]
+  ]
+ },
+ "Quercus imbricaria": {
+  "motif": "virgule manquante",
+  "remplacer": [
+   [
+    "Chêne à bardeaux est",
+    "Chêne à bardeaux, est"
+   ]
+  ]
+ },
+ "Quercus myrsinifolia": {
+  "motif": "virgule manquante",
+  "remplacer": [
+   [
+    "feuilles de bambou est",
+    "feuilles de bambou, est"
+   ]
+  ]
+ },
+ "Quercus nigra": {
+  "motif": "mot manquant",
+  "remplacer": [
+   [
+    "durée de vie une taille moyenne et il",
+    "durée de vie et une taille moyenne, et il"
+   ]
+  ]
+ },
+ "Quercus phellos": {
+  "motif": "fait : un arbre de 610 ans en Allemagne est impossible, espèce introduite en Europe en 1723",
+  "remplacer": [
+   [
+    " Un exemplaire de plus de 610 ans se trouve en Allemagne.",
+    ""
+   ]
+  ]
+ },
+ "Quercus pontica": {
+  "motif": "trait d'union, espace, point final",
+  "remplacer": [
+   [
+    "nord est de",
+    "nord-est de"
+   ],
+   [
+    "10m de",
+    "10 m de"
+   ],
+   [
+    "le chêne tauzin",
+    "le chêne tauzin."
+   ]
+  ]
+ },
+ "Quercus pubescens": {
+  "motif": "virgule manquante",
+  "remplacer": [
+   [
+    "En Provence en Lozère",
+    "En Provence, en Lozère"
+   ]
+  ]
+ },
+ "Quercus variabilis": {
+  "motif": "synonymes latins et auteur collés",
+  "remplacer": [
+   [
+    "Le chêne liège de Chine Quercus variabilis, Quercus bungeana ou Quercus variabilis Blume est",
+    "Le chêne-liège de Chine, Quercus variabilis, est"
+   ]
+  ]
+ },
+ "Rhododendron arboreum": {
+  "motif": "fait : arbre (5 à 30 m) autant qu'arbuste",
+  "remplacer": [
+   [
+    "un arbuste originaire",
+    "un arbre ou un arbuste originaire"
+   ]
+  ]
+ },
+ "Robinia hispida": {
+  "motif": "« dans l'Amérique du Nord »",
+  "remplacer": [
+   [
+    "y compris dans l'Amérique du Nord",
+    "y compris en Amérique du Nord"
+   ]
+  ]
+ },
+ "Salix aurita": {
+  "motif": "point-virgule erroné",
+  "remplacer": [
+   [
+    "oreillettes ; du",
+    "oreillettes, du"
+   ]
+  ]
+ },
+ "Salix babylonica": {
+  "motif": "étymologie fausse (TLFi : pleureur = dont les branches retombent) et phrase fautive",
+  "remplacer": [
+   [
+    " Ses longues branches-lianes pendantes sont souvent à tord décrites comme étant la cause de son appellation de « pleureur » qui tient en réalité au fait que des gouttes d’eau naissent à la jointures de ses feuilles, phénomène appelé la \" guttation \".",
+    ""
+   ]
+  ]
+ },
+ "Salix caprea": {
+  "motif": "erreur de fait : Europe et Asie, pas Afrique du Nord",
+  "remplacer": [
+   [
+    "et en Afrique du Nord",
+    "et en Asie"
+   ]
+  ]
+ },
+ "Salix daphnoides": {
+  "motif": "majuscule du nom de famille",
+  "remplacer": [
+   [
+    "salicaceae",
+    "Salicaceae"
+   ]
+  ]
+ },
+ "Salix exigua": {
+  "motif": "nom français de la province",
+  "remplacer": [
+   [
+    "New Brunswick",
+    "Nouveau-Brunswick"
+   ]
+  ]
+ },
+ "Salix hookeriana": {
+  "motif": "erreur de fait : côte ouest, pas est",
+  "remplacer": [
+   [
+    "côte est de",
+    "côte ouest de"
+   ]
+  ]
+ },
+ "Sambucus nigra": {
+  "motif": "accords ; erreur de fait : composés cyanogéniques, pas un alcaloïde",
+  "remplacer": [
+   [
+    "caducifoliés fruitier à",
+    "caducifoliés fruitiers à"
+   ],
+   [
+    "mais elle se cuisent",
+    "mais elles se cuisent"
+   ],
+   [
+    "sont consommées en jus",
+    "sont consommés en jus"
+   ],
+   [
+    "un alcaloïde, détruit",
+    "des composés cyanogéniques détruits"
+   ]
+  ]
+ },
+ "Sapindus mukorossi": {
+  "motif": "traduction automatique, phrase sans verbe ; fait : pas originaire de la côte ouest de l'Inde",
+  "remplacer": [
+   [
+    "Le fruit est communément connu comme Noix de lavage (washnut) ou bien comme celui du Savonnier indien, et, comme les autres espèces dans le genre Sapindus, on l'appelle Savonnier ou l’arbre à savonnette, pour ses noix de savon. Il est également originaire de l'Ouest de la côte Maharashtra–Konkan, et de Goa en Inde. Sapindus mukorrossi, connu sous le nom de ritha ou arbre reetha au Népal.",
+    "Son fruit est connu sous le nom de noix de lavage. Comme les autres espèces du genre Sapindus, l'arbre est appelé savonnier ou arbre à savonnettes, pour ses noix de savon. Il est connu sous le nom de ritha ou reetha au Népal."
+   ]
+  ]
+ },
+ "Sassafras albidum": {
+  "motif": "traduction bancale de l'aire (« sud de la Floride centrale »)",
+  "remplacer": [
+   [
+    ", du sud du Maine, du sud-ouest de l’Ontario, de l’Iowa, du sud de la Floride centrale et de l’est du Texas",
+    ", du sud du Maine, du sud-ouest de l'Ontario et de l'Iowa jusqu'au centre de la Floride et à l'est du Texas"
+   ],
+   [
+    "Il se reproduit dans",
+    "Il pousse dans"
+   ]
+  ]
+ },
+ "Sorbus aucuparia": {
+  "motif": "erreur de fait : 9 à 19 folioles, pas « 17 ou 15 »",
+  "remplacer": [
+   [
+    "de 17 ou 15 folioles",
+    "de 9 à 19 folioles"
+   ]
+  ]
+ },
+ "Sorbus intermedia": {
+  "motif": "débat de nomenclature et phrase à rallonge",
+  "remplacer": [
+   [
+    "Le nom scientifique de cette espèce, à l'origine Sorbus intermedia est devenu Scandosorbus intermedia depuis 2018, ses noms vernaculaires sont ",
+    ""
+   ],
+   [
+    "l'Alisier de Suède, le Sorbier",
+    "L'Alisier de Suède, Sorbier"
+   ],
+   [
+    "ou le Sorbier de Scandinavie, c'est une",
+    "ou Sorbier de Scandinavie, est une"
+   ]
+  ]
+ },
+ "Sorbus latifolia": {
+  "motif": "virgule fautive",
+  "remplacer": [
+   [
+    "l'Alisier blanc, et",
+    "l'Alisier blanc et"
+   ]
+  ]
+ },
+ "Staphylea colchica": {
+  "motif": "accent ; fait : espèce du Caucase seulement, pas d'Asie centrale",
+  "remplacer": [
+   [
+    "Staphyleacées",
+    "Staphyléacées"
+   ],
+   [
+    " et certaines régions d'Asie centrale",
+    ""
+   ]
+  ]
+ },
+ "Taxodium distichum": {
+  "motif": "accord",
+  "remplacer": [
+   [
+    "désormais classé dans",
+    "désormais classée dans"
+   ]
+  ]
+ },
+ "Taxus baccata": {
+  "motif": "accord",
+  "remplacer": [
+   [
+    "Devenu rares",
+    "Devenus rares"
+   ]
+  ]
+ },
+ "Thuja plicata": {
+  "motif": "virgule entre sujet et verbe",
+  "remplacer": [
+   [
+    "géant, est",
+    "géant est"
+   ]
+  ]
+ },
+ "Tilia chinensis": {
+  "motif": "erreur de fait : l'espèce est absente des monts Changbai (Flora of China)",
+  "remplacer": [
+   [
+    " Le miel de la Montagne de Changbai est particulièrement réputé à cause des fleurs de tilleul et en particulier de T. chinensis.",
+    ""
+   ]
+  ]
+ },
+ "Tilia henryana": {
+  "motif": "traduction bancale, majuscule",
+  "remplacer": [
+   [
+    "Introduite à l'ouest depuis",
+    "Introduite en Occident depuis"
+   ],
+   [
+    "native aux provinces de Anhui",
+    "originaire des provinces d'Anhui"
+   ],
+   [
+    "Shaanxi, et Zhejiang",
+    "Shaanxi et Zhejiang"
+   ],
+   [
+    "sinologue Irlandais",
+    "sinologue irlandais"
+   ]
+  ]
+ },
+ "Tilia mandshurica": {
+  "motif": "virgule entre sujet et verbe",
+  "remplacer": [
+   [
+    "mandshurica, est",
+    "mandshurica est"
+   ]
+  ]
+ },
+ "Tilia mongolica": {
+  "motif": "majuscule",
+  "remplacer": [
+   [
+    "en occident",
+    "en Occident"
+   ]
+  ]
+ },
+ "Torreya grandis": {
+  "motif": "virgule manquante",
+  "remplacer": [
+   [
+    "Muscadier de Chine est",
+    "Muscadier de Chine, est"
+   ]
+  ]
+ },
+ "Toxicodendron vernicifluum": {
+  "motif": "contradiction interne : Japon à la fois indigène et introduit ; articles",
+  "remplacer": [
+   [
+    "Asie: en Chine, en Corée et au Japon, ainsi",
+    "Asie : en Chine et en Corée, ainsi"
+   ],
+   [
+    "au Népal, Pakistan et Tibet",
+    "au Népal, au Pakistan et au Tibet"
+   ],
+   [
+    "au Japon, Tadjikistan et Ouzbékistan",
+    "au Japon, au Tadjikistan et en Ouzbékistan"
+   ]
+  ]
+ },
+ "Trachycarpus wagnerianus": {
+  "motif": "pléonasme",
+  "remplacer": [
+   [
+    "mais toutefois son",
+    "mais son"
+   ]
+  ]
+ },
+ "Tsuga canadensis": {
+  "motif": "accords, prépositions",
+  "remplacer": [
+   [
+    "et la Géorgie",
+    "et de la Géorgie"
+   ],
+   [
+    "et la Nouvelle-Écosse",
+    "et à la Nouvelle-Écosse"
+   ],
+   [
+    "Il est surtout abondant au",
+    "Elle est surtout abondante au"
+   ]
+  ]
+ },
+ "Ulmus americana": {
+  "motif": "majuscule, mot manquant, article",
+  "remplacer": [
+   [
+    "Amérique du nord",
+    "Amérique du Nord"
+   ],
+   [
+    "tronc long élancé",
+    "tronc long et élancé"
+   ],
+   [
+    "l’État de Massachusetts",
+    "l’État du Massachusetts"
+   ]
+  ]
+ },
+ "Ulmus glabra": {
+  "motif": "accord",
+  "remplacer": [
+   [
+    "un ormes",
+    "un orme"
+   ]
+  ]
+ },
+ "Vitex agnus-castus": {
+  "motif": "préposition",
+  "remplacer": [
+   [
+    "ou à celle des",
+    "ou de celle des"
+   ]
+  ]
+ },
+ "Zanthoxylum americanum": {
+  "motif": "parenthèse non fermée, ancien synonyme",
+  "remplacer": [
+   [
+    "Pricklyash, anciennement Thylax fraxineum, est",
+    "Pricklyash) est"
+   ]
+  ]
+ },
+ "Zanthoxylum caribaeum": {
+  "motif": "préposition manquante",
+  "remplacer": [
+   [
+    "Caraïbes, la Mésoamérique",
+    "Caraïbes, de la Mésoamérique"
+   ]
+  ]
+ },
+ "Zelkova carpinifolia": {
+  "motif": "« que l'on l'appelle »",
+  "remplacer": [
+   [
+    "que l'on l'appelle",
+    "que l'on appelle"
+   ]
+  ]
+ },
+ "Zelkova serrata": {
+  "motif": "virgule entre sujet et verbe",
+  "remplacer": [
+   [
+    "Siebold, l'a",
+    "Siebold l'a"
+   ]
+  ]
+ }
+}

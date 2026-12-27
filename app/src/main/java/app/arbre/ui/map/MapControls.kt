@@ -81,7 +81,7 @@ internal fun BoxScope.FilteredMapBanner(entry: SpeciesEntry, filterSpecies: Set<
     // distincte). Nul si SpeciesInfo n'a pas encore résolu les stats.
     val count = filterSpecies.sumOf { speciesInfoRepo.get(it)?.stats?.count ?: 0 }.takeIf { it > 0 }
     val genreSubtitle = if (filterSpecies.size > 1) {
-        val totalGenre = speciesIndex.entriesOfGenre(entry.genre).count { !it.unknownSpecies }
+        val totalGenre = speciesIndex.genreCount(entry.genre)
         val capturedInSet = filterSpecies.count { sk -> speciesIndex.get(sk)?.unknownSpecies == false }
         if (totalGenre > 0) "$capturedInSet / $totalGenre espèces du genre" else null
     } else null
