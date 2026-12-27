@@ -637,6 +637,8 @@ def fetch_inat_taxon(latin: str) -> dict | None:
     url = f"{_INAT_TAXA}?{urllib.parse.urlencode(params)}"
     api_json = _http_get_json(url)
     _last_inat_call = time.monotonic()
+    if api_json is not None and "results" not in api_json:
+        raise EchecReseau(f"erreur iNaturalist : {str(api_json)[:200]}")
     if api_json is None:
         _write_json(cache_path, {"miss": True})
         return None
@@ -666,6 +668,8 @@ def fetch_inat_detail(taxon_id: int) -> dict | None:
     url = f"{_INAT_TAXA}/{taxon_id}"
     api_json = _http_get_json(url)
     _last_inat_call = time.monotonic()
+    if api_json is not None and "results" not in api_json:
+        raise EchecReseau(f"erreur iNaturalist : {str(api_json)[:200]}")
     if api_json is None:
         _write_json(cache_path, {"miss": True})
         return None
@@ -766,6 +770,19 @@ def _write_ledger(sk: int, *, chosen: str, lic: str | None = None,
     })
 
 
+def _image_webp(url: str) -> bytes | None:
+    """Image téléchargée et encodée, None si elle n'existe pas. Illisible (une page
+    d'erreur à la place, par exemple), elle n'est pas gardée : à re-tenter."""
+    raw = fetch_image_bytes(url)
+    if not raw:
+        return None
+    webp = _encode(raw)
+    if not webp:
+        (_cache_sub("images") / f"{_sha1(url)}.bin").unlink(missing_ok=True)
+        raise EchecReseau(f"image illisible : {url}")
+    return webp
+
+
 def _try_commons(sk: int, filename: str | None) -> FallbackPhoto | None:
     if not filename:
         return None
@@ -778,10 +795,7 @@ def _try_commons(sk: int, filename: str | None) -> FallbackPhoto | None:
     download_url = meta.get("download_url")
     if not download_url:
         return None
-    raw = fetch_image_bytes(download_url)
-    if not raw:
-        return None
-    webp = _encode(raw)
+    webp = _image_webp(download_url)
     if not webp:
         return None
     by = meta.get("artist") or "Wikimedia Commons"
@@ -816,10 +830,7 @@ def _try_inat(sk: int, latin: str) -> FallbackPhoto | None:
     if pick is None:
         return None
     image_url = pick["image_url"]
-    raw = fetch_image_bytes(image_url)
-    if not raw:
-        return None
-    webp = _encode(raw)
+    webp = _image_webp(image_url)
     if not webp:
         return None
     lic = pick["license_key"]
@@ -962,13 +973,14 @@ def resolve_fallback_photos(
             choisie = filename = PHOTOS_CHOISIES.get(latin)
             if filename is None:
                 if not (WIKIDATA_CACHE_DIR / f"{sk}.json").exists():
-                    raise EchecReseau("espèce pas encore cherchée sur Wikidata")
+                    raise EchecReseau("pas encore de réponse Wikidata ou Wikipédia")
                 qid = _read_qid(sk)
                 if qid and qid not in p18:
                     raise EchecReseau(f"P18 de {qid}")
                 filename = p18[qid] if qid else None
             photo = _try_commons(sk, filename)
             if photo is None and choisie:
+                (_cache_sub("commons") / f"{_sha1(choisie)}.json").unlink(missing_ok=True)
                 raise LookupError(f"photo choisie à la main introuvable ou non libre : {choisie}")
             if photo is not None:
                 result[sk] = photo

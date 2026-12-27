@@ -2428,7 +2428,7 @@ class EssenceTaxonSynonymsTest(unittest.TestCase):
         for ordre in (recs, recs[::-1]):
             idx = build_dataset._build_essences_index(ordre)
             self.assertEqual(idx[("Betula", "utilis")]["_pdf_id"], "p2")
-            self.assertEqual(idx[("Betula", "utilis subsp. albosinensis")]["_pdf_id"], "p1")
+            self.assertEqual(idx[("Betula", "albosinensis")]["_pdf_id"], "p1")
 
     def test_egalite_independante_de_l_ordre(self):
         recs = [self._rec("Acer rubrum 'B'", "p2"), self._rec("Acer rubrum 'A'", "p1")]
@@ -3075,6 +3075,21 @@ class CascadePanneTest(unittest.TestCase):
             cascade.fetch_commons_meta("A.jpg")
         self.assertEqual(list(self.dir.rglob("commons/*.json")), [])
 
+    def test_erreur_inat_en_200(self):
+        with mock.patch.object(cascade, "_http_get", return_value=b'{"error": "x"}'), \
+                mock.patch.object(cascade.time, "sleep"):
+            with self.assertRaises(cascade.EchecReseau):
+                cascade.fetch_inat_taxon("Acer rubrum")
+            with self.assertRaises(cascade.EchecReseau):
+                cascade.fetch_inat_detail(1)
+        self.assertEqual(list(self.dir.rglob("inat/*.json")), [])
+
+    def test_image_illisible_pas_gardee(self):
+        with mock.patch.object(cascade, "_http_get", return_value=b"<html>erreur</html>"), \
+                self.assertRaises(cascade.EchecReseau):
+            cascade._image_webp("https://x.test/a.jpg")
+        self.assertEqual(list(self.dir.rglob("images/*")), [])
+
     def test_versions_en_panne(self):
         with mock.patch.object(cascade, "_http_get", side_effect=cascade.EchecReseau("panne")):
             self.assertEqual(cascade.fetch_commons_cc_by_versions(["File:A.jpg"]), {})
@@ -3146,6 +3161,14 @@ class CascadePanneTest(unittest.TestCase):
 
 
 class HorsLigneTest(unittest.TestCase):
+    def test_wikidata_pas_appele(self):
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.dict(build_dataset.os.environ, {"CANOPANAME_OFFLINE": "1"}), \
+                mock.patch.object(build_dataset, "WIKIDATA_CACHE_DIR", Path(tmp)), \
+                mock.patch.object(build_dataset, "resolve_via_wikidata", side_effect=AssertionError):
+            self.assertEqual(build_dataset.resoudre_wikidata({("Acer", "rubrum"): 1}),
+                             {("Acer", "rubrum"): None})
+
     def test_lit_les_caches_sans_reseau(self):
         with tempfile.TemporaryDirectory() as tmp, \
                 mock.patch.dict(build_dataset.os.environ, {"CANOPANAME_OFFLINE": "1"}), \

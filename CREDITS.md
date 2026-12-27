@@ -272,7 +272,7 @@ _Généré par `tools/build_dataset.py` — ne pas éditer à la main._
 - Figuier pleureur — no rights reserved, uploaded by 葉子 · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://www.inaturalist.org/photos/68686046
 - Filaire à feuilles larges — (c) Drepanostoma, some rights reserved (CC BY), uploaded by Drepanostoma · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/5418011
 - Filaire à feuilles étroites — no rights reserved, uploaded by Peter de Lange · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) — https://www.inaturalist.org/photos/2152688
-- Fontanesia (F. fortunei) — (c) Ljaž, some rights reserved (CC BY), uploaded by Ljaž · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/133380998
+- Fontanesia (F. phillyreoides subsp. fortunei) — (c) Ljaž, some rights reserved (CC BY), uploaded by Ljaž · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/133380998
 - Frêne (F. chinensis) — (c) Repina Tatyana, some rights reserved (CC BY), uploaded by Repina Tatyana · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/112303466
 - Frêne de l'Arizona — (c) Forest & Kim Starr, some rights reserved (CC BY) · [CC BY](https://creativecommons.org/share-your-work/cclicenses/) — https://www.inaturalist.org/photos/1159223
 - Févier du Japon — (c) Andrew Conboy, some rights reserved (CC BY), uploaded by Andrew Conboy · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — https://www.inaturalist.org/photos/198335112

@@ -153,15 +153,16 @@ fun GenreDetailScreen(
                     .thenBy { it.espece.lowercase() }
             )
     }
-    val spEntry: SpeciesEntry? = remember(allEntriesOfGenre) {
-        allEntriesOfGenre.firstOrNull { it.unknownSpecies && it.fusionneeDans == null }
+    // Plusieurs pour Pyrus, Prunus et Malus : « sp. », « Fleur n. sp. », « Fruit n. sp. ».
+    val sksIndetermines: Set<Int> = remember(allEntriesOfGenre) {
+        allEntriesOfGenre.filter { it.unknownSpecies }.map { it.index }.toSet()
     }
 
     // Captures `(G, sp.)` du genre — alimentent la galerie photos sp.
-    val capturesSpLues by remember(spEntry) {
-        if (spEntry == null) flowOf(emptyList())
+    val capturesSpLues by remember(sksIndetermines) {
+        if (sksIndetermines.isEmpty()) flowOf(emptyList())
         else captureRepo.toutesLesCaptures()
-            .map { all -> all.filter { it.speciesIndex == spEntry.index } }
+            .map { all -> all.filter { it.speciesIndex in sksIndetermines } }
     }.collectAsState(initial = null)
     val capturesSp = capturesSpLues.orEmpty()
 
@@ -191,8 +192,8 @@ fun GenreDetailScreen(
         speciesIndexRepo.genreFilterSet(genre, capturedSpecies)
     }
 
-    var lightboxIndex by remember(spEntry?.index ?: -1) { mutableStateOf<Int?>(null) }
-    var pendingDeleteId by remember(spEntry?.index ?: -1) { mutableStateOf<Long?>(null) }
+    var lightboxIndex by remember(sksIndetermines) { mutableStateOf<Int?>(null) }
+    var pendingDeleteId by remember(sksIndetermines) { mutableStateOf<Long?>(null) }
 
     val titleText = info?.nomFr ?: genre
     val variantes = rememberEtatVariantes()

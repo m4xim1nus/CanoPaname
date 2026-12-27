@@ -28,6 +28,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import html
+import http.client
 import json
 import os
 import re
@@ -225,6 +226,16 @@ SPECIES_FIXUPS: dict[tuple[str, str], tuple[str, str]] = {
     # Un seul arbre, remarquable : l'espèce ne pouvait pas être découverte.
     ("Quercus", "suber subsp. Occidentalis"): ("Quercus", "suber"),
     ("Fraxinus", "Ianuginosa"): ("Fraxinus", "lanuginosa"),  # i majuscule pour l
+    # Synonymes stricts (GBIF, 2026-12-27).
+    ("Betula", "utilis subsp. albosinensis"): ("Betula", "albosinensis"),
+    # Dans ce sens : F. fortunei, unique en v1.6.0, aurait donné le badge « Unique »
+    # à quiconque photographie l'un des 15 arbres.
+    ("Fontanesia", "fortunei"): ("Fontanesia", "phillyreoides subsp. fortunei"),
+    # Variété type = l'espèce elle-même. Pas `Pinus nigra subsp. nigra` : le Pin noir
+    # d'Autriche se distingue des Pins laricio et de Salzmann, comptés à part.
+    ("Betula", "pendula var. pendula"): ("Betula", "pendula"),
+    ("Crataegus", "monogyna var. monogyna"): ("Crataegus", "monogyna"),
+    ("Pinus", "sylvestris var. sylvestris"): ("Pinus", "sylvestris"),
 }
 
 # Au-delà, faute de saisie (marronnier de 10 778 m) : la mesure est ignorée.
@@ -1242,7 +1253,7 @@ def _wiki_fetch_summary_by_title(fr_title: str) -> dict | None:
                 time.sleep(wait)
                 continue
             raise
-        except (urllib.error.URLError, TimeoutError) as e:
+        except (OSError, http.client.HTTPException) as e:  # URLError et TimeoutError compris
             last_err = e
             wait = 2 ** (attempt + 2)
             print(f"[wp ] timeout sur '{fr_title}', backoff {wait}s")
@@ -1946,6 +1957,8 @@ def resoudre_wikidata(species_index: dict[tuple[str, str], int]) -> dict[tuple[s
     if not nouvelles:
         print("[wd ] tout est en cache, skip Wikidata SPARQL")
         return {}
+    if hors_ligne():
+        return {(genre, espece): None for _, genre, espece in nouvelles}
     resolution = resolve_via_wikidata(nouvelles)
     for sk, genre, espece in nouvelles:
         fetch_species_info(sk, genre, espece, resolution)
@@ -2671,7 +2684,7 @@ ESSENCE_TAXON_SYNONYMS: dict[tuple[str, str], tuple[str, str]] = {
 # Fiche d'une sous-espèce qui a sa propre entrée au catalogue : sans cela, sa clé
 # réduite à l'espèce la mettrait en concurrence avec une autre fiche. `nom_latin` → taxon.
 ESSENCE_SOUS_ESPECES: dict[str, tuple[str, str]] = {
-    "Betula utilis subsp. albosinensis": ("Betula", "utilis subsp. albosinensis"),
+    "Betula utilis subsp. albosinensis": ("Betula", "albosinensis"),
 }
 
 
