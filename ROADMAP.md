@@ -2,35 +2,62 @@
 
 App perso, pas de calendrier engageant. Single-player, stockage local strict — pas de cloud, pas de multi-device synchronisé. Ce doc est le **plan opérationnel** (rythme : une session par cycle) : pour la vérité release voir `CHANGELOG.md`, pour les idées non planifiées voir `BACKLOG.md`. Process décrit dans `CLAUDE.md` (section *Workflow & docs*).
 
-**Où on en est (2026-12-27)** : v1.6.0 publiée. `main` contient en plus Écho, les correctifs de l'audit, Justesse, Fluidité, Variantes et Finitions, pas encore publiés. Tous les cycles prévus sont faits : il reste la passe de test et la release.
+**Où on en est (2026-12-27)** : v1.6.0 publiée. `main` contient en plus Écho, les correctifs de l'audit, Justesse, Fluidité, Variantes et Finitions, pas encore publiés.
 
-**Mode enchaînement, jusqu'au retour de Max à Paris (vers le 2027-01-05)** — décidé par Max le 2026-12-26 :
+**Ordre retenu** :
 
-- On enchaîne les cycles **Fluidité → Variantes → Finitions** (tous faits), une session chacun, sans attendre de test de Max. Chaque cycle finit sur `main`, CI verte, relu deux fois et vérifié sur émulateur.
-- Fin de cycle : résumer le cycle dans *Livré, pas encore publié*, ajouter à *À tester au retour* ce que l'émulateur ne peut pas juger, promouvoir le suivant. **Ni CHANGELOG, ni tag, ni release.**
-- Au retour : une grosse passe de test, puis une seule grosse release pour tous les cycles livrés.
-- Rien n'oblige à tout finir avant : on publie les cycles terminés à ce moment-là.
+1. **Données** : avant le retour de Max, sans téléphone.
+2. **Test et release** : au retour à Paris (vers le 2027-01-05). Une grosse passe de test, puis une seule release pour tout ce qui est livré.
+3. **Synchro PWA** : juste après la release.
+4. **Dépendances** : après la release aussi, indépendant de la PWA.
+5. **Identification** : prochain cycle de jeu. Peut se cadrer à tout moment, se code après la release.
+
+Limite à tenir : *Variantes* publié avant les premières floraisons (fin février 2027).
+
+**Mode enchaînement, jusqu'à la release** (décidé par Max le 2026-12-26) : une session par cycle, sans attendre de test de Max. Un cycle finit sur `main`, CI verte, relu deux fois et vérifié sur émulateur. On le résume dans *Livré, pas encore publié* et on ajoute à *Test et release* ce que l'émulateur ne peut pas juger. **Ni CHANGELOG, ni tag, ni release** avant le test de Max.
 
 ## Cycle en cours
 
-Aucun. Prochaine étape : la passe de test ci-dessous, puis la release.
+### Données
 
-## À tester au retour
+Corriger les espèces, les textes et les photos embarqués, et rendre le script de build fiable. À faire avant la grosse passe de test, pour qu'elle porte sur les données publiées. Aucune question à poser à Max avant de commencer : lui montrer dans le bilan les noms retenus. Pas de nouvel export de la Ville, celui du 2026-12-25 suffit.
 
-Grosse passe avant la release. Tester avec la version debug, à côté de la version publiée : exporter ses captures depuis la v1.6.0, les importer dans la version debug. Garder cet export : *Variantes* a changé la base et le format de sauvegarde.
+1. **Rattacher les captures d'une espèce fusionnée.** À faire en premier : aujourd'hui elles disparaissent de l'Arboretum, et c'est déjà vrai des fusions passées. Piste : le build écrit « ancien indice → indice retenu » dans `species-index.json`, et l'app traduit à la lecture des captures, sans réécrire la table. Vérifier : couleur des arbres sur la carte, galerie, variantes cumulées, badges, import d'une ancienne sauvegarde. Les classements passés (`classements-passes.json`) connaissent les anciens indices : un badge gagné ne doit pas se reverrouiller.
+2. **Fusionner les doublons** par `SPECIES_FIXUPS` : 7 fusions et une coquille (liste dans `BACKLOG.md`). Garder la fiche la mieux remplie. Le total passe d'environ 782 à 775 espèces et devient atteignable (chêne-liège « Occidentalis »). Chiffres à mettre à jour : README, tips, `CLAUDE.md`.
+3. **Fiabiliser le script** : fiche minimale pour tout remarquable, avec contrôle dans `check_assets.py` ; choix stable quand plusieurs entités Wikidata portent le même nom ; caches texte commités (quelques Mo) ; Pillow 12.
+4. **Textes** : 3 fiches de la Ville à corriger ; relire les 537 résumés d'espèce par lots, avec des sous-agents. Corriger dans le script ou ses fichiers de corrections, jamais dans l'asset seul.
+5. **Photos** : cascade pour les 16 espèces à fiche Ville sans photo (14 attendues) ; crédits « CC BY » sans version ; 4 images à réduire.
 
-- [ ] Écho en rue : les points encore ouverts de sa liste ci-dessous (écoute par-dessus la musique, alerte sous les arbres, batterie sur 30 min).
-- [ ] Fluidité, temps réels : démarrage, « Toute l'espèce » puis ✕ (~42 s avant), « Voir sur la carte » d'une espèce commune (le splash reste-t-il fluide ?).
-- [ ] Fluidité, aspect : le point GPS, son halo et le cône tournent à 20 images/s quand la carte est immobile (constante `IDLE_MAP_FPS`) ; pas de saccade visible ? Et batterie sur une balade.
-- [ ] Fluidité, chasse audio : balayer la notification → elle revient en ~5 s. Non vérifié, le balayage ne prend pas sur l'émulateur.
-- [ ] Fluidité, hors ligne : lancer en mode avion après avoir vidé le cache de l'app, puis rétablir le réseau → la vraie carte revient seule. Les arbres disparaissent le temps du changement (3 à 4 s sur émulateur).
+Vérifier : deux builds de suite donnent les mêmes fichiers ; passage de la v1.6.0 à la nouvelle version avec des captures sur des espèces fusionnées (émulateur) ; tailles de l'APK avant et après.
+
+## Test et release
+
+Grosse passe avant la release. Tester avec la version debug, à côté de la version publiée : exporter ses captures depuis la v1.6.0, les importer dans la version debug. **Garder cet export** : *Variantes* a changé la base et le format de sauvegarde.
+
+### N'importe où, même avant le retour
+
 - [ ] Variantes, sur ses vraies captures : l'import de l'export v1.6.0 garde tout, bébés et géants reconnus semblent justes.
-- [ ] Variantes, à l'usage : la question après la photo est-elle bien dosée ? En hiver presque chaque espèce peut être prise « tout nu », donc le mode carte montre beaucoup d'arbres : est-il encore utile ?
+- [ ] Justesse : les badges déjà gagnés sont toujours là avec leur date, et les nouveaux noms français ne choquent pas (noms sans source solide : Cyprès de Nootka, Orme de Hollande, Tupélo de Chine, Hêtre tortillard…).
+- [ ] Fluidité, temps réels : démarrage, « Toute l'espèce » puis ✕ (~42 s avant), « Voir sur la carte » d'une espèce commune (le splash reste-t-il fluide ?).
+- [ ] Fluidité, hors ligne : lancer en mode avion après avoir vidé le cache de l'app, puis rétablir le réseau → la vraie carte revient seule. Les arbres disparaissent le temps du changement (3 à 4 s sur émulateur).
+- [ ] Fluidité, chasse audio : balayer la notification → elle revient en ~5 s. Non vérifié, le balayage ne prend pas sur l'émulateur.
 - [ ] Variantes : durée du mode carte sur téléphone (~3 s sur émulateur au pire), icônes lisibles dans l'Arboretum, présentation claire.
-- [ ] Finitions, aspect : l'ambiance « Herbier » (crème, vert tendre, beige) plaît-elle sur le vrai écran, en clair et en sombre ? Les boutons crème se lisent-ils en plein soleil ?
+- [ ] Finitions, aspect : l'ambiance « Herbier » (crème, vert tendre, beige) plaît-elle sur le vrai écran, en clair et en sombre ?
 - [ ] Finitions, au doigt : toucher un arbre précis dans un alignement serré, un groupe, une photo zoomée puis balayée.
 - [ ] Finitions, si possible : TalkBack sur la fiche espèce et l'historique du Profil. Vérifié seulement par lecture des descriptions sur émulateur.
-- [ ] Justesse : les badges déjà gagnés sont toujours là avec leur date, et les nouveaux noms français ne choquent pas (noms sans source solide : Cyprès de Nootka, Orme de Hollande, Tupélo de Chine, Hêtre tortillard…).
+
+### Dans la rue, à Paris
+
+- [ ] Parcours complet : capturer un arbre nouveau, un déjà connu, un remarquable.
+- [ ] Écho : les points encore ouverts de sa liste ci-dessous (écoute par-dessus la musique, alerte sous les arbres, batterie sur 30 min).
+- [ ] Variantes, à l'usage : la question après la photo est-elle bien dosée ? En hiver presque chaque espèce peut être prise « tout nu », donc le mode carte montre beaucoup d'arbres : est-il encore utile ?
+- [ ] Fluidité, aspect : le point GPS, son halo et le cône tournent à 20 images/s quand la carte est immobile (constante `IDLE_MAP_FPS`) ; pas de saccade visible ? Et batterie sur une balade.
+- [ ] Finitions : les boutons crème se lisent-ils en plein soleil ?
+
+### Ensuite
+
+- [ ] Corriger ce que le test a montré, re-tester ces points seulement.
+- [ ] Release selon `RELEASE.md`, puis mise à jour de l'app publiée par-dessus la v1.6.0 avec les vraies captures.
 
 ## Livré, pas encore publié
 
@@ -104,7 +131,21 @@ Liste de contrôle, déroulée sur émulateur le 2026-12-26 (GPS simulé, faux m
 
 ## Prochains cycles
 
-Rien de planifié : à choisir avec Max après la release, depuis `BACKLOG.md`.
+### Synchro PWA (après la release)
+
+Remettre la version web (`canopaname-pwa`, au niveau de la v1.6.0) au niveau de l'app. Après le test, pour ne pas porter deux fois ce qu'il fera changer, et après le tag : son script de synchronisation lit les données depuis un tag Android, et chaque push sur son `main` met le site en ligne. Suivre le *Sync workflow* de son `CLAUDE.md`.
+
+- **D'abord les sauvegardes v2** : la PWA les refuse. Tant que ce n'est pas fait, on ne peut plus passer de l'app Android au web.
+- **À porter** : données, badges acquis pour toujours et espèces fusionnées (en même temps que les données, sinon des badges se reverrouillent et des captures disparaissent), variantes, thème « Herbier », libellés, accessibilité.
+- **À trier au début** : Fluidité est surtout propre à Android. Écho aussi, a priori : une page web ne garde ni GPS ni voix écran éteint.
+
+### Dépendances (après la release)
+
+Environ deux ans de retard : AGP, Kotlin, Compose, Room, navigation, puis MapLibre 13 en dernier. Pas avant la release : les bugs du test ne se distingueraient plus de ceux des mises à jour, et l'émulateur juge mal la carte, l'appareil photo et le GPS. Un essai sur une branche est possible avant. Reste ensuite plusieurs semaines sur le téléphone de Max avant la release suivante.
+
+### Identification (à cadrer avec Max)
+
+Aider à distinguer deux espèces proches : comparaison côte à côte, quiz, ou les deux. Le cadrage ne dépend pas du test. Le code attend la release, pour ne pas grossir ce qu'il y a à tester. À trancher : comparer quoi (espèces capturées seulement, comme aujourd'hui ?), quand le proposer, et si le quiz fait gagner quelque chose.
 
 ## Cycles livrés post-1.0
 

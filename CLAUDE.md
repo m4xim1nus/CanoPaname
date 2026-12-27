@@ -109,7 +109,7 @@ Trois fichiers se partagent la planification produit, sans recouvrement :
 | Fichier | Rôle | Quand l'éditer |
 |---|---|---|
 | `ROADMAP.md` | Plan opérationnel vivant : *Cycle en cours* (très détaillé), *Prochains cycles* (1-3 noms, scope dégradé), *Cycles livrés post-1.0* (résumé 3-5 lignes), *Historique pré-1.0* (figé). | À chaque rotation de cycle, et quand le détail d'un prochain cycle se précise. |
-| `BACKLOG.md` | File d'attente non ordonnée des items capturés (audit, retours, idées, bugs). 1 ligne = 1 item, format `- [TAG] description (origine, date)`. | Append-only en cours de session. Tri en lot au début d'un cycle. |
+| `BACKLOG.md` | File d'attente des items capturés (audit, retours, idées, bugs), rangée par cycle au moment du tri. 1 ligne = 1 item, format `- [TAG] description (origine, date)`. | Append-only en cours de session. Tri en lot au début d'un cycle. |
 | `CHANGELOG.md` | Vérité release immuable (Keep a Changelog, SemVer). | À chaque tag, et là **seulement**. |
 
 **Naming** : les cycles sont nommés par codename court (ex. *Vérité*, *Photos*, *Variantes*) — **jamais** par numéro SemVer. SemVer n'apparaît que dans `CHANGELOG.md` au moment du tag, choisi a posteriori selon ce qui a réellement shippé.
