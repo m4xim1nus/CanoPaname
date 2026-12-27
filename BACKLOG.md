@@ -26,11 +26,10 @@ Triage en lot au début de chaque cycle. Trié le 2026-12-27 (items de *Données
 
 - [→Dépendances] Dépendances : AGP, Kotlin, Compose BOM, Room, MapLibre et navigation ont environ deux ans de retard. Session dédiée, juste après une release (jamais juste avant), MapLibre 13 en dernier (audit, 2026-12-26)
 
-## Cycle Identification (à cadrer avec Max)
+## Cycle Identification
 
-- [creuser] **Écran Comparaison d'espèces** : long-press 600 ms sur une card Arboretum (cancel si déplacement > 8 px, iOS contextmenu fallback) ouvre un bottom-sheet picker des autres espèces capturées, puis route `#/compare/{skA}/{skB}` qui affiche les deux fiches en side-by-side — empilées verticalement sur téléphone, deux colonnes parallèles à scroll indépendant sur tablette. Utile pour distinguer espèces proches (Quercus robur vs petraea, Tilia cordata vs platyphyllos). Implémenté côté PWA, à reconsidérer pour Android si le besoin se confirme. (pwa:livraison-dev-externe, 2026-05-13 ; passé en revue pour Boussole 2026-05-14 — non retenu, garder pour cycle ultérieur ; sorti de la proposition Herbier 2026-05-21)
-- [creuser] Mini-quiz ou capacité d'identification entre espèces partageant le même `nc` (Quercus robur vs petraea, Tilia cordata vs platyphyllos) (claude:analyse, 2026-05-08 ; refusé du cycle Catalogue 2026-05-10 — scope dédié, UX du quiz + génération de paires + scoring trop coûteux à empiler)
-- [creuser] Aide à l'identification des genres/espèces — item parapluie de la sous-famille ; pourrait devenir creux si « Comparaison d'espèces » est livrée
+- [→Identification] **Comparaison de deux espèces proches**, depuis la fiche espèce, entre espèces capturées ; cadrage dans `ROADMAP.md`. Remplace l'idée du long-press sur une card de l'Arboretum (pwa:livraison-dev-externe, 2026-05-13 ; cadré avec Max 2026-12-27)
+- [refusé] Mini-quiz d'identification entre espèces proches (claude:analyse, 2026-05-08 ; refusé par Max 2026-12-27) : dans la rue, la fiche donne déjà le nom d'une espèce capturée et les réponses dévoileraient les autres ; sur photos, deux gros plans par espèce se répètent vite
 
 ## À creuser
 

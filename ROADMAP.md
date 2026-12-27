@@ -8,7 +8,7 @@ App perso, pas de calendrier engageant. Single-player, stockage local strict —
 
 1. **Test et release**, en pause jusqu'au retour de Max à Paris (vers le 2027-01-05). Tout ce qui peut se tester hors de la rue est validé, rc2 comprise.
 2. **Synchro PWA** : maintenant, sur une branche ; mise en ligne avec la vraie release.
-3. **Identification** : cadrage avant le retour s'il reste du temps, code après la release.
+3. ✅ **Identification** : cadrée le 2026-12-27, code après la release.
 4. Retour à Paris : test dans la rue, rc3 si besoin, release, mise en ligne de la PWA.
 5. **Dépendances**, puis le code d'*Identification*.
 
@@ -169,9 +169,31 @@ Remettre la version web, au niveau de la v1.6.0, au niveau de l'app. Suivre le *
 
 Environ deux ans de retard : AGP, Kotlin, Compose, Room, navigation, puis MapLibre 13 en dernier. Pas avant la release : les bugs du test ne se distingueraient plus de ceux des mises à jour, et l'émulateur juge mal la carte, l'appareil photo et le GPS. Un essai sur une branche est possible avant. Reste ensuite plusieurs semaines sur le téléphone de Max avant la release suivante.
 
-### Identification (à cadrer avec Max)
+### Identification (cadré avec Max le 2026-12-27)
 
-Aider à distinguer deux espèces proches : comparaison côte à côte, quiz, ou les deux. Le cadrage ne dépend pas du test. Le code attend la release, pour ne pas grossir ce qu'il y a à tester. À trancher : comparer quoi (espèces capturées seulement, comme aujourd'hui ?), quand le proposer, et si le quiz fait gagner quelque chose.
+Apprendre à distinguer deux espèces proches, par une **comparaison côte à côte**. Pas de quiz. Le code attend la release et *Dépendances* ; viser la mi-avril 2027, quand les feuilles permettent de tester dans la rue.
+
+Constats qui ont guidé le choix :
+
+- Les descriptions de la Ville ne départagent pas les espèces proches (cinq tilleuls sur sept : « Feuilles caduques simples » ou presque). Les afficher côte à côte n'apprendrait rien : il faut un critère écrit pour chaque paire.
+- Les photos le peuvent : 127 espèces ont au moins deux gros plans, souvent feuille et écorce. Le manifest ne dit pas ce que chacun montre.
+- 3 041 paires d'un même genre se côtoient à moins de ~200 m, mais les 40 plus fréquentes font 38 % des rencontres (érables plane, sycomore et champêtre, marronniers, tilleuls, platanes, frênes…).
+
+Retenu :
+
+- **Entrée** : un bloc « À ne pas confondre avec » sur la fiche espèce, près de « Reconnaître ». Nulle part ailleurs : pas de message à la capture, pas de lien sur la fiche d'un arbre.
+- **Espèces déjà capturées seulement** : ni nom ni photo d'une espèce encore « ??? ». Sans paire à montrer, pas de bloc.
+- **Écran de comparaison** : en tête, une phrase qui tranche ; dessous, les photos par sujet, feuille contre feuille, écorce contre écorce. L'écorce passe devant quand les arbres sont nus.
+- **Contenu** : une quarantaine de paires, confusions entre genres comprises (sophora / robinier, platane / érable plane…). Un critère visible à l'œil nu et sourcé, sinon la paire est écartée ou l'écran le dit.
+- Ni changement de la base, ni nouveau format de sauvegarde, aucun appel réseau.
+
+Étapes :
+
+1. **Contenu** : choisir les paires, rédiger les critères avec leurs sources, relecture par Max. Aucun code : peut se préparer avant la release, sur une branche.
+2. **Photos** : noter le sujet de chaque gros plan des espèces retenues (feuille, écorce, fleur, fruit) ; compléter celles qui n'en ont pas (Tilleul de Hollande, Érable négundo, Cerisier du Japon, Prunier myrobolan…).
+3. **Build** : fichier de paires dans `tools/`, asset généré, contrôles dans `check_assets.py` (espèces existantes et non fusionnées, photos présentes).
+4. **App** : bloc de la fiche, route et écran ; grande police et TalkBack compris.
+5. **Test de Max dans la rue**, en feuilles.
 
 ## Cycles livrés post-1.0
 
