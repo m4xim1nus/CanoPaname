@@ -21,10 +21,10 @@ Limite à tenir : *Variantes* publié avant les premières floraisons (fin févr
 
 Grosse passe avant la release, en deux temps : **hors rue** d'abord (Max est loin de Paris jusque vers le 2027-01-05), **dans la rue** au retour.
 
-**À faire en premier, dans l'ordre** (rien n'est lancé au 2026-12-27) :
+**Dans l'ordre** (1 et 2 faits le 2026-12-27, **au tour de Max** : étape 3, puis la partie 1 du guide) :
 
-1. Claude prépare et publie la version de test `v1.7.0-rc1` : pre-release GitHub, signée comme la vraie, installée par Obtainium sans câble (`RELEASE.md`, *Version de test*). Seul Max la voit, s'il active « Include prereleases ».
-2. Claude écrit le **guide de test** de Max, `docs/guide-test.md`, lisible sur téléphone depuis GitHub : une étape = un geste + ce qu'il doit voir, dans l'ordre le plus pratique, à partir des deux listes ci-dessous. Partie hors rue d'abord, durée estimée, et comment noter un défaut. À prévoir : loin de Paris, la carte s'ouvre sur sa position, sans aucun arbre ; passer par la recherche ou par « voir cet arbre ». Impossible de capturer hors de Paris (30 m).
+1. ✅ Claude prépare et publie la version de test `v1.7.0-rc1` : pre-release GitHub, signée comme la vraie, installée par Obtainium sans câble (`RELEASE.md`, *Version de test*). Seul Max la voit, s'il active « Include prereleases ».
+2. ✅ Claude écrit le **guide de test** de Max, [`docs/guide-test.md`](docs/guide-test.md), lisible sur téléphone depuis GitHub : une étape = un geste + ce qu'il doit voir, dans l'ordre le plus pratique, à partir des deux listes ci-dessous. Partie hors rue d'abord, durée estimée, et comment noter un défaut. À prévoir : loin de Paris, la carte s'ouvre sur sa position, sans aucun arbre ; passer par la recherche ou par « voir cet arbre ». Impossible de capturer hors de Paris (30 m).
 3. Max exporte ses captures depuis la v1.6.0, **copie le ZIP hors du téléphone**, puis met à jour par-dessus. **Ne pas désinstaller** : cela efface les photos et les réglages, et empêche de vérifier la vraie mise à jour, celle que feront les autres.
 4. Un défaut corrigé → `v1.7.0-rc2`, proposée par Obtainium de la même façon.
 
