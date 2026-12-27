@@ -1,4 +1,6 @@
-# Guide de test : v1.7.0-rc1
+# Guide de test : v1.7.0-rc2
+
+> **Partie 1 déjà faite avec la rc1 ?** Dans Obtainium, installe la `v1.7.0-rc2` par-dessus, puis refais seulement les étapes **13 et 14**. Ensuite, la partie 2.
 
 Un geste par étape, puis ce que tu dois voir. Les étapes sont numérotées : pour signaler un défaut, donne son numéro.
 
@@ -26,7 +28,7 @@ Encore dans la **v1.6.0** :
 Puis dans **Obtainium** :
 
 3. CanoPaname → options de l'app → active **Include prereleases** → cherche les mises à jour.
-   → `v1.7.0-rc1` est proposée (110 Mo).
+   → `v1.7.0-rc2` est proposée (110 Mo).
 4. Installe-la **par-dessus**. **Ne désinstalle jamais l'app** : cela efface tes photos.
    → Android parle de *mise à jour*, sans avertissement de signature. S'il refuse, arrête-toi et dis-le-moi.
 
@@ -55,11 +57,14 @@ Puis dans **Obtainium** :
     → Les petites pastilles sur tes espèces (bébé, géant…) sont lisibles ?
 12. Ouvre trois ou quatre de tes espèces, descends jusqu'en bas.
     → Le résumé et la photo correspondent bien à l'arbre. Vérifie en priorité l'érable rouge, le pin parasol ou le saule marsault, si tu les as.
-13. Sur l'une d'elles, regarde le bloc **Variantes**.
-    → Les cases gagnées montrent ta photo. Les **bébés** et **géants** reconnus te semblent justes, d'après tes souvenirs ?
+13. Ouvre une espèce qui porte au moins une pastille dans le Catalogue, et regarde le bloc **Variantes**.
+    → Une seule ligne de petites cases. Les cases gagnées montrent ta photo, avec l'icône dans un coin. Touche une case vide : son nom et sa période s'affichent.
+    → Sur une espèce sans pastille, il n'y a pas de bloc du tout.
+    → Les **bébés** et **géants** reconnus te semblent justes, d'après tes souvenirs ?
 14. Dans **Tes photos**, ouvre une photo, puis touche **Qu'est-ce qu'on y voit ?** en bas. Coche ce qui est vrai, enregistre.
+    → Seules les saisons possibles à la date de la photo sont proposées, à un mois près.
     → La case se remplit dans le bloc Variantes. Un message annonce le badge, si tu en gagnes un.
-    → Si le bouton est absent, l'espèce n'a pas de variante de saison connue : essaie avec une autre.
+    → Si le bouton est absent, rien n'est possible à cette date : essaie une photo d'une autre saison.
 15. Toujours en plein écran : écarte deux doigts pour zoomer, déplace la photo, puis balaie vers la suivante.
     → Pas de blocage, la suivante arrive.
 
@@ -148,4 +153,4 @@ Recharge le téléphone et note le niveau de batterie au départ.
 
 ---
 
-Quand tu as fini une partie, envoie-moi tes notes. Je corrige, et la version suivante (`v1.7.0-rc2`) arrivera par Obtainium de la même façon. Tu n'auras à revoir que les étapes concernées.
+Quand tu as fini une partie, envoie-moi tes notes. Je corrige, et la version suivante (`v1.7.0-rc3`) arrivera par Obtainium de la même façon. Tu n'auras à revoir que les étapes concernées.

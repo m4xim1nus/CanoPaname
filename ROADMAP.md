@@ -21,28 +21,34 @@ Limite à tenir : *Variantes* publié avant les premières floraisons (fin févr
 
 Grosse passe avant la release, en deux temps : **hors rue** d'abord (Max est loin de Paris jusque vers le 2027-01-05), **dans la rue** au retour.
 
-**Dans l'ordre** (1 et 2 faits le 2026-12-27, **au tour de Max** : étape 3, puis la partie 1 du guide) :
+**Dans l'ordre** (1 à 4 faits le 2026-12-27 ; **au tour de Max** : installer la rc2, revoir les étapes 13 et 14 du guide, puis la partie 2 à Paris) :
 
 1. ✅ Claude prépare et publie la version de test `v1.7.0-rc1` : pre-release GitHub, signée comme la vraie, installée par Obtainium sans câble (`RELEASE.md`, *Version de test*). Seul Max la voit, s'il active « Include prereleases ».
 2. ✅ Claude écrit le **guide de test** de Max, [`docs/guide-test.md`](docs/guide-test.md), lisible sur téléphone depuis GitHub : une étape = un geste + ce qu'il doit voir, dans l'ordre le plus pratique, à partir des deux listes ci-dessous. Partie hors rue d'abord, durée estimée, et comment noter un défaut. À prévoir : loin de Paris, la carte s'ouvre sur sa position, sans aucun arbre ; passer par la recherche ou par « voir cet arbre ». Impossible de capturer hors de Paris (30 m).
-3. Max exporte ses captures depuis la v1.6.0, **copie le ZIP hors du téléphone**, puis met à jour par-dessus. **Ne pas désinstaller** : cela efface les photos et les réglages, et empêche de vérifier la vraie mise à jour, celle que feront les autres.
-4. Un défaut corrigé → `v1.7.0-rc2`, proposée par Obtainium de la même façon.
+3. ✅ Max exporte ses captures depuis la v1.6.0, **copie le ZIP hors du téléphone**, puis met à jour par-dessus. **Ne pas désinstaller** : cela efface les photos et les réglages, et empêche de vérifier la vraie mise à jour, celle que feront les autres.
+4. ✅ Un défaut corrigé → `v1.7.0-rc2`, proposée par Obtainium de la même façon. Et ainsi de suite.
+
+**Retour de Max sur la rc1** (hors rue, sans accroc), corrigé dans la rc2 :
+
+- Bloc Variantes de la fiche espèce : une ligne de petites vignettes au lieu d'une grille, icône toujours visible sur la photo, rien du tout tant qu'aucune variante n'est gagnée.
+- « Qu'est-ce qu'on y voit ? » : seulement les saisons possibles à la date de la photo, à un mois près. La question posée juste après une photo garde le mois exact.
+- Bouton fleur : rien à changer. Les arbres qui n'apportent rien en ce moment disparaissent, les autres gardent leur aspect. Son utilité en hiver reste à juger dans la rue.
 
 Retour en arrière : la v1.6.0 ne s'installe pas par-dessus et ne lit pas les nouvelles sauvegardes (*Variantes* a changé la base et le format). Il faudrait désinstaller, remettre la v1.6.0 et importer le ZIP de l'étape 3 : ce qui a été capturé entre-temps serait perdu.
 
 #### N'importe où, même avant le retour
 
-- [ ] Mise à jour par-dessus la v1.6.0 : même nombre de photos qu'avant, dans l'Arboretum comme au Profil. Puis importer le ZIP de la v1.6.0 : tout est « déjà présent », rien d'ajouté.
-- [ ] Variantes, sur ses vraies captures : bébés et géants reconnus semblent justes.
-- [ ] Justesse : les badges déjà gagnés sont toujours là avec leur date, et les nouveaux noms français ne choquent pas (noms sans source solide : Cyprès de Nootka, Orme de Hollande, Tupélo de Chine, Hêtre tortillard…).
-- [ ] Données, sur ses vraies captures : rien ne manque dans l'Arboretum, et le total passe à 770 espèces. S'il avait capturé une espèce sous ses deux noms, il en compte une de moins : c'est voulu.
-- [ ] Données, à l'œil : quelques fiches au hasard (résumé, photo), surtout celles qui avaient une fiche de la Ville sans photo (érable rouge, pin parasol, saule marsault…).
-- [ ] Fluidité, temps réels : démarrage, « Toute l'espèce » puis ✕ (~42 s avant), « Voir sur la carte » d'une espèce commune (le splash reste-t-il fluide ?).
-- [ ] Fluidité, hors ligne : lancer en mode avion, puis rétablir le réseau → la carte se complète seule. Le fond uni de repli ne se provoque pas sur le téléphone : les tuiles sont dans `files/mbgl-offline.db`, que « Vider le cache » n'efface pas. Vérifié sur émulateur avec l'APK rc1.
-- [ ] Fluidité, chasse audio : balayer la notification → elle revient en ~5 s. Non vérifié, le balayage ne prend pas sur l'émulateur.
-- [ ] Variantes : durée du mode carte sur téléphone (~3 s sur émulateur au pire), icônes lisibles dans l'Arboretum, présentation claire.
-- [ ] Finitions, aspect : l'ambiance « Herbier » (crème, vert tendre, beige) plaît-elle sur le vrai écran, en clair et en sombre ?
-- [ ] Finitions, au doigt : toucher un arbre précis dans un alignement serré, un groupe, une photo zoomée puis balayée.
+- [x] Mise à jour par-dessus la v1.6.0 : même nombre de photos qu'avant, dans l'Arboretum comme au Profil. Puis importer le ZIP de la v1.6.0 : tout est « déjà présent », rien d'ajouté.
+- [x] Variantes, sur ses vraies captures : bébés et géants reconnus semblent justes.
+- [x] Justesse : les badges déjà gagnés sont toujours là avec leur date, et les nouveaux noms français ne choquent pas (noms sans source solide : Cyprès de Nootka, Orme de Hollande, Tupélo de Chine, Hêtre tortillard…).
+- [x] Données, sur ses vraies captures : rien ne manque dans l'Arboretum, et le total passe à 770 espèces. S'il avait capturé une espèce sous ses deux noms, il en compte une de moins : c'est voulu.
+- [x] Données, à l'œil : quelques fiches au hasard (résumé, photo), surtout celles qui avaient une fiche de la Ville sans photo (érable rouge, pin parasol, saule marsault…).
+- [x] Fluidité, temps réels : démarrage, « Toute l'espèce » puis ✕ (~42 s avant), « Voir sur la carte » d'une espèce commune (le splash reste-t-il fluide ?).
+- [x] Fluidité, hors ligne : lancer en mode avion, puis rétablir le réseau → la carte se complète seule. Le fond uni de repli ne se provoque pas sur le téléphone : les tuiles sont dans `files/mbgl-offline.db`, que « Vider le cache » n'efface pas. Vérifié sur émulateur avec l'APK rc1.
+- [x] Fluidité, chasse audio : balayer la notification → elle revient en ~5 s. Non vérifié, le balayage ne prend pas sur l'émulateur.
+- [x] Variantes : durée du mode carte sur téléphone (~3 s sur émulateur au pire), icônes lisibles dans l'Arboretum, présentation claire.
+- [x] Finitions, aspect : l'ambiance « Herbier » (crème, vert tendre, beige) plaît-elle sur le vrai écran, en clair et en sombre ?
+- [x] Finitions, au doigt : toucher un arbre précis dans un alignement serré, un groupe, une photo zoomée puis balayée.
 - [ ] Finitions, si possible : TalkBack sur la fiche espèce et l'historique du Profil. Vérifié seulement par lecture des descriptions sur émulateur.
 
 #### Dans la rue, à Paris
