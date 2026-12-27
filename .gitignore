@@ -40,16 +40,13 @@ Thumbs.db
 *.geojson.gz
 les-arbres*.csv
 
-# Caches du pipeline build_dataset (Wikidata SPARQL + Wikipedia REST + redirects)
-tools/.wikidata-cache/
+# Caches du pipeline build_dataset. Les textes et le choix des photos sont
+# commités (~1 Mo) : sans eux, un clone neuf donnerait d'autres assets.
 tools/.wikipedia-cache/
-tools/.wikipedia-aliases-cache/
-tools/.wikipedia-genre-cache/
 tools/.essences-cache/
-tools/.essences-cache-v2/
 tools/.essences-pdf-cache/
-tools/.remarquables-cache/
-tools/.species-photos-cache/
+tools/.species-photos-cache/*
+!tools/.species-photos-cache/resolved/
 tools/_trace/
 tools/__pycache__/
 *.pyc
