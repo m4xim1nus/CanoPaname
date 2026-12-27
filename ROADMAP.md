@@ -4,12 +4,15 @@ App perso, pas de calendrier engageant. Single-player, stockage local strict —
 
 **Où on en est (2026-12-27)** : v1.6.0 publiée. `main` contient en plus Écho, les correctifs de l'audit, Justesse, Fluidité, Variantes, Finitions et Données, pas encore publiés. Plus rien à coder avant le test de Max.
 
-**Ordre retenu** :
+**Ordre retenu** (validé par Max le 2026-12-27) :
 
-1. **Test et release** : au retour à Paris (vers le 2027-01-05). Une grosse passe de test, puis une seule release pour tout ce qui est livré.
-2. **Synchro PWA** : juste après la release.
-3. **Dépendances** : après la release aussi, indépendant de la PWA.
-4. **Identification** : prochain cycle de jeu. Peut se cadrer à tout moment, se code après la release.
+1. **Test et release**, en pause jusqu'au retour de Max à Paris (vers le 2027-01-05). Tout ce qui peut se tester hors de la rue est validé, rc2 comprise.
+2. **Synchro PWA** : maintenant, sur une branche ; mise en ligne avec la vraie release.
+3. **Identification** : cadrage avant le retour s'il reste du temps, code après la release.
+4. Retour à Paris : test dans la rue, rc3 si besoin, release, mise en ligne de la PWA.
+5. **Dépendances**, puis le code d'*Identification*.
+
+**`main` est gelé jusqu'à la release** : seulement des corrections de la rc2 et de la documentation. Une rc3 doit pouvoir partir sans embarquer de code que Max n'a pas testé.
 
 Limite à tenir : *Variantes* publié avant les premières floraisons (fin février 2027).
 
@@ -17,11 +20,11 @@ Limite à tenir : *Variantes* publié avant les premières floraisons (fin févr
 
 ## Cycle en cours
 
-### Test et release
+### Test et release (en pause, reprise à Paris)
 
 Grosse passe avant la release, en deux temps : **hors rue** d'abord (Max est loin de Paris jusque vers le 2027-01-05), **dans la rue** au retour.
 
-**Dans l'ordre** (1 à 4 faits le 2026-12-27 ; **au tour de Max** : installer la rc2, revoir les étapes 13 et 14 du guide, puis la partie 2 à Paris) :
+**Dans l'ordre** (1 à 4 faits le 2026-12-27, étapes 13 et 14 du guide revues et validées par Max sur la rc2 ; **reste** la partie 2 du guide, à Paris) :
 
 1. ✅ Claude prépare et publie la version de test `v1.7.0-rc1` : pre-release GitHub, signée comme la vraie, installée par Obtainium sans câble (`RELEASE.md`, *Version de test*). Seul Max la voit, s'il active « Include prereleases ».
 2. ✅ Claude écrit le **guide de test** de Max, [`docs/guide-test.md`](docs/guide-test.md), lisible sur téléphone depuis GitHub : une étape = un geste + ce qu'il doit voir, dans l'ordre le plus pratique, à partir des deux listes ci-dessous. Partie hors rue d'abord, durée estimée, et comment noter un défaut. À prévoir : loin de Paris, la carte s'ouvre sur sa position, sans aucun arbre ; passer par la recherche ou par « voir cet arbre ». Impossible de capturer hors de Paris (30 m).
@@ -147,12 +150,19 @@ Liste de contrôle, déroulée sur émulateur le 2026-12-26 (GPS simulé, faux m
 
 ## Prochains cycles
 
-### Synchro PWA (après la release)
+### Synchro PWA (en cours, dans le dépôt `canopaname-pwa`)
 
-Remettre la version web (`canopaname-pwa`, au niveau de la v1.6.0) au niveau de l'app. Après le test, pour ne pas porter deux fois ce qu'il fera changer, et après le tag : son script de synchronisation lit les données depuis un tag Android, et chaque push sur son `main` met le site en ligne. Suivre le *Sync workflow* de son `CLAUDE.md`.
+Remettre la version web, au niveau de la v1.6.0, au niveau de l'app. Suivre le *Sync workflow* de son `CLAUDE.md`, avec trois différences tant que la 1.7.0 n'est pas publiée :
+
+- **Travailler sur une branche, jamais sur `main`** : chaque push sur son `main` met `canopaname.org` en ligne. Une branche poussée obtient une adresse d'aperçu en HTTPS, pratique pour tester sur téléphone. Fusion au moment de la vraie release.
+- **Source : le tag `v1.7.0-rc2`** (`pwa/ANDROID_TAG` et `sync-assets`). Avant la fusion, passer au tag `v1.7.0` et porter ce que la rue aura fait changer.
+- **Pas encore d'entrée 1.7.0 au `CHANGELOG.md`** : lire *Livré, pas encore publié* ci-dessus, et `git diff v1.6.0 v1.7.0-rc2`.
+
+À faire :
 
 - **D'abord les sauvegardes v2** : la PWA les refuse. Tant que ce n'est pas fait, on ne peut plus passer de l'app Android au web.
 - **À porter** : données, badges acquis pour toujours et espèces fusionnées (en même temps que les données, sinon des badges se reverrouillent et des captures disparaissent), variantes, thème « Herbier », libellés, accessibilité.
+- **À garder** : la lecture des sauvegardes v1, celles de la v1.6.0.
 - **À trier au début** : Fluidité est surtout propre à Android. Écho aussi, a priori : une page web ne garde ni GPS ni voix écran éteint.
 
 ### Dépendances (après la release)
