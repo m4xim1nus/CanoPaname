@@ -2,15 +2,14 @@
 
 App perso, pas de calendrier engageant. Single-player, stockage local strict — pas de cloud, pas de multi-device synchronisé. Ce doc est le **plan opérationnel** (rythme : une session par cycle) : pour la vérité release voir `CHANGELOG.md`, pour les idées non planifiées voir `BACKLOG.md`. Process décrit dans `CLAUDE.md` (section *Workflow & docs*).
 
-**Où on en est (2026-12-27)** : v1.6.0 publiée. `main` contient en plus Écho, les correctifs de l'audit, Justesse, Fluidité, Variantes et Finitions, pas encore publiés.
+**Où on en est (2026-12-27)** : v1.6.0 publiée. `main` contient en plus Écho, les correctifs de l'audit, Justesse, Fluidité, Variantes, Finitions et Données, pas encore publiés. Plus rien à coder avant le test de Max.
 
 **Ordre retenu** :
 
-1. **Données** : avant le retour de Max, sans téléphone.
-2. **Test et release** : au retour à Paris (vers le 2027-01-05). Une grosse passe de test, puis une seule release pour tout ce qui est livré.
-3. **Synchro PWA** : juste après la release.
-4. **Dépendances** : après la release aussi, indépendant de la PWA.
-5. **Identification** : prochain cycle de jeu. Peut se cadrer à tout moment, se code après la release.
+1. **Test et release** : au retour à Paris (vers le 2027-01-05). Une grosse passe de test, puis une seule release pour tout ce qui est livré.
+2. **Synchro PWA** : juste après la release.
+3. **Dépendances** : après la release aussi, indépendant de la PWA.
+4. **Identification** : prochain cycle de jeu. Peut se cadrer à tout moment, se code après la release.
 
 Limite à tenir : *Variantes* publié avant les premières floraisons (fin février 2027).
 
@@ -18,26 +17,16 @@ Limite à tenir : *Variantes* publié avant les premières floraisons (fin févr
 
 ## Cycle en cours
 
-### Données
-
-Corriger les espèces, les textes et les photos embarqués, et rendre le script de build fiable. À faire avant la grosse passe de test, pour qu'elle porte sur les données publiées. Aucune question à poser à Max avant de commencer : lui montrer dans le bilan les noms retenus. Pas de nouvel export de la Ville, celui du 2026-12-25 suffit.
-
-1. **Rattacher les captures d'une espèce fusionnée.** À faire en premier : aujourd'hui elles disparaissent de l'Arboretum, et c'est déjà vrai des fusions passées. Piste : le build écrit « ancien indice → indice retenu » dans `species-index.json`, et l'app traduit à la lecture des captures, sans réécrire la table. Vérifier : couleur des arbres sur la carte, galerie, variantes cumulées, badges, import d'une ancienne sauvegarde. Les classements passés (`classements-passes.json`) connaissent les anciens indices : un badge gagné ne doit pas se reverrouiller.
-2. **Fusionner les doublons** par `SPECIES_FIXUPS` : 7 fusions et une coquille (liste dans `BACKLOG.md`). Garder la fiche la mieux remplie. Le total passe d'environ 782 à 775 espèces et devient atteignable (chêne-liège « Occidentalis »). Chiffres à mettre à jour : README, tips, `CLAUDE.md`.
-3. **Fiabiliser le script** : fiche minimale pour tout remarquable, avec contrôle dans `check_assets.py` ; choix stable quand plusieurs entités Wikidata portent le même nom ; caches texte commités (quelques Mo) ; Pillow 12.
-4. **Textes** : 3 fiches de la Ville à corriger ; relire les 537 résumés d'espèce par lots, avec des sous-agents. Corriger dans le script ou ses fichiers de corrections, jamais dans l'asset seul.
-5. **Photos** : cascade pour les 16 espèces à fiche Ville sans photo (14 attendues) ; crédits « CC BY » sans version ; 4 images à réduire.
-
-Vérifier : deux builds de suite donnent les mêmes fichiers ; passage de la v1.6.0 à la nouvelle version avec des captures sur des espèces fusionnées (émulateur) ; tailles de l'APK avant et après.
-
-## Test et release
+### Test et release
 
 Grosse passe avant la release. Tester avec la version debug, à côté de la version publiée : exporter ses captures depuis la v1.6.0, les importer dans la version debug. **Garder cet export** : *Variantes* a changé la base et le format de sauvegarde.
 
-### N'importe où, même avant le retour
+#### N'importe où, même avant le retour
 
 - [ ] Variantes, sur ses vraies captures : l'import de l'export v1.6.0 garde tout, bébés et géants reconnus semblent justes.
 - [ ] Justesse : les badges déjà gagnés sont toujours là avec leur date, et les nouveaux noms français ne choquent pas (noms sans source solide : Cyprès de Nootka, Orme de Hollande, Tupélo de Chine, Hêtre tortillard…).
+- [ ] Données, sur ses vraies captures : rien ne manque dans l'Arboretum, et le total passe à 775 espèces. S'il avait capturé une espèce sous ses deux noms, il en compte une de moins : c'est voulu.
+- [ ] Données, à l'œil : quelques fiches au hasard (résumé, photo), surtout celles qui avaient une fiche de la Ville sans photo (érable rouge, pin parasol, saule marsault…).
 - [ ] Fluidité, temps réels : démarrage, « Toute l'espèce » puis ✕ (~42 s avant), « Voir sur la carte » d'une espèce commune (le splash reste-t-il fluide ?).
 - [ ] Fluidité, hors ligne : lancer en mode avion après avoir vidé le cache de l'app, puis rétablir le réseau → la vraie carte revient seule. Les arbres disparaissent le temps du changement (3 à 4 s sur émulateur).
 - [ ] Fluidité, chasse audio : balayer la notification → elle revient en ~5 s. Non vérifié, le balayage ne prend pas sur l'émulateur.
@@ -46,7 +35,7 @@ Grosse passe avant la release. Tester avec la version debug, à côté de la ver
 - [ ] Finitions, au doigt : toucher un arbre précis dans un alignement serré, un groupe, une photo zoomée puis balayée.
 - [ ] Finitions, si possible : TalkBack sur la fiche espèce et l'historique du Profil. Vérifié seulement par lecture des descriptions sur émulateur.
 
-### Dans la rue, à Paris
+#### Dans la rue, à Paris
 
 - [ ] Parcours complet : capturer un arbre nouveau, un déjà connu, un remarquable.
 - [ ] Écho : les points encore ouverts de sa liste ci-dessous (écoute par-dessus la musique, alerte sous les arbres, batterie sur 30 min).
@@ -54,12 +43,23 @@ Grosse passe avant la release. Tester avec la version debug, à côté de la ver
 - [ ] Fluidité, aspect : le point GPS, son halo et le cône tournent à 20 images/s quand la carte est immobile (constante `IDLE_MAP_FPS`) ; pas de saccade visible ? Et batterie sur une balade.
 - [ ] Finitions : les boutons crème se lisent-ils en plein soleil ?
 
-### Ensuite
+#### Ensuite
 
 - [ ] Corriger ce que le test a montré, re-tester ces points seulement.
 - [ ] Release selon `RELEASE.md`, puis mise à jour de l'app publiée par-dessus la v1.6.0 avec les vraies captures.
 
 ## Livré, pas encore publié
+
+### Données (2026-12-27)
+
+Espèces, textes et photos corrigés, script de build fiable. Total : **775 espèces** (782 avant), 201 genres, toutes atteignables.
+
+- **Espèces sous deux noms** : 7 fusions et une coquille. Noms retenus : *Cupressus arizonica*, *Cupressus macrocarpa*, *Aria edulis* (Alisier blanc), *Ulmus glabra*, *Catalpa x erubescens*, *Juniperus x pfitzeriana*, *Quercus suber*, *Fraxinus lanuginosa*. Une capture faite sous l'ancien nom suit l'espèce retenue partout ; la base et les sauvegardes ne sont pas réécrites. Cela rattache aussi les captures des fusions passées. Aucun badge de la v1.6.0 perdu (1 500 joueurs simulés, 15 160 badges).
+- **Textes** : les 534 résumés relus, 162 corrigés, dont 36 erreurs de fait. Coquilles des fiches de la Ville corrigées sur toutes les fiches. Fruits du Zelkova du Caucase rétablis.
+- **Photos** : 521 espèces illustrées (502 avant). Le Bouleau de l'Himalaya montrait un autre bouleau. 225 crédits CC BY sur 227 ont leur version ; les deux autres viennent de BioLib, qui ne la donne pas.
+- **Script** : un clone neuf redonne les mêmes fichiers (caches texte commités, ~1 Mo), même hors ligne avec le CSV et les PDF. Une panne réseau ne passe plus pour « aucune photo ». `check_assets.py` vérifie les fusions et la fiche de chaque remarquable.
+
+Vérifié sur émulateur : mise à jour depuis la v1.6.0 avec des captures sur les 8 espèces, import d'une ancienne sauvegarde. APK : 109,2 Mo, comme avant.
 
 ### Finitions (2026-12-27)
 

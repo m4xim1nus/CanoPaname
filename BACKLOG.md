@@ -17,27 +17,10 @@ Triage en lot au début de chaque cycle. Trié le 2026-12-27 (items de *Données
 
 _Rien. Les nouveaux retours arrivent ici._
 
-## Cycle Données (prochain)
-
-_Détail et ordre dans `ROADMAP.md`._
-
-- [→Données] Même espèce sous deux noms, donc deux fiches (nombre d'arbres) : Hesperocyparis arizonica (1) et Cupressus arizonica (263) ; Hesperocyparis macrocarpa (3) et Cupressus macrocarpa (1) ; Sorbus aria (6) et Aria edulis (248) ; Ulmus glabra Huds. (50) et U. glabra (20) ; Catalpa xerubescens (5) et C. x erubescens (3) ; Juniperus x media (1) et J. x pfitzeriana (5). Coquille : Fraxinus « Ianuginosa » (2) (claude:Justesse, 2026-12-26)
-- [→Données] Quercus suber subsp. Occidentalis : un seul arbre, remarquable, qui ne débloque pas l'espèce → 100 % impossible. À fusionner avec Quercus suber (56) (claude:Finitions, 2026-12-27)
-- [→Données] Une capture faite sur une espèce fusionnée par `SPECIES_FIXUPS` disparaît de l'Arboretum (`isActive` faux) : vaut déjà pour les fusions passées, rien ne la rattache à la bonne espèce (claude:tri, 2026-12-27)
-- [→Données] Coquilles de la Ville affichées telles quelles, sur 3 fiches : marronnier (« compos é es », « dress é es », « É pineux »), if commun (« Persitant »), cèdre de l'Atlas (« Croissante lente ») ; « Ovoide » et « Ovoïde » à harmoniser (claude:Finitions, 2026-12-27)
-- [→Données] Les résumés d'espèce n'ont pas été relus, contrairement à ceux des genres (claude:Justesse, 2026-12-26)
-- [→Données] 16 espèces ont une fiche Ville de Paris sans photo et sautent la cascade ; 14 y trouveraient une image (claude:Justesse, 2026-12-26)
-- [→Données] 125 photos iNaturalist créditées « CC BY » sans version (93 sur 218 retrouvées) ; photo d'*Abies grandis* CC BY ou domaine public, à trancher (claude:Justesse, 2026-12-26)
-- [→Données] `build_dataset.py` n'écrit pas de fiche pour un remarquable sans aucun texte, alors qu'`ArbresDecouverts` prend « sans fiche » pour « disparu » et le compterait en trop : écrire au moins `{"id": N}`, puis le vérifier dans `check_assets.py`. Aucun cas aujourd'hui (181 sur 181), à faire avant le prochain refresh (claude:relecture-Fluidité, 2026-12-26)
-- [→Données] Résolution Wikidata multi-QID non déterministe dans `resolve_via_wikidata` : un binôme peut matcher plusieurs entités Wikidata (P225), le code garde le 1er binding renvoyé et l'ordre SPARQL n'est pas garanti → mis-résolution possible. Cas réel : `Vitex agnus-castus` (sk 934) résolu sur `Zanthoxylum armatum` (Q6170892) au 1er build du refresh (summary + nv pollués « Poivre de Timut »), correct au rebuild isolé ; contourné par override nv « Gattilier ». Garde-fou heuristique `_frtitle_genus_mismatch` tenté puis **retiré** (faux positifs prouvés sur synonymes inter-genres légitimes, ex. `Sorbus aria`→page `Aria edulis`, `Malus trilobata`→`Eriolobus trilobatus`). Vrai fix = quand plusieurs QID matchent, préférer l'entité `instance-of/subclass taxon` ou celle dont le genre attendu apparaît (claude:refresh-étape0, 2026-07-16)
-- [→Données] [data] Caches texte Wikipédia non committés : un build depuis un clone neuf n'est pas reproductible (audit, 2026-12-26)
-- [→Données] `tools/requirements.txt` demande Pillow < 12, la 12.3 est installée et fonctionne (claude:Justesse, 2026-12-26)
-- [→Données] 4 WebP principales S9 (source Paris) dépassent le budget ~800px grand côté : `27-0` 941px, `102-0` 1015px, `237-0`/`475-0` 1100px (hauteur ; largeurs ≤ 750px). Décodables et légères, aucun impact fonctionnel — re-crop/downscale optionnel côté `essence_pdf.py` (claude:vérif-S11, 2026-07-15)
-- [→Données] Fruits de Betula nigra (mai-juin sur la fiche de la Ville) et de Zelkova carpinifolia (retirés) : aucune source trouvée (claude:Variantes, 2026-12-26)
-
 ## Cycle Synchro PWA
 
 - [→Synchro PWA] PWA : `importer.ts` refuse les sauvegardes v2 (champ `variants` par capture) ; les lire, au moins en ignorant le champ (claude:Variantes, 2026-12-26)
+- [→Synchro PWA] PWA : `species-index.json` porte `to` sur une espèce fusionnée (sk retenu). Traduire à la lecture des captures comme `SpeciesIndex.retenue`, et juger les classements passés avec le nom d'époque (`Classement.espece`) (claude:Données, 2026-12-27)
 
 ## Cycle Dépendances
 
@@ -50,6 +33,13 @@ _Détail et ordre dans `ROADMAP.md`._
 - [creuser] Aide à l'identification des genres/espèces — item parapluie de la sous-famille ; pourrait devenir creux si « Comparaison d'espèces » est livrée
 
 ## À creuser
+
+### Données, au prochain refresh
+
+- [creuser] Autres paires sans doute à fusionner, non demandées dans Données (nombre d'arbres) : Betula utilis subsp. albosinensis (5) et B. albosinensis (6) ; Fontanesia phillyreoides subsp. fortunei (13) et F. fortunei (2). À part, la sous-espèce type comptée à côté de son espèce : Pinus nigra subsp. nigra (1 197), Betula pendula var. pendula (5), Crataegus monogyna var. monogyna (2), Pinus sylvestris var. sylvestris (2) (claude:Données, 2026-12-27)
+- [creuser] Une fusion future peut faire baisser le nombre de variantes, donc reverrouiller un badge de variantes. Sans effet tant que Variantes n'est pas publié ; à traiter avant la première fusion d'après (claude:Données, 2026-12-27)
+- [ ] La courbe « Genres découverts » compte les remarquables, « Non spécifié » et les genres sans arbre, pas le compteur du Profil : les deux peuvent différer d'une unité (claude:relecture-Données, 2026-12-27)
+- [creuser] Résumés au contenu douteux, laissés faute de source : Quercus canariensis (« Chêne biliaire »), Carpinus cordata (« taillé en cube »), Rhamnus cathartica, Picea schrenkiana (« 50 mètres »), Aesculus turbinata (claude:Données, 2026-12-27)
 
 ### Après le test en rue
 
