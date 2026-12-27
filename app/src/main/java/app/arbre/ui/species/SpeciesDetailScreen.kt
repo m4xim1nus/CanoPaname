@@ -286,7 +286,7 @@ private fun LazyListScope.variantesItem(
     onOpenPhoto: (Int) -> Unit,
     onChercher: () -> Unit,
 ) {
-    if (etat.cases(speciesIndex).isEmpty()) return
+    if (etat.obtenues(speciesIndex).isEmpty()) return
     item {
         val ctx = LocalContext.current
         // La photo la plus récente de chaque variante.

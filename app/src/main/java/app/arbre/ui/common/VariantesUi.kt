@@ -31,8 +31,10 @@ import androidx.compose.ui.unit.dp
 import app.arbre.R
 import app.arbre.data.EtatVariantes
 import app.arbre.data.Variante
+import app.arbre.data.masque
 import app.arbre.data.rememberOnboardingStore
 import app.arbre.data.rememberVariantesRepository
+import app.arbre.data.versVariantes
 import kotlinx.coroutines.flow.combine
 
 @get:DrawableRes
@@ -117,7 +119,7 @@ fun ChoixSaisons(saisons: Set<Variante>, cochees: Set<Variante>, onChange: (Set<
 }
 
 /**
- * Correction des étiquettes d'une photo. [saisons] = ce qu'on peut cocher,
+ * Correction des étiquettes d'une photo. [saisons] = ce qu'on peut cocher à sa date,
  * [actuelles] = ce que la photo porte déjà, taille comprise.
  */
 @Composable
@@ -127,7 +129,8 @@ fun EtiquettesDialog(
     onConfirm: (Set<Variante>) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var cochees by remember { mutableStateOf(actuelles.filterTo(LinkedHashSet<Variante>()) { it.saison }.toSet()) }
+    val posees = remember { actuelles.filterTo(LinkedHashSet<Variante>()) { it.saison } }
+    var cochees by remember { mutableStateOf<Set<Variante>>(posees) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Qu'est-ce qu'on y voit ?") },
@@ -136,8 +139,8 @@ fun EtiquettesDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.verticalScroll(rememberScrollState()),
             ) {
-                // Une étiquette déjà posée reste décochable, même si l'espèce n'est plus censée la porter.
-                ChoixSaisons(saisons + cochees, cochees) { cochees = it }
+                // Une étiquette déjà posée reste là, même si l'espèce ou la date ne s'y prêtent pas.
+                ChoixSaisons((saisons + posees).masque().versVariantes(), cochees) { cochees = it }
                 val taille = actuelles.firstOrNull { !it.saison }
                 Text(
                     if (taille != null) {

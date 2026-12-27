@@ -11,7 +11,7 @@ import androidx.compose.ui.platform.LocalDensity
 @ReadOnlyComposable
 internal fun policeGrande(): Boolean = LocalDensity.current.fontScale >= 1.5f
 
-/** Colonnes des grilles d'espèces, de badges et de variantes. */
+/** Colonnes des grilles d'espèces et de badges. */
 @Composable
 @ReadOnlyComposable
 internal fun colonnesGrille(): Int = if (policeGrande()) 2 else 3

@@ -74,6 +74,7 @@ import androidx.core.view.WindowCompat
 import app.arbre.ArbresApp
 import app.arbre.data.Capture
 import app.arbre.data.ReferencePhoto
+import app.arbre.data.moisDeLaPhoto
 import app.arbre.ui.enAnnoncantLesBadges
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -359,14 +360,17 @@ private fun BoxScope.CaptureLightboxOverlay(
 
 /**
  * Bas de la lightbox : ce que montre la photo, et de quoi le corriger. Absent tant
- * que les variantes sont cachées, ou que l'espèce n'est pas capturée (remarquable).
+ * que les variantes sont cachées, que l'espèce n'est pas capturée (remarquable), ou
+ * quand il n'y a rien à dire de cette photo : ni variante, ni saison possible à sa date.
  */
 @Composable
 private fun BoxScope.VariantesDeLaPhoto(capture: Capture) {
     val app = LocalContext.current.applicationContext as ArbresApp
-    val saisons = rememberEtatVariantes()?.saisonsDeclarables(capture.speciesIndex).orEmpty()
+    val etat = rememberEtatVariantes()?.takeIf { capture.speciesIndex in it } ?: return
+    val saisons = etat.saisonsDeclarables(capture.speciesIndex, moisDeLaPhoto(capture.timestamp))
     var edition by remember(capture.id) { mutableStateOf(false) }
-    if (saisons.isEmpty()) return
+    val corrigeable = saisons.isNotEmpty() || capture.variantes.any { it.saison }
+    if (!corrigeable && capture.variantes.isEmpty()) return
     val navBarPadding = WindowInsets.navigationBars.asPaddingValues()
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -384,15 +388,17 @@ private fun BoxScope.VariantesDeLaPhoto(capture: Capture) {
             color = Color.White,
             modifier = Modifier.weight(1f),
         )
-        TextButton(
-            onClick = { edition = true },
-            colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
-        ) {
-            Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
-            Text(
-                if (capture.variantes.any { it.saison }) "Corriger" else "Qu'est-ce qu'on y voit ?",
-                modifier = Modifier.padding(start = 8.dp),
-            )
+        if (corrigeable) {
+            TextButton(
+                onClick = { edition = true },
+                colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
+            ) {
+                Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(
+                    if (capture.variantes.any { it.saison }) "Corriger" else "Qu'est-ce qu'on y voit ?",
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            }
         }
     }
     if (edition) {

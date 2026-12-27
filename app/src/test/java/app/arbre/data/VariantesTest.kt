@@ -63,9 +63,39 @@ class VariantesTest {
 
     @Test
     fun un_persistant_n_est_jamais_declare_nu() {
-        assertEquals(setOf(Variante.FLEUR, Variante.FRUITS), catalogue.saisonsDeclarables(1))
-        assertFalse(Variante.NU in catalogue.saisonsDeclarables(2))
-        assertEquals(Variante.SAISONS, catalogue.saisonsDeclarables(3))
+        for (m in 1..12) {
+            assertFalse(Variante.NU in catalogue.saisonsDeclarables(1, m))
+            assertFalse(Variante.AUTOMNE in catalogue.saisonsDeclarables(1, m))
+            assertFalse(Variante.NU in catalogue.saisonsDeclarables(2, m))
+        }
+    }
+
+    @Test
+    fun la_date_de_la_photo_borne_les_saisons_a_un_mois_pres() {
+        fun moisOu(v: Variante, sk: Int = 0) = (1..12).filter { v in catalogue.saisonsDeclarables(sk, it) }
+        assertEquals(listOf(2, 3, 4, 5), moisOu(Variante.FLEUR))
+        assertEquals(listOf(8, 9, 10), moisOu(Variante.FRUITS))
+        assertEquals(listOf(9, 10, 11, 12), moisOu(Variante.AUTOMNE))
+        assertEquals("à cheval sur le Nouvel An", listOf(1, 2, 3, 4, 11, 12), moisOu(Variante.NU))
+        assertEquals("calendrier inconnu : toute l'année", (1..12).toList(), moisOu(Variante.FRUITS, sk = 1))
+        assertEquals("feuillage inconnu : les mois de Paris", listOf(9, 10, 11, 12), moisOu(Variante.AUTOMNE, sk = 3))
+        assertTrue("rien à demander", catalogue.saisonsDeclarables(0, 7).isEmpty())
+    }
+
+    @Test
+    fun la_marge_passe_le_nouvel_an_dans_les_deux_sens() {
+        val c = VariantesCatalogue.parse(
+            """{"feuillage":{"c":[],"m":[],"p":[0]},"bebes":{"sks":[],"ids":[]},"geants":{"sks":[],"ids":[]}}""",
+        ) { VariantesCatalogue.Calendrier(floraison = mois(1), fructification = mois(12)) }
+        assertEquals(listOf(1, 2, 12), (1..12).filter { Variante.FLEUR in c.saisonsDeclarables(0, it) })
+        assertEquals(listOf(1, 11, 12), (1..12).filter { Variante.FRUITS in c.saisonsDeclarables(0, it) })
+    }
+
+    @Test
+    fun ce_que_la_question_propose_reste_cochable_ensuite() {
+        for (sk in 0..3) for (m in 1..12) {
+            assertTrue(catalogue.saisonsDeclarables(sk, m).containsAll(etat().saisonsPlausibles(sk, m)))
+        }
     }
 
     @Test
@@ -74,7 +104,7 @@ class VariantesTest {
         assertFalse(debutant.actives)
         assertTrue(debutant.obtenues(0).isEmpty())
         assertTrue(debutant.cases(0).isEmpty())
-        assertTrue(debutant.saisonsDeclarables(0).isEmpty())
+        assertTrue(debutant.saisonsDeclarables(0, 4).isEmpty())
         assertTrue(debutant.aPrendreSur(arbre(10, 20), 0, 4).isEmpty())
         assertTrue(debutant.aPrendre(4).rien)
     }

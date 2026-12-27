@@ -3,7 +3,9 @@ package app.arbre.data
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 
 /**
  * Variantes d'une espèce : les états dans lesquels on peut photographier ses
@@ -47,6 +49,12 @@ fun Int.versVariantes(): Set<Variante> =
     if (this == 0) emptySet() else Variante.entries.filterTo(LinkedHashSet()) { this and it.bit != 0 }
 
 fun moisCourant(): Int = LocalDate.now().monthValue
+
+/** Mois (1-12) où une photo a été prise, à l'heure du téléphone comme [moisCourant]. */
+fun moisDeLaPhoto(timestamp: Long): Int = Instant.ofEpochMilli(timestamp).atZone(ZoneId.systemDefault()).monthValue
+
+/** Le mois d'avant et celui d'après comptent aussi : l'année peut être en avance ou en retard. */
+private fun Int.avecUnMoisDeMarge(): Int = (this or (this shl 1) or (this shr 1) or (this shr 11) or (this shl 11)) and 0xFFF
 
 private fun mois(vararg numeros: Int): Int = numeros.fold(0) { bits, m -> bits or (1 shl (m - 1)) }
 
@@ -101,13 +109,24 @@ class VariantesCatalogue(
         moisDe(sk, v)?.let { isMonthInBitfield(it, mois) } == true
 
     /**
-     * Saisons que le joueur peut poser sur une photo de l'espèce : plus que ses
-     * cases, car nos calendriers ont des trous ; mais jamais un if tout nu.
+     * Saisons que le joueur peut poser sur une photo de l'espèce prise en [mois], à un
+     * mois près. Plus que ses cases, car nos calendriers ont des trous : une floraison
+     * inconnue reste possible toute l'année ; mais jamais un if tout nu.
      */
-    fun saisonsDeclarables(sk: Int): Set<Variante> = when (feuillages[sk]) {
-        Feuillage.PERSISTANT -> setOf(Variante.FLEUR, Variante.FRUITS)
-        Feuillage.MARCESCENT -> setOf(Variante.FLEUR, Variante.FRUITS, Variante.AUTOMNE)
-        Feuillage.CADUC, null -> Variante.SAISONS
+    fun saisonsDeclarables(sk: Int, mois: Int): Set<Variante> {
+        val selonFeuillage = when (feuillages[sk]) {
+            Feuillage.PERSISTANT -> setOf(Variante.FLEUR, Variante.FRUITS)
+            Feuillage.MARCESCENT -> setOf(Variante.FLEUR, Variante.FRUITS, Variante.AUTOMNE)
+            Feuillage.CADUC, null -> Variante.SAISONS
+        }
+        return selonFeuillage.filterTo(LinkedHashSet()) { v ->
+            val quand = when (v) {
+                Variante.AUTOMNE -> MOIS_AUTOMNE
+                Variante.NU -> MOIS_NU
+                else -> moisDe(sk, v)
+            }
+            quand == null || isMonthInBitfield(quand.avecUnMoisDeMarge(), mois)
+        }
     }
 
     fun taille(arbreId: Long): Variante? = when (arbreId) {
@@ -194,6 +213,9 @@ class EtatVariantes(
 
     val nbEspeces: Int get() = especes.size
 
+    /** Les variantes de l'espèce peuvent s'afficher. */
+    operator fun contains(sk: Int): Boolean = actives && sk in especes
+
     fun obtenues(sk: Int): Set<Variante> =
         if (actives && sk in especes) (obtenues[sk] ?: 0).versVariantes() else emptySet()
 
@@ -212,9 +234,9 @@ class EtatVariantes(
 
     fun moisDe(sk: Int, v: Variante): Int? = catalogue.moisDe(sk, v)
 
-    /** Saisons que le joueur peut poser sur une photo ; vide tant que les variantes sont cachées. */
-    fun saisonsDeclarables(sk: Int): Set<Variante> =
-        if (actives && sk in especes) catalogue.saisonsDeclarables(sk) else emptySet()
+    /** Saisons que le joueur peut poser sur une photo prise en [mois] ; vide tant que les variantes sont cachées. */
+    fun saisonsDeclarables(sk: Int, mois: Int): Set<Variante> =
+        if (actives && sk in especes) catalogue.saisonsDeclarables(sk, mois) else emptySet()
 
     /** Saisons manquantes que le calendrier rend plausibles sur une photo prise en [mois]. */
     fun saisonsPlausibles(sk: Int, mois: Int): Set<Variante> =
