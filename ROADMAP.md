@@ -38,7 +38,7 @@ Retour en arrière : la v1.6.0 ne s'installe pas par-dessus et ne lit pas les no
 - [ ] Données, sur ses vraies captures : rien ne manque dans l'Arboretum, et le total passe à 770 espèces. S'il avait capturé une espèce sous ses deux noms, il en compte une de moins : c'est voulu.
 - [ ] Données, à l'œil : quelques fiches au hasard (résumé, photo), surtout celles qui avaient une fiche de la Ville sans photo (érable rouge, pin parasol, saule marsault…).
 - [ ] Fluidité, temps réels : démarrage, « Toute l'espèce » puis ✕ (~42 s avant), « Voir sur la carte » d'une espèce commune (le splash reste-t-il fluide ?).
-- [ ] Fluidité, hors ligne : lancer en mode avion après avoir vidé le cache de l'app, puis rétablir le réseau → la vraie carte revient seule. Les arbres disparaissent le temps du changement (3 à 4 s sur émulateur).
+- [ ] Fluidité, hors ligne : lancer en mode avion, puis rétablir le réseau → la carte se complète seule. Le fond uni de repli ne se provoque pas sur le téléphone : les tuiles sont dans `files/mbgl-offline.db`, que « Vider le cache » n'efface pas. Vérifié sur émulateur avec l'APK rc1.
 - [ ] Fluidité, chasse audio : balayer la notification → elle revient en ~5 s. Non vérifié, le balayage ne prend pas sur l'émulateur.
 - [ ] Variantes : durée du mode carte sur téléphone (~3 s sur émulateur au pire), icônes lisibles dans l'Arboretum, présentation claire.
 - [ ] Finitions, aspect : l'ambiance « Herbier » (crème, vert tendre, beige) plaît-elle sur le vrai écran, en clair et en sombre ?
