@@ -36,7 +36,7 @@ _Rien. Les nouveaux retours arrivent ici._
 
 ### Données, au prochain refresh
 
-- [creuser] Autres paires sans doute à fusionner, non demandées dans Données (nombre d'arbres) : Betula utilis subsp. albosinensis (5) et B. albosinensis (6) ; Fontanesia phillyreoides subsp. fortunei (13) et F. fortunei (2). À part, la sous-espèce type comptée à côté de son espèce : Pinus nigra subsp. nigra (1 197), Betula pendula var. pendula (5), Crataegus monogyna var. monogyna (2), Pinus sylvestris var. sylvestris (2) (claude:Données, 2026-12-27)
+- [creuser] Tant que le classement v1.6.0 reste ouvert, quelques espèces devenues moins rares donnent encore leur badge de rareté d'avant (Catalpa x erubescens 3 → 8 arbres, Juniperus x pfitzeriana 4 → 6, et 6 autres par le refresh). Sans gravité, laissé tel quel. Pour une fusion future : garder de préférence le nom qui n'était pas rare (claude:relecture-Données, 2026-12-27)
 - [creuser] Une fusion future peut faire baisser le nombre de variantes, donc reverrouiller un badge de variantes. Sans effet tant que Variantes n'est pas publié ; à traiter avant la première fusion d'après (claude:Données, 2026-12-27)
 - [ ] La courbe « Genres découverts » compte les remarquables, « Non spécifié » et les genres sans arbre, pas le compteur du Profil : les deux peuvent différer d'une unité (claude:relecture-Données, 2026-12-27)
 - [creuser] Résumés au contenu douteux, laissés faute de source : Quercus canariensis (« Chêne biliaire »), Carpinus cordata (« taillé en cube »), Rhamnus cathartica, Picea schrenkiana (« 50 mètres »), Aesculus turbinata (claude:Données, 2026-12-27)

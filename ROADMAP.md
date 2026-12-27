@@ -13,19 +13,29 @@ App perso, pas de calendrier engageant. Single-player, stockage local strict —
 
 Limite à tenir : *Variantes* publié avant les premières floraisons (fin février 2027).
 
-**Mode enchaînement, jusqu'à la release** (décidé par Max le 2026-12-26) : une session par cycle, sans attendre de test de Max. Un cycle finit sur `main`, CI verte, relu deux fois et vérifié sur émulateur. On le résume dans *Livré, pas encore publié* et on ajoute à *Test et release* ce que l'émulateur ne peut pas juger. **Ni CHANGELOG, ni tag, ni release** avant le test de Max.
+**Mode enchaînement, jusqu'à la release** (décidé par Max le 2026-12-26) : une session par cycle, sans attendre de test de Max. Un cycle finit sur `main`, CI verte, relu deux fois et vérifié sur émulateur. On le résume dans *Livré, pas encore publié* et on ajoute à *Test et release* ce que l'émulateur ne peut pas juger. **Ni CHANGELOG, ni release** avant le test de Max ; seul tag permis, celui de la version de test (`vX.Y.Z-rcN`, cf. `RELEASE.md`).
 
 ## Cycle en cours
 
 ### Test et release
 
-Grosse passe avant la release. Tester avec la version debug, à côté de la version publiée : exporter ses captures depuis la v1.6.0, les importer dans la version debug. **Garder cet export** : *Variantes* a changé la base et le format de sauvegarde.
+Grosse passe avant la release, en deux temps : **hors rue** d'abord (Max est loin de Paris jusque vers le 2027-01-05), **dans la rue** au retour.
+
+**À faire en premier, dans l'ordre** (rien n'est lancé au 2026-12-27) :
+
+1. Claude prépare et publie la version de test `v1.7.0-rc1` : pre-release GitHub, signée comme la vraie, installée par Obtainium sans câble (`RELEASE.md`, *Version de test*). Seul Max la voit, s'il active « Include prereleases ».
+2. Claude écrit le **guide de test** de Max, `docs/guide-test.md`, lisible sur téléphone depuis GitHub : une étape = un geste + ce qu'il doit voir, dans l'ordre le plus pratique, à partir des deux listes ci-dessous. Partie hors rue d'abord, durée estimée, et comment noter un défaut. À prévoir : loin de Paris, la carte s'ouvre sur sa position, sans aucun arbre ; passer par la recherche ou par « voir cet arbre ». Impossible de capturer hors de Paris (30 m).
+3. Max exporte ses captures depuis la v1.6.0, **copie le ZIP hors du téléphone**, puis met à jour par-dessus. **Ne pas désinstaller** : cela efface les photos et les réglages, et empêche de vérifier la vraie mise à jour, celle que feront les autres.
+4. Un défaut corrigé → `v1.7.0-rc2`, proposée par Obtainium de la même façon.
+
+Retour en arrière : la v1.6.0 ne s'installe pas par-dessus et ne lit pas les nouvelles sauvegardes (*Variantes* a changé la base et le format). Il faudrait désinstaller, remettre la v1.6.0 et importer le ZIP de l'étape 3 : ce qui a été capturé entre-temps serait perdu.
 
 #### N'importe où, même avant le retour
 
-- [ ] Variantes, sur ses vraies captures : l'import de l'export v1.6.0 garde tout, bébés et géants reconnus semblent justes.
+- [ ] Mise à jour par-dessus la v1.6.0 : même nombre de photos qu'avant, dans l'Arboretum comme au Profil. Puis importer le ZIP de la v1.6.0 : tout est « déjà présent », rien d'ajouté.
+- [ ] Variantes, sur ses vraies captures : bébés et géants reconnus semblent justes.
 - [ ] Justesse : les badges déjà gagnés sont toujours là avec leur date, et les nouveaux noms français ne choquent pas (noms sans source solide : Cyprès de Nootka, Orme de Hollande, Tupélo de Chine, Hêtre tortillard…).
-- [ ] Données, sur ses vraies captures : rien ne manque dans l'Arboretum, et le total passe à 775 espèces. S'il avait capturé une espèce sous ses deux noms, il en compte une de moins : c'est voulu.
+- [ ] Données, sur ses vraies captures : rien ne manque dans l'Arboretum, et le total passe à 770 espèces. S'il avait capturé une espèce sous ses deux noms, il en compte une de moins : c'est voulu.
 - [ ] Données, à l'œil : quelques fiches au hasard (résumé, photo), surtout celles qui avaient une fiche de la Ville sans photo (érable rouge, pin parasol, saule marsault…).
 - [ ] Fluidité, temps réels : démarrage, « Toute l'espèce » puis ✕ (~42 s avant), « Voir sur la carte » d'une espèce commune (le splash reste-t-il fluide ?).
 - [ ] Fluidité, hors ligne : lancer en mode avion après avoir vidé le cache de l'app, puis rétablir le réseau → la vraie carte revient seule. Les arbres disparaissent le temps du changement (3 à 4 s sur émulateur).
@@ -46,20 +56,20 @@ Grosse passe avant la release. Tester avec la version debug, à côté de la ver
 #### Ensuite
 
 - [ ] Corriger ce que le test a montré, re-tester ces points seulement.
-- [ ] Release selon `RELEASE.md`, puis mise à jour de l'app publiée par-dessus la v1.6.0 avec les vraies captures.
+- [ ] Release selon `RELEASE.md`. Obtainium la propose par-dessus la version de test ; Max peut alors désactiver « Include prereleases ».
 
 ## Livré, pas encore publié
 
 ### Données (2026-12-27)
 
-Espèces, textes et photos corrigés, script de build fiable. Total : **775 espèces** (782 avant), 201 genres, toutes atteignables.
+Espèces, textes et photos corrigés, script de build fiable. Total : **770 espèces** (782 avant), 201 genres, toutes atteignables.
 
-- **Espèces sous deux noms** : 7 fusions et une coquille. Noms retenus : *Cupressus arizonica*, *Cupressus macrocarpa*, *Aria edulis* (Alisier blanc), *Ulmus glabra*, *Catalpa x erubescens*, *Juniperus x pfitzeriana*, *Quercus suber*, *Fraxinus lanuginosa*. Une capture faite sous l'ancien nom suit l'espèce retenue partout ; la base et les sauvegardes ne sont pas réécrites. Cela rattache aussi les captures des fusions passées. Aucun badge de la v1.6.0 perdu (1 500 joueurs simulés, 15 160 badges).
+- **Espèces sous deux noms** : 12 fusions et une coquille. Noms retenus : *Cupressus arizonica*, *Cupressus macrocarpa*, *Aria edulis* (Alisier blanc), *Ulmus glabra*, *Catalpa x erubescens*, *Juniperus x pfitzeriana*, *Quercus suber*, *Fraxinus lanuginosa*, *Betula albosinensis*, *Fontanesia phillyreoides subsp. fortunei*, plus *Betula pendula*, *Crataegus monogyna* et *Pinus sylvestris* dont la variété type était comptée à part. Toutes les espèces ont été confrontées à GBIF : les autres synonymes y sont des formes que la Ville distingue (hêtre tortillard, nectarinier…), gardées. Une capture faite sous l'ancien nom suit l'espèce retenue partout ; la base et les sauvegardes ne sont pas réécrites. Cela rattache aussi les captures des fusions passées. Les photos d'arbres à l'espèce indéterminée apparaissent toutes sur la fiche du genre (il en manquait pour Pyrus, Prunus, Malus et Zanthoxylum). Aucun badge de la v1.6.0 perdu (1 500 joueurs simulés, 15 160 badges).
 - **Textes** : les 534 résumés relus, 162 corrigés, dont 36 erreurs de fait. Coquilles des fiches de la Ville corrigées sur toutes les fiches. Fruits du Zelkova du Caucase rétablis.
 - **Photos** : 521 espèces illustrées (502 avant). Le Bouleau de l'Himalaya montrait un autre bouleau. 225 crédits CC BY sur 227 ont leur version ; les deux autres viennent de BioLib, qui ne la donne pas.
 - **Script** : un clone neuf redonne les mêmes fichiers (caches texte commités, ~1 Mo), même hors ligne avec le CSV et les PDF. Une panne réseau ne passe plus pour « aucune photo ». `check_assets.py` vérifie les fusions et la fiche de chaque remarquable.
 
-Vérifié sur émulateur : mise à jour depuis la v1.6.0 avec des captures sur les 8 espèces, import d'une ancienne sauvegarde. APK : 109,2 Mo, comme avant.
+Vérifié sur émulateur : mise à jour depuis la v1.6.0 avec des captures sur les 8 espèces, import d'une ancienne sauvegarde. Les 5 dernières fusions sont venues après, vérifiées par les tests seulement. APK : 109,6 Mo (109,2 avant).
 
 ### Finitions (2026-12-27)
 
