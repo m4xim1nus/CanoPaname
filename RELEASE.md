@@ -46,7 +46,7 @@ RELEASE_KEY_PASSWORD=...
 Pour essayer une version sur son téléphone avant tout le monde, sans câble. Même clé et même `applicationId` que la vraie : elle s'installe par-dessus, données gardées. Obtainium ignore les pre-releases tant que « Include prereleases » est éteint, son réglage par défaut : les autres ne la voient pas.
 
 1. [ ] `main` propre, CI verte.
-2. [ ] `versionName = "X.Y.Z-rcN"` et un `versionCode` entre la version publiée et la prochaine, sinon la vraie ne s'installerait pas par-dessus. Pour la 1.7.0 (17000) : rc1 = 16901, rc2 = 16902, rc3 = 16903.
+2. [ ] `versionName = "X.Y.Z-rcN"` et un `versionCode` entre la version publiée et la prochaine, sinon la vraie ne s'installerait pas par-dessus. Pour la 1.7.0 (17000) : rc1 = 16901, rc2 = 16902, rc3 = 16903, rc4 = 16904.
 3. [ ] `python3 tools/clore_classements.py AAAA-MM-JJ` : `release.yml` l'exige aussi pour un rc. Donner une date **après** la vraie release, marge comprise (pour la 1.7.0 : 2027-01-31). Le script ne touche plus une date déjà posée : si la release glisse, la corriger à la main dans `classements-passes.json`.
 4. [ ] Pas d'entrée au `CHANGELOG.md`. Commit `chore: version de test vX.Y.Z-rcN`, push, CI verte, puis `git tag vX.Y.Z-rcN && git push origin vX.Y.Z-rcN`.
 5. [ ] Vérifier la signature de l'APK du brouillon, puis publier **en pre-release** :

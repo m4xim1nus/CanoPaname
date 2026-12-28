@@ -6,13 +6,13 @@ App perso, pas de calendrier engageant. Single-player, stockage local strict —
 
 **Ordre retenu** (validé par Max le 2026-12-27) :
 
-1. **Test et release**, en pause jusqu'au retour de Max à Paris (vers le 2027-01-05). Tout ce qui peut se tester hors de la rue est validé jusqu'à la rc2 ; la rc3 change la carte (étapes 17 et 20 du guide à refaire).
+1. **Test et release**, en pause jusqu'au retour de Max à Paris (vers le 2027-01-05). Tout ce qui peut se tester hors de la rue est validé jusqu'à la rc3 ; la rc4 ne change que les phrases de l'écran de chargement.
 2. **Synchro PWA** : maintenant, sur une branche ; mise en ligne avec la vraie release.
 3. ✅ **Identification** : cadrée le 2026-12-27, code après la release.
-4. Retour à Paris : test dans la rue, rc4 si besoin, release, mise en ligne de la PWA.
+4. Retour à Paris : test dans la rue, rc5 si besoin, release, mise en ligne de la PWA.
 5. **Dépendances**, puis le code d'*Identification*.
 
-**`main` est gelé jusqu'à la release** : seulement des corrections de la rc3 et de la documentation. Une rc4 doit pouvoir partir sans embarquer de code que Max n'a pas testé.
+**`main` est gelé jusqu'à la release** : seulement des corrections de la rc4 et de la documentation. Une rc5 doit pouvoir partir sans embarquer de code que Max n'a pas testé.
 
 Limite à tenir : *Variantes* publié avant les premières floraisons (fin février 2027).
 
@@ -37,7 +37,7 @@ Grosse passe avant la release, en deux temps : **hors rue** d'abord (Max est loi
 - « Qu'est-ce qu'on y voit ? » : seulement les saisons possibles à la date de la photo, à un mois près. La question posée juste après une photo garde le mois exact.
 - Bouton fleur : rien à changer. Les arbres qui n'apportent rien en ce moment disparaissent, les autres gardent leur aspect. Son utilité en hiver reste à juger dans la rue.
 
-**Retour de Max sur la rc2, la carte** (2026-12-28), corrigé dans la rc3 et sur la branche de la PWA. Specs :
+**Retour de Max sur la rc2, la carte** (2026-12-28), corrigé dans la rc3 et sur la branche de la PWA, validé par Max le même jour. Specs :
 
 1. **L'arbre touché reste visible.** Sa fiche s'ouvre en bas et le cachait s'il était en bas de l'écran.
    - Un anneau orange l'entoure tant que la fiche est ouverte. Fixe : un anneau animé redessinerait la carte sans fin.
@@ -48,6 +48,8 @@ Grosse passe avant la release, en deux temps : **hors rue** d'abord (Max est loi
    - Pion creux : fond crème, contour brun, comme une case à remplir. Ni vert (acquis), ni gris (espèce inconnue ; en plus, il se confond avec les commerces du fond de carte).
    - Icône de la variante là où elle tient, petit pion creux ailleurs ; elle grandit au zoom. Un arbre qui en offre plusieurs montre la plus rare : géant, bébé, puis la saison. La fiche les donne toutes.
    - Groupes creux aussi. « Toute l'espèce » et « Tout le genre » restent verts : ces arbres sont bien acquis.
+
+**Phrases de l'écran de chargement**, réécrites dans la rc4 et sur la branche de la PWA (demande de Max, 2026-12-28) : les anciennes contenaient des faits faux et beaucoup de remplissage. Chacune porte maintenant sa source, et le build s'arrête si l'inventaire dément une phrase (`tools/splash_tips.py`). Pour les lire : `docs/tips/index.html`. Au passage, la première phrase ne disparaît plus au bout d'une demi-seconde, et rien n'est coupé en grande police.
 
 Retour en arrière : la v1.6.0 ne s'installe pas par-dessus et ne lit pas les nouvelles sauvegardes (*Variantes* a changé la base et le format). Il faudrait désinstaller, remettre la v1.6.0 et importer le ZIP de l'étape 3 : ce qui a été capturé entre-temps serait perdu.
 
@@ -167,8 +169,8 @@ Liste de contrôle, déroulée sur émulateur le 2026-12-26 (GPS simulé, faux m
 Remettre la version web, au niveau de la v1.6.0, au niveau de l'app. Suivre le *Sync workflow* de son `CLAUDE.md`, avec trois différences tant que la 1.7.0 n'est pas publiée :
 
 - **Travailler sur une branche, jamais sur `main`** : chaque push sur son `main` met `canopaname.org` en ligne. Une branche poussée obtient une adresse d'aperçu en HTTPS, pratique pour tester sur téléphone. Fusion au moment de la vraie release.
-- **Source : le tag `v1.7.0-rc2`** (`pwa/ANDROID_TAG` et `sync-assets`). Avant la fusion, passer au tag `v1.7.0` et porter ce que la rue aura fait changer.
-- **Pas encore d'entrée 1.7.0 au `CHANGELOG.md`** : lire *Livré, pas encore publié* ci-dessus, et `git diff v1.6.0 v1.7.0-rc3`.
+- **Source : le tag `v1.7.0-rc4`** (`pwa/ANDROID_TAG` et `sync-assets`). Avant la fusion, passer au tag `v1.7.0` et porter ce que la rue aura fait changer.
+- **Pas encore d'entrée 1.7.0 au `CHANGELOG.md`** : lire *Livré, pas encore publié* ci-dessus, et `git diff v1.6.0 v1.7.0-rc4`.
 
 À faire :
 

@@ -1,6 +1,6 @@
-# Guide de test : v1.7.0-rc3
+# Guide de test : v1.7.0-rc4
 
-> **Partie 1 déjà faite ?** Dans Obtainium, installe la `v1.7.0-rc3` par-dessus, puis refais seulement les étapes **17 et 20** (loin de Paris : loupe → `12`, puis zoome). Ensuite, la partie 2.
+> **Partie 1 déjà faite ?** Dans Obtainium, installe la `v1.7.0-rc4` par-dessus, puis passe à la partie 2 : la carte de la rc3 est validée, la rc4 ne change que les phrases de l'écran de chargement.
 
 Un geste par étape, puis ce que tu dois voir. Les étapes sont numérotées : pour signaler un défaut, donne son numéro.
 
@@ -28,7 +28,7 @@ Encore dans la **v1.6.0** :
 Puis dans **Obtainium** :
 
 3. CanoPaname → options de l'app → active **Include prereleases** → cherche les mises à jour.
-   → `v1.7.0-rc3` est proposée (110 Mo).
+   → `v1.7.0-rc4` est proposée (110 Mo).
 4. Installe-la **par-dessus**. **Ne désinstalle jamais l'app** : cela efface tes photos.
    → Android parle de *mise à jour*, sans avertissement de signature. S'il refuse, arrête-toi et dis-le-moi.
 
@@ -155,4 +155,4 @@ Recharge le téléphone et note le niveau de batterie au départ.
 
 ---
 
-Quand tu as fini une partie, envoie-moi tes notes. Je corrige, et la version suivante (`v1.7.0-rc4`) arrivera par Obtainium de la même façon. Tu n'auras à revoir que les étapes concernées.
+Quand tu as fini une partie, envoie-moi tes notes. Je corrige, et la version suivante (`v1.7.0-rc5`) arrivera par Obtainium de la même façon. Tu n'auras à revoir que les étapes concernées.

@@ -54,8 +54,8 @@ android {
         applicationId = "app.arbre"
         minSdk = 26
         targetSdk = 35
-        versionCode = 16903
-        versionName = "1.7.0-rc3"
+        versionCode = 16904
+        versionName = "1.7.0-rc4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
     }
