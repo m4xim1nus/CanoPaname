@@ -364,9 +364,11 @@ private suspend fun observeQuickFilter(host: MapHost, app: ArbresApp, map: MapLi
                 // Borne courte : le subset peut n'avoir aucun arbre à l'écran.
                 awaitArbresRendered(host, map, SWAP_TIMEOUT_MS, PinLayers.FILTER)
                 PinLayers.CORPUS.setVisible(style, false)
+                PinLayers.FILTER.setIconesVisibles(style, true)
                 host.appliedQuickFilter = filter
                 Log.i(TAG, "Filtre rapide ${filter.label}, ${json.length / 1_000} ko (${SystemClock.elapsedRealtime() - startedAtMs} ms)")
             } else if (subsetShown) {
+                PinLayers.FILTER.setIconesVisibles(style, false)
                 PinLayers.CORPUS.setVisible(style, true)
                 host.appliedQuickFilter = null
                 awaitArbresRendered(host, map, SWAP_TIMEOUT_MS, PinLayers.CORPUS)

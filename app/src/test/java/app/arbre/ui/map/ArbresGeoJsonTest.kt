@@ -1,5 +1,7 @@
 package app.arbre.ui.map
 
+import app.arbre.data.FiltreArbres
+import app.arbre.data.Variante
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -111,6 +113,18 @@ class ArbresGeoJsonTest {
         assertEquals(listOf(1L, 4L), out.map { it.id })
         assertEquals(listOf(1, 1), out.map { it.discovered })
         assertEquals(listOf(0, 1), out.map { it.discoveredRemarquable })
+    }
+
+    @Test
+    fun le_filtre_pose_sa_variante_sur_les_pions() {
+        val filtre = object : FiltreArbres {
+            override fun garde(arbreId: Long, sk: Int) = sk != 1
+            override fun variante(arbreId: Long, sk: Int) = Variante.GEANT.takeIf { sk == 77 }
+        }
+        val json = buildArbresGeoJson(corpus.toByteArray(), setOf(7, 77), emptySet(), filtre)
+        val features = JSONObject(json).getJSONArray("features")
+        val v = List(features.length()) { features.getJSONObject(it).getJSONObject("properties").optInt(VARIANTE, 0) }
+        assertEquals(listOf(0, Variante.GEANT.bit), v)
     }
 
     @Test

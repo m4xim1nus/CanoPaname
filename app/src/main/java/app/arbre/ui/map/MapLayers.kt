@@ -3,8 +3,16 @@ package app.arbre.ui.map
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import app.arbre.data.Variante
+import app.arbre.ui.common.icone
 import app.arbre.ui.theme.MapColors
 import kotlin.coroutines.resume
+import kotlin.math.roundToInt
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import org.maplibre.android.maps.MapView
@@ -32,6 +40,21 @@ private val PIN_GREEN: String = MapColors.PIN_GREEN
 private val PIN_ORANGE: String = MapColors.PIN_ORANGE
 private val PIN_GREY: String = MapColors.PIN_GREY
 private val CLUSTER_MIXED: String = MapColors.CLUSTER_MIXED
+private const val CREUX_FOND = MapColors.CREUX_FOND
+private const val CREUX_TRAIT = MapColors.CREUX_TRAIT
+
+/** Propriété écrite par `buildArbresGeoJson` : `Variante.bit` à montrer. */
+internal const val VARIANTE = "v"
+private const val VARIANTES_COUNT = "v_count"
+private const val IMAGE_VARIANTE = "variante-"
+
+/** Côté de l'icône au zoom 18 et plus. */
+internal const val TAILLE_ICONE_DP = 33f
+
+/** Ordre de placement des icônes quand elles se gênent. */
+private val VARIANTES_PAR_RARETE = listOf(Variante.GEANT, Variante.BEBE) + Variante.SAISONS
+
+private fun couleur(hex: String): Expression = Expression.color(Color.parseColor(hex))
 
 /**
  * Une source d'arbres clusterisée et ses trois layers (pins, bulles, comptes).
@@ -42,7 +65,8 @@ private val CLUSTER_MIXED: String = MapColors.CLUSTER_MIXED
  * - [FILTER] : le subset du filtre rapide. Filtrer remplit cette source et cache
  *   [CORPUS] ; défiltrer ne fait que le ré-afficher — rien à re-parser ni à
  *   regrouper. Ses layers sont SOUS celles du corpus : pendant la bascule, les
- *   deux sont visibles et le corpus masque le subset.
+ *   deux sont visibles et le corpus masque le subset. En mode variantes (propriété
+ *   `v`), pins et bulles y sont creux, avec l'icône de la variante là où elle tient.
  *
  * La carte filtrée (`FilteredMap`) n'a que [CORPUS], rempli du seul subset.
  */
@@ -55,6 +79,9 @@ internal enum class PinLayers(prefix: String) {
     val pointsId = "$prefix-points"
     val clustersId = "$prefix-clusters"
     val countId = "$prefix-cluster-count"
+
+    /** Icônes du mode variantes : [FILTER] seulement. */
+    val variantesId = "$prefix-variantes"
 
     /** Main thread : MapLibre refuse de construire une source ailleurs. */
     fun newSource(): GeoJsonSource = GeoJsonSource(
@@ -91,7 +118,16 @@ internal enum class PinLayers(prefix: String) {
                     Expression.toNumber(Expression.get("discovered_remarquable_count"))
                 ),
                 Expression.coalesce(Expression.get("discovered_remarquable"), Expression.literal(0))
-            ),
+            )
+            .apply {
+                if (this@PinLayers == FILTER) {
+                    withClusterProperty(
+                        VARIANTES_COUNT,
+                        Expression.sum(Expression.accumulated(), Expression.toNumber(Expression.get(VARIANTES_COUNT))),
+                        switchCase(has(VARIANTE), literal(1), literal(0)),
+                    )
+                }
+            },
     )
 
     /**
@@ -106,8 +142,8 @@ internal enum class PinLayers(prefix: String) {
         val points = CircleLayer(pointsId, sourceId).withProperties(
             PropertyFactory.circleRadius(5f),
             PropertyFactory.circleColor(PIN_GREY),
-            PropertyFactory.circleStrokeColor("#FFFFFF"),
-            PropertyFactory.circleStrokeWidth(1f),
+            PropertyFactory.circleStrokeColor(siVariante(couleur(CREUX_TRAIT), couleur("#FFFFFF"))),
+            PropertyFactory.circleStrokeWidth(siVariante(literal(1.5f), literal(1f))),
         )
         points.setFilter(not(has("point_count")))
 
@@ -120,18 +156,21 @@ internal enum class PinLayers(prefix: String) {
         // pour un label et l'expression silencieusement ignorée).
         val clusters = CircleLayer(clustersId, sourceId).withProperties(
             PropertyFactory.circleColor(
-                Expression.switchCase(
-                    Expression.eq(
-                        Expression.toNumber(Expression.get("discovered_count")),
-                        Expression.literal(0)
+                siGroupeDeVariantes(
+                    couleur(CREUX_FOND),
+                    Expression.switchCase(
+                        Expression.eq(
+                            Expression.toNumber(Expression.get("discovered_count")),
+                            Expression.literal(0)
+                        ),
+                        couleur(PIN_GREY),
+                        Expression.eq(
+                            Expression.toNumber(Expression.get("discovered_count")),
+                            Expression.toNumber(Expression.get("point_count"))
+                        ),
+                        couleur(PIN_GREEN),
+                        couleur(CLUSTER_MIXED)
                     ),
-                    Expression.color(android.graphics.Color.parseColor(PIN_GREY)),
-                    Expression.eq(
-                        Expression.toNumber(Expression.get("discovered_count")),
-                        Expression.toNumber(Expression.get("point_count"))
-                    ),
-                    Expression.color(android.graphics.Color.parseColor(PIN_GREEN)),
-                    Expression.color(android.graphics.Color.parseColor(CLUSTER_MIXED))
                 )
             ),
             // Ring orange ssi ≥1 remarquable a été capturé dans le cluster.
@@ -140,31 +179,37 @@ internal enum class PinLayers(prefix: String) {
             // le projet — si MapLibre Native 11.11.0 venait à ne pas la supporter,
             // fallback double-layer (ring orange filtré dédié, sous la principale).
             PropertyFactory.circleStrokeColor(
-                Expression.switchCase(
-                    Expression.gt(
-                        Expression.toNumber(Expression.get("discovered_remarquable_count")),
-                        Expression.literal(0)
+                siGroupeDeVariantes(
+                    couleur(CREUX_TRAIT),
+                    Expression.switchCase(
+                        Expression.gt(
+                            Expression.toNumber(Expression.get("discovered_remarquable_count")),
+                            Expression.literal(0)
+                        ),
+                        couleur(PIN_ORANGE),
+                        couleur("#FFFFFF")
                     ),
-                    Expression.color(android.graphics.Color.parseColor(PIN_ORANGE)),
-                    Expression.color(android.graphics.Color.parseColor("#FFFFFF"))
                 )
             ),
             PropertyFactory.circleStrokeWidth(
-                Expression.switchCase(
-                    Expression.gt(
-                        Expression.toNumber(Expression.get("discovered_remarquable_count")),
-                        Expression.literal(0)
+                siGroupeDeVariantes(
+                    literal(2f),
+                    Expression.switchCase(
+                        Expression.gt(
+                            Expression.toNumber(Expression.get("discovered_remarquable_count")),
+                            Expression.literal(0)
+                        ),
+                        Expression.literal(3f),
+                        Expression.literal(2f)
                     ),
-                    Expression.literal(3f),
-                    Expression.literal(2f)
                 )
             ),
-            PropertyFactory.circleOpacity(0.85f),
+            PropertyFactory.circleOpacity(siGroupeDeVariantes(literal(0.95f), literal(0.85f))),
             PropertyFactory.circleRadius(20f),
         )
         clusters.setFilter(has("point_count"))
 
-        // Compte du cluster, en blanc, centré.
+        // Compte du cluster, centré.
         // textFont DOIT pointer une fontstack que le style sert : OpenFreeMap
         // "liberty" sert "Noto Sans Regular". Une fontstack absente déclenche un
         // 404 sur /fonts/ qui invalide le rendu de toute la source côté natif.
@@ -174,22 +219,65 @@ internal enum class PinLayers(prefix: String) {
                 PropertyFactory.textField(Expression.toString(get("point_count"))),
                 PropertyFactory.textFont(arrayOf("Noto Sans Regular")),
                 PropertyFactory.textSize(12f),
-                PropertyFactory.textColor("#FFFFFF"),
+                PropertyFactory.textColor(siGroupeDeVariantes(couleur(CREUX_TRAIT), couleur("#FFFFFF"))),
                 PropertyFactory.textAllowOverlap(true),
                 PropertyFactory.textIgnorePlacement(true),
             )
         }
         count.setFilter(has("point_count"))
         val visibility = if (this == CORPUS) Property.VISIBLE else Property.NONE
-        return listOf(points, clusters, count)
+        return listOfNotNull(points, variantes(), clusters, count)
             .onEach { it.setProperties(PropertyFactory.visibility(visibility)) }
     }
+
+    /**
+     * Chaque icône évite les autres : dans un alignement serré, seules celles qui
+     * tiennent s'affichent, les plus rares d'abord. Le pion creux reste dessous.
+     */
+    private fun variantes(): Layer? {
+        if (this != FILTER) return null
+        val rangs = VARIANTES_PAR_RARETE.withIndex().flatMap { (rang, v) -> listOf(literal(v.bit), literal(rang)) }
+        return SymbolLayer(variantesId, sourceId).withProperties(
+            PropertyFactory.iconImage(Expression.concat(literal(IMAGE_VARIANTE), Expression.toString(get(VARIANTE)))),
+            // Pleine taille au zoom 18, où l'on marche vers l'arbre ; aux deux tiers de loin.
+            PropertyFactory.iconSize(
+                Expression.interpolate(
+                    Expression.linear(),
+                    Expression.zoom(),
+                    Expression.stop(15, 0.667f),
+                    Expression.stop(18, 1f),
+                ),
+            ),
+            PropertyFactory.iconPadding(0f),
+            PropertyFactory.symbolSortKey(match(get(VARIANTE), *rangs.toTypedArray(), literal(rangs.size))),
+        ).apply { setFilter(has(VARIANTE)) }
+    }
+
+    /** Sur [FILTER], [creux] pour un arbre du mode variantes. Le corpus n'en a jamais. */
+    private fun siVariante(creux: Expression, sinon: Expression): Expression =
+        if (this == FILTER) switchCase(has(VARIANTE), creux, sinon) else sinon
+
+    private fun siGroupeDeVariantes(creux: Expression, sinon: Expression): Expression =
+        if (this == FILTER) {
+            switchCase(Expression.gt(Expression.toNumber(get(VARIANTES_COUNT)), literal(0)), creux, sinon)
+        } else {
+            sinon
+        }
+
+    /** Couleur des pins isolés : la découverte, sauf en mode variantes où tout est acquis et reste à varier. */
+    fun couleurDesPins(decouverte: Expression): Expression = siVariante(couleur(CREUX_FOND), decouverte)
 
     fun setVisible(style: Style, visible: Boolean) {
         val value = if (visible) Property.VISIBLE else Property.NONE
         for (id in listOf(pointsId, clustersId, countId)) {
             style.getLayer(id)?.setProperties(PropertyFactory.visibility(value))
         }
+    }
+
+    /** À part : plus larges qu'un pin, les icônes dépasseraient sous le corpus pendant une bascule. */
+    fun setIconesVisibles(style: Style, visible: Boolean) {
+        style.getLayer(variantesId)
+            ?.setProperties(PropertyFactory.visibility(if (visible) Property.VISIBLE else Property.NONE))
     }
 
     /**
@@ -231,11 +319,38 @@ internal enum class PinLayers(prefix: String) {
  * `layerAbove(CORPUS.countId)`, il fait planter MapLibre en natif si la layer
  * manque, y compris quand MapLibre le repose seul après un changement de style.
  */
-internal fun Style.Builder.withPins(sets: List<PinLayers>, withLabels: Boolean): Style.Builder = apply {
+internal fun Style.Builder.withPins(context: Context, sets: List<PinLayers>, withLabels: Boolean): Style.Builder = apply {
+    if (PinLayers.FILTER in sets) {
+        for (v in Variante.entries) withImage(IMAGE_VARIANTE + v.bit, pionCreux(context, v))
+    }
     for (set in sets) {
         withSource(set.newSource())
         withLayers(*set.newLayers(withLabels).toTypedArray())
     }
+}
+
+/** Icône de [variante] dans un pion creux, à sa plus grande taille (cf. `iconSize`). */
+private fun pionCreux(context: Context, variante: Variante): Bitmap {
+    val dp = context.resources.displayMetrics.density
+    val cote = (TAILLE_ICONE_DP * dp).roundToInt()
+    val bitmap = Bitmap.createBitmap(context.resources.displayMetrics, cote, cote, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val trait = 2.4f * dp
+    val pinceau = Paint(Paint.ANTI_ALIAS_FLAG)
+    val rayon = (cote - trait) / 2f
+    pinceau.color = Color.parseColor(CREUX_FOND)
+    canvas.drawCircle(cote / 2f, cote / 2f, rayon, pinceau)
+    pinceau.color = Color.parseColor(CREUX_TRAIT)
+    pinceau.style = Paint.Style.STROKE
+    pinceau.strokeWidth = trait
+    canvas.drawCircle(cote / 2f, cote / 2f, rayon, pinceau)
+    val marge = (cote * 0.18f).roundToInt()
+    checkNotNull(context.getDrawable(variante.icone)).mutate().run {
+        setTint(Color.parseColor(CREUX_TRAIT))
+        setBounds(marge, marge, cote - marge, cote - marge)
+        draw(canvas)
+    }
+    return bitmap
 }
 
 /**
@@ -252,9 +367,10 @@ internal fun applyDiscoveryColor(
     capturedSpecies: Set<Int>,
     capturedRemarquables: Set<Long>,
 ) {
-    val color = PropertyFactory.circleColor(buildDiscoveryExpression(capturedSpecies, capturedRemarquables))
+    val decouverte = buildDiscoveryExpression(capturedSpecies, capturedRemarquables)
     for (set in PinLayers.entries) {
-        (style.getLayer(set.pointsId) as? CircleLayer)?.setProperties(color)
+        val couleur = PropertyFactory.circleColor(set.couleurDesPins(decouverte))
+        (style.getLayer(set.pointsId) as? CircleLayer)?.setProperties(couleur)
     }
 }
 

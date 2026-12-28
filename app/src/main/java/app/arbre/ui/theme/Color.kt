@@ -24,6 +24,10 @@ object MapColors {
     const val PIN_ORANGE: String = "#FB8C00"
     const val PIN_GREY: String = "#9E9E9E"
     const val CLUSTER_MIXED: String = "#81C784"
+
+    /** Pion creux d'une variante à prendre : une case vide, ni verte (acquis) ni grise (inconnu). */
+    const val CREUX_FOND: String = "#F5F1E6"
+    const val CREUX_TRAIT: String = "#6D4C41"
 }
 
 // Thème « Herbier » : fonds crème, cartes vert tendre et beige écorce ; en sombre,

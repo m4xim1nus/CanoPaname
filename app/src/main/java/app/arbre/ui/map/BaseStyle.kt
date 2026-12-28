@@ -50,17 +50,18 @@ private class LoadedStyle(val style: Style, val isFallback: Boolean)
  * ses requêtes, une attente qui courrait là basculerait en repli sans que le
  * réseau soit en cause.
  *
- * Les layers d'arbres [pins] arrivent avec le style (cf. [withPins]).
+ * Les layers d'arbres [pins] arrivent avec le style (cf. [withPins]), le repère de l'arbre ouvert aussi.
  * Main thread.
  */
 private suspend fun loadStyleOrFallback(
+    context: Context,
     map: MapLibreMap,
     url: String,
     pins: List<PinLayers>,
     isRendering: () -> Boolean,
 ): LoadedStyle {
     val online = CompletableDeferred<Style>()
-    map.setStyle(Style.Builder().fromUri(url).withPins(pins, withLabels = true))
+    map.setStyle(Style.Builder().fromUri(url).withPins(context, pins, withLabels = true).withRepere())
     // `getStyle` et pas le callback de `setStyle` : MapLibre jette ce dernier au
     // premier échec réseau, alors qu'il continue de réessayer (1 s, 2 s, 4 s…).
     map.getStyle { online.complete(it) }
@@ -75,7 +76,8 @@ private suspend fun loadStyleOrFallback(
     }
     Log.w(TAG, "Style injoignable après $STYLE_TIMEOUT_MS ms — fond de repli")
     val fallback = CompletableDeferred<Style>()
-    map.setStyle(Style.Builder().fromJson(FALLBACK_STYLE_JSON).withPins(pins, withLabels = false)) { fallback.complete(it) }
+    val builder = Style.Builder().fromJson(FALLBACK_STYLE_JSON).withPins(context, pins, withLabels = false).withRepere()
+    map.setStyle(builder) { fallback.complete(it) }
     return LoadedStyle(fallback.await(), isFallback = true)
 }
 
@@ -97,7 +99,7 @@ internal suspend fun runWithStyle(
     var failedReturns = -1
     while (true) {
         slot.style = null
-        val loaded = loadStyleOrFallback(map, url, pins) { slot.rendering.value }
+        val loaded = loadStyleOrFallback(context, map, url, pins) { slot.rendering.value }
         slot.style = loaded.style
         if (loaded.isFallback) failedReturns++
         slot.baseMapMissing = loaded.isFallback && failedReturns == 0

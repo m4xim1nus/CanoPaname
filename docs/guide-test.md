@@ -1,6 +1,6 @@
-# Guide de test : v1.7.0-rc2
+# Guide de test : v1.7.0-rc3
 
-> **Partie 1 déjà faite avec la rc1 ?** Dans Obtainium, installe la `v1.7.0-rc2` par-dessus, puis refais seulement les étapes **13 et 14**. Ensuite, la partie 2.
+> **Partie 1 déjà faite ?** Dans Obtainium, installe la `v1.7.0-rc3` par-dessus, puis refais seulement les étapes **17 et 20** (loin de Paris : loupe → `12`, puis zoome). Ensuite, la partie 2.
 
 Un geste par étape, puis ce que tu dois voir. Les étapes sont numérotées : pour signaler un défaut, donne son numéro.
 
@@ -28,7 +28,7 @@ Encore dans la **v1.6.0** :
 Puis dans **Obtainium** :
 
 3. CanoPaname → options de l'app → active **Include prereleases** → cherche les mises à jour.
-   → `v1.7.0-rc2` est proposée (110 Mo).
+   → `v1.7.0-rc3` est proposée (110 Mo).
 4. Installe-la **par-dessus**. **Ne désinstalle jamais l'app** : cela efface tes photos.
    → Android parle de *mise à jour*, sans avertissement de signature. S'il refuse, arrête-toi et dis-le-moi.
 
@@ -73,13 +73,15 @@ Puis dans **Obtainium** :
 16. Ouvre une de tes photos, puis touche l'icône **carte** en haut à gauche.
     → La carte vole jusqu'à l'arbre, qui pulse. Tu es à Paris : reste-y pour la suite, en dézoomant un peu.
 17. Touche des arbres, dans un alignement serré.
-    → C'est bien celui que tu visais qui s'ouvre.
+    → C'est bien celui que tu visais qui s'ouvre : un anneau orange l'entoure.
+    → Touches-en un tout en bas de l'écran : la carte glisse, il reste visible au-dessus de la fiche. Est-ce naturel, ou gênant ?
 18. Dézoome, puis touche un groupe.
     → La carte zoome dessus.
 19. Sur un arbre **vert** très commun (platane, marronnier) : **Toute l'espèce**, puis le **✕** en haut.
     → Il fallait ~42 s avant. Compte les secondes, pour le filtre et pour le ✕.
 20. Touche le bouton **fleur**.
-    → Il ne reste que les arbres qui t'apporteraient une variante en ce moment, au bout de quelques secondes. Compte-les, puis touche le ✕.
+    → Il ne reste que les arbres qui t'apporteraient une variante en ce moment, au bout de quelques secondes. Compte-les.
+    → Ils sont **creux**, crème et brun, avec une icône là où elle tient. Comprends-tu sans réfléchir qu'ils restent à prendre ? Touche une icône, puis le ✕.
 21. Fiche d'une espèce commune → **Voir sur la carte**, tout en bas.
     → L'animation d'attente reste-t-elle fluide ? Au bout de combien de secondes les arbres arrivent-ils ?
 22. **Loupe** en haut à gauche → tape `12`, touche le 12ᵉ.
@@ -153,4 +155,4 @@ Recharge le téléphone et note le niveau de batterie au départ.
 
 ---
 
-Quand tu as fini une partie, envoie-moi tes notes. Je corrige, et la version suivante (`v1.7.0-rc3`) arrivera par Obtainium de la même façon. Tu n'auras à revoir que les étapes concernées.
+Quand tu as fini une partie, envoie-moi tes notes. Je corrige, et la version suivante (`v1.7.0-rc4`) arrivera par Obtainium de la même façon. Tu n'auras à revoir que les étapes concernées.

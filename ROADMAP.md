@@ -2,17 +2,17 @@
 
 App perso, pas de calendrier engageant. Single-player, stockage local strict — pas de cloud, pas de multi-device synchronisé. Ce doc est le **plan opérationnel** (rythme : une session par cycle) : pour la vérité release voir `CHANGELOG.md`, pour les idées non planifiées voir `BACKLOG.md`. Process décrit dans `CLAUDE.md` (section *Workflow & docs*).
 
-**Où on en est (2026-12-27)** : v1.6.0 publiée. `main` contient en plus Écho, les correctifs de l'audit, Justesse, Fluidité, Variantes, Finitions et Données, pas encore publiés. Plus rien à coder avant le test de Max.
+**Où on en est (2026-12-28)** : v1.6.0 publiée. `main` contient en plus Écho, les correctifs de l'audit, Justesse, Fluidité, Variantes, Finitions et Données, pas encore publiés. Plus rien à coder avant le test de Max.
 
 **Ordre retenu** (validé par Max le 2026-12-27) :
 
-1. **Test et release**, en pause jusqu'au retour de Max à Paris (vers le 2027-01-05). Tout ce qui peut se tester hors de la rue est validé, rc2 comprise.
+1. **Test et release**, en pause jusqu'au retour de Max à Paris (vers le 2027-01-05). Tout ce qui peut se tester hors de la rue est validé jusqu'à la rc2 ; la rc3 change la carte (étapes 17 et 20 du guide à refaire).
 2. **Synchro PWA** : maintenant, sur une branche ; mise en ligne avec la vraie release.
 3. ✅ **Identification** : cadrée le 2026-12-27, code après la release.
-4. Retour à Paris : test dans la rue, rc3 si besoin, release, mise en ligne de la PWA.
+4. Retour à Paris : test dans la rue, rc4 si besoin, release, mise en ligne de la PWA.
 5. **Dépendances**, puis le code d'*Identification*.
 
-**`main` est gelé jusqu'à la release** : seulement des corrections de la rc2 et de la documentation. Une rc3 doit pouvoir partir sans embarquer de code que Max n'a pas testé.
+**`main` est gelé jusqu'à la release** : seulement des corrections de la rc3 et de la documentation. Une rc4 doit pouvoir partir sans embarquer de code que Max n'a pas testé.
 
 Limite à tenir : *Variantes* publié avant les premières floraisons (fin février 2027).
 
@@ -36,6 +36,18 @@ Grosse passe avant la release, en deux temps : **hors rue** d'abord (Max est loi
 - Bloc Variantes de la fiche espèce : une ligne de petites vignettes au lieu d'une grille, icône toujours visible sur la photo, rien du tout tant qu'aucune variante n'est gagnée.
 - « Qu'est-ce qu'on y voit ? » : seulement les saisons possibles à la date de la photo, à un mois près. La question posée juste après une photo garde le mois exact.
 - Bouton fleur : rien à changer. Les arbres qui n'apportent rien en ce moment disparaissent, les autres gardent leur aspect. Son utilité en hiver reste à juger dans la rue.
+
+**Retour de Max sur la rc2, la carte** (2026-12-28), corrigé dans la rc3 et sur la branche de la PWA. Specs :
+
+1. **L'arbre touché reste visible.** Sa fiche s'ouvre en bas et le cachait s'il était en bas de l'écran.
+   - Un anneau orange l'entoure tant que la fiche est ouverte. Fixe : un anneau animé redessinerait la carte sans fin.
+   - Si la fiche le recouvre, la carte glisse juste assez pour le ramener au-dessus d'elle, sans changer de zoom. Sinon, elle ne bouge pas.
+   - À la fermeture, la carte reste où elle est : un second mouvement non demandé désoriente plus qu'il n'aide.
+   - Une fiche très longue laisse toujours voir une bande de carte ; elle défile.
+2. **Le mode variantes a ses propres pions.** Vert veut dire « capturé » partout ailleurs, et là il désignait ce qui reste à prendre.
+   - Pion creux : fond crème, contour brun, comme une case à remplir. Ni vert (acquis), ni gris (espèce inconnue ; en plus, il se confond avec les commerces du fond de carte).
+   - Icône de la variante là où elle tient, petit pion creux ailleurs ; elle grandit au zoom. Un arbre qui en offre plusieurs montre la plus rare : géant, bébé, puis la saison. La fiche les donne toutes.
+   - Groupes creux aussi. « Toute l'espèce » et « Tout le genre » restent verts : ces arbres sont bien acquis.
 
 Retour en arrière : la v1.6.0 ne s'installe pas par-dessus et ne lit pas les nouvelles sauvegardes (*Variantes* a changé la base et le format). Il faudrait désinstaller, remettre la v1.6.0 et importer le ZIP de l'étape 3 : ce qui a été capturé entre-temps serait perdu.
 
@@ -156,7 +168,7 @@ Remettre la version web, au niveau de la v1.6.0, au niveau de l'app. Suivre le *
 
 - **Travailler sur une branche, jamais sur `main`** : chaque push sur son `main` met `canopaname.org` en ligne. Une branche poussée obtient une adresse d'aperçu en HTTPS, pratique pour tester sur téléphone. Fusion au moment de la vraie release.
 - **Source : le tag `v1.7.0-rc2`** (`pwa/ANDROID_TAG` et `sync-assets`). Avant la fusion, passer au tag `v1.7.0` et porter ce que la rue aura fait changer.
-- **Pas encore d'entrée 1.7.0 au `CHANGELOG.md`** : lire *Livré, pas encore publié* ci-dessus, et `git diff v1.6.0 v1.7.0-rc2`.
+- **Pas encore d'entrée 1.7.0 au `CHANGELOG.md`** : lire *Livré, pas encore publié* ci-dessus, et `git diff v1.6.0 v1.7.0-rc3`.
 
 À faire :
 

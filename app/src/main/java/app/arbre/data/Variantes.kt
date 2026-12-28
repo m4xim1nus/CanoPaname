@@ -189,8 +189,8 @@ class VariantesCatalogue(
 
 /** Ce qu'il reste à prendre en ce moment, prêt à filtrer la carte. */
 data class VariantesAPrendre(
-    /** Espèces dont tous les arbres sont à voir : une saison manquante est en cours. */
-    val especes: Set<Int>,
+    /** Espèces dont tous les arbres sont à voir, avec la saison manquante en cours (la 1re s'il y en a plusieurs). */
+    val saisons: Map<Int, Variante>,
     /** Espèces dont seuls les bébés, ou les géants, sont à voir. */
     val bebes: Set<Int>,
     val geants: Set<Int>,
@@ -198,6 +198,14 @@ data class VariantesAPrendre(
     val variantes: Set<Variante>,
 ) {
     val rien: Boolean get() = variantes.isEmpty()
+
+    /**
+     * Ce que la carte montre sur un arbre de l'espèce [sk] et de cette [taille] ; `null` =
+     * rien à y prendre. La taille d'abord : bien plus rare qu'une saison, qui se voit sur
+     * toute l'espèce.
+     */
+    fun surUnArbre(sk: Int, taille: Variante?): Variante? =
+        taille?.takeIf { sk in if (it == Variante.BEBE) bebes else geants } ?: saisons[sk]
 }
 
 /** Où en est le joueur. Pur, recalculé à chaque capture ou étiquette. */
@@ -249,14 +257,14 @@ class EtatVariantes(
     }
 
     fun aPrendre(mois: Int, parmi: Set<Int> = especes): VariantesAPrendre {
-        val enSaison = HashSet<Int>()
+        val enSaison = HashMap<Int, Variante>()
         val bebes = HashSet<Int>()
         val geants = HashSet<Int>()
         val variantes = HashSet<Variante>()
         for (sk in parmi) {
             val manquantes = manquantes(sk)
             val saisons = saisonsPlausibles(sk, mois)
-            if (saisons.isNotEmpty()) enSaison += sk
+            saisons.minOrNull()?.let { enSaison[sk] = it }
             if (Variante.BEBE in manquantes) bebes += sk
             if (Variante.GEANT in manquantes) geants += sk
             variantes += saisons

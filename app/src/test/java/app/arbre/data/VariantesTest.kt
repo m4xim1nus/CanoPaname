@@ -138,11 +138,21 @@ class VariantesTest {
     @Test
     fun a_prendre_en_ete_seulement_les_tailles() {
         val ete = etat(0 to setOf(Variante.GEANT)).aPrendre(7)
-        assertEquals(VariantesAPrendre(emptySet(), setOf(0), emptySet(), setOf(Variante.BEBE)), ete)
+        assertEquals(VariantesAPrendre(emptyMap(), setOf(0), emptySet(), setOf(Variante.BEBE)), ete)
         val octobre = etat().aPrendre(10)
-        assertEquals(setOf(0, 2), octobre.especes)
-        assertEquals(setOf(2), etat().aPrendre(10, setOf(2)).especes)
+        assertEquals(setOf(0, 2), octobre.saisons.keys)
+        assertEquals(setOf(2), etat().aPrendre(10, setOf(2)).saisons.keys)
         assertTrue(etat().aPrendre(7, setOf(1)).rien)
+    }
+
+    @Test
+    fun la_carte_montre_la_plus_rare() {
+        val octobre = etat(0 to setOf(Variante.BEBE)).aPrendre(10)
+        assertEquals(Variante.GEANT, octobre.surUnArbre(0, Variante.GEANT))
+        assertEquals("bébé déjà pris", Variante.AUTOMNE, octobre.surUnArbre(0, Variante.BEBE))
+        assertEquals(Variante.AUTOMNE, octobre.surUnArbre(2, null))
+        assertNull(octobre.surUnArbre(1, null))
+        assertNull(etat().aPrendre(7).surUnArbre(0, null))
     }
 
     @Test

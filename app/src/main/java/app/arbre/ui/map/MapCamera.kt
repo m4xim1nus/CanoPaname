@@ -108,10 +108,20 @@ internal fun handleMapClick(
     val slop = TOUCH_SLOP_DP * density
     val touch = RectF(pixel.x - slop, pixel.y - slop, pixel.x + slop, pixel.y + slop)
 
-    // Une seule requête : chacune attend le render thread.
+    // Une seule requête en général : chacune attend le render thread.
     val layers = PinLayers.entries.flatMap { listOf(it.clustersId, it.pointsId) }
+    val candidats = map.queryRenderedFeatures(touch, *layers.toTypedArray())
+    // Mode variantes : une icône couvre les pions voisins. Le doigt posé dessus la vise,
+    // elle, sauf si un groupe est dessiné par-dessus.
+    val icones = if (candidats.any { it.hasProperty(VARIANTE) }) {
+        map.queryRenderedFeatures(pixel, PinLayers.FILTER.variantesId, PinLayers.FILTER.clustersId)
+            .takeIf { dessous -> dessous.none { it.hasProperty("point_count") } }
+            .orEmpty()
+    } else {
+        emptyList()
+    }
     val touche = plusProcheDuDoigt(
-        candidats = map.queryRenderedFeatures(touch, *layers.toTypedArray()),
+        candidats = icones.ifEmpty { candidats },
         distanceAuCentre = { feature ->
             feature.position()?.let(map.projection::toScreenLocation)
                 ?.let { centre -> hypot(centre.x - pixel.x, centre.y - pixel.y) }
@@ -119,8 +129,9 @@ internal fun handleMapClick(
         },
         rayon = { (if (it.hasProperty("point_count")) CLUSTER_RADIUS_DP else PIN_RADIUS_DP) * density },
     ) ?: return false
+    // Un groupe ou un arbre choisi : le recadrage GPS auto n'en éloigne plus la carte.
+    camera.userMoved = true
     if (touche.hasProperty("point_count")) {
-        camera.userMoved = true
         val zoom = zoomAfterClusterTap(map.cameraPosition.zoom, map.maxZoomLevel)
         map.animateCamera(CameraUpdateFactory.newLatLngZoom(touche.position() ?: latLng, zoom))
         return true
@@ -128,6 +139,8 @@ internal fun handleMapClick(
 
     val id = touche.getNumberProperty("id")?.toLong()
     return if (id != null) {
+        // Un recentrage encore en attente du GPS éloignerait la carte de l'arbre ouvert.
+        camera.awaitingFirstFix = false
         viewModel.openDetail(id)
         true
     } else {

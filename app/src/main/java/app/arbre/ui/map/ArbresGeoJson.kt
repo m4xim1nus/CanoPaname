@@ -15,6 +15,7 @@ private val REMARQUABLE_TRUE = ",\"remarquable\":true".toByteArray(US_ASCII)
 private val FEATURE_END = "}}".toByteArray(US_ASCII)
 private val COLLECTION_END = "]".toByteArray(US_ASCII)
 private val DISCOVERED = ",\"discovered\":1".toByteArray(US_ASCII)
+private val V = ",\"$VARIANTE\":".toByteArray(US_ASCII)
 private val DISCOVERED_REMARQUABLE = ",\"discovered_remarquable\":1".toByteArray(US_ASCII)
 
 /**
@@ -27,6 +28,8 @@ private val DISCOVERED_REMARQUABLE = ",\"discovered_remarquable\":1".toByteArray
  *   capturée, ou remarquable lui-même capturé) et `discovered_remarquable: 1`
  *   sur les remarquables capturés. Supercluster les additionne pour colorer les
  *   clusters (cf. `PinLayers`).
+ * - **Variante** — `v` = `Variante.bit` à montrer sur le pion, si [filtre] en donne une. Elle
+ *   remplace alors la découverte : l'arbre est forcément acquis.
  * - **Compacité** — `remarquable: false` et les 0 ne sont pas écrits : une
  *   propriété absente vaut `false` ou 0. `setGeoJson` copie la chaîne sur le main
  *   thread et MapLibre garde chaque propriété en mémoire, donc chaque octet
@@ -77,8 +80,14 @@ internal fun buildArbresGeoJson(
         out.append(raw, start, idEnd)
         if (remarquable) out.append(REMARQUABLE_TRUE)
         out.append(raw, skStart, skEnd)
-        if (remarquableCaptured || (!remarquable && sk in unlockedSks)) out.append(DISCOVERED)
-        if (remarquableCaptured) out.append(DISCOVERED_REMARQUABLE)
+        val variante = filtre?.variante(id, sk)
+        if (variante != null) {
+            out.append(V)
+            out.append(variante.bit.toString().toByteArray(US_ASCII))
+        } else {
+            if (remarquableCaptured || (!remarquable && sk in unlockedSks)) out.append(DISCOVERED)
+            if (remarquableCaptured) out.append(DISCOVERED_REMARQUABLE)
+        }
         out.append('}')
         out.append('}')
     }

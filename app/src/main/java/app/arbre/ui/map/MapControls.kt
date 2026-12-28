@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
@@ -70,10 +71,15 @@ internal fun splashLabel(entry: SpeciesEntry, genreInfoRepo: GenreInfoRepository
 /**
  * Bandeau de la carte filtrée. En mode genre (plusieurs sks), un sous-titre
  * donne du grain : combien d'espèces du genre sont capturées sur le total
- * identifié.
+ * identifié. [onBas] reçoit l'ordonnée de son bas, marge comprise.
  */
 @Composable
-internal fun BoxScope.FilteredMapBanner(entry: SpeciesEntry, filterSpecies: Set<Int>, onBack: () -> Unit) {
+internal fun BoxScope.FilteredMapBanner(
+    entry: SpeciesEntry,
+    filterSpecies: Set<Int>,
+    onBack: () -> Unit,
+    onBas: (Int) -> Unit,
+) {
     val speciesIndex = rememberSpeciesIndex()
     val speciesInfoRepo = rememberSpeciesInfoRepository()
     // Count agrégé sur tous les sks du filtre (sommes simples, ordre de
@@ -92,6 +98,7 @@ internal fun BoxScope.FilteredMapBanner(entry: SpeciesEntry, filterSpecies: Set<
         onBack = onBack,
         modifier = Modifier
             .align(Alignment.TopStart)
+            .onSizeChanged { onBas(it.height) }
             .windowInsetsPadding(WindowInsets.statusBars)
             .padding(16.dp),
     )
@@ -106,7 +113,12 @@ internal fun BoxScope.FilteredMapBanner(entry: SpeciesEntry, filterSpecies: Set<
  * le maintient (avec spinner) jusqu'au re-push du corpus complet.
  */
 @Composable
-internal fun BoxScope.SearchOrQuickFilter(host: MapHost, variantes: EtatVariantes?, onSearch: () -> Unit) {
+internal fun BoxScope.SearchOrQuickFilter(
+    host: MapHost,
+    variantes: EtatVariantes?,
+    onSearch: () -> Unit,
+    onBas: (Int) -> Unit,
+) {
     val speciesInfoRepo = rememberSpeciesInfoRepository()
     val desiredQuickFilter = host.quickFilter
     val appliedQuickFilter = host.appliedQuickFilter
@@ -124,6 +136,7 @@ internal fun BoxScope.SearchOrQuickFilter(host: MapHost, variantes: EtatVariante
             onClear = { host.quickFilter = null },
             modifier = Modifier
                 .align(Alignment.TopStart)
+                .onSizeChanged { onBas(it.height) }
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .padding(16.dp),
         )
@@ -132,6 +145,7 @@ internal fun BoxScope.SearchOrQuickFilter(host: MapHost, variantes: EtatVariante
             onClick = onSearch,
             modifier = Modifier
                 .align(Alignment.TopStart)
+                .onSizeChanged { onBas(it.height) }
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .padding(16.dp),
         ) {

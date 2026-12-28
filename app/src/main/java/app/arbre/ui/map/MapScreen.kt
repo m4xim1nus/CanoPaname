@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -248,7 +249,7 @@ fun MapScreen(
     ArrFlyToEffect(viewModel, slot.map)
 
     val onMapClick: (MapLibreMap, LatLng) -> Boolean = { map, latLng ->
-        handleMapClick(map, latLng, camera, viewModel)
+        handleMapClick(map, latLng, camera, viewModel).also { touche -> if (touche) host?.oublierRecadrage() }
     }
     if (host != null) {
         PersistentMapEffect(host, pin, camera, hasPreciseLocation, onMapClick)
@@ -256,19 +257,24 @@ fun MapScreen(
         FilteredMapEffect(filteredMap, filterSpecies, pin, camera, onMapClick)
     }
 
+    var tailleCarte by remember { mutableStateOf(IntSize.Zero) }
+    var basDesBoutons by remember { mutableIntStateOf(0) }
     Box(modifier = Modifier.fillMaxSize()) {
         // Garde défensive : un View ne peut avoir qu'un parent — si la view
         // persistante est encore accrochée ailleurs (l'entrée MAP est unique
         // depuis le launchSingleTop des sauts pulse, mais un teardown tardif
         // reste possible), l'entrante la vole.
-        AndroidView(factory = { mapView.also { v -> (v.parent as? ViewGroup)?.removeView(v) } })
+        AndroidView(
+            factory = { mapView.also { v -> (v.parent as? ViewGroup)?.removeView(v) } },
+            modifier = Modifier.onSizeChanged { tailleCarte = it },
+        )
         CaptureCelebrationOverlay(
             captureRepo = captureRepo,
             mapRef = slot.map,
             speciesIndex = speciesIndex,
         )
         if (filteredEntry != null && onBack != null) {
-            FilteredMapBanner(filteredEntry, filterSpecies, onBack)
+            FilteredMapBanner(filteredEntry, filterSpecies, onBack, onBas = { basDesBoutons = it })
         } else {
             if (host != null) {
                 SearchOrQuickFilter(
@@ -282,6 +288,7 @@ fun MapScreen(
                             captureRepo = captureRepo,
                         )
                     },
+                    onBas = { basDesBoutons = it },
                 )
             }
             NavigationFabs(actions, bottomShift = bottomShiftForHunt)
@@ -393,12 +400,22 @@ fun MapScreen(
             ),
         )
 
+        var tailleFiche by remember(viewModel.openedArbre?.id) { mutableStateOf(IntSize.Zero) }
+        ArbreOuvertEffect(
+            slot = slot,
+            arbre = viewModel.openedArbre,
+            tailleFiche = tailleFiche,
+            tailleCarte = tailleCarte,
+            basDesBoutons = basDesBoutons,
+            autourDIcone = host?.appliedQuickFilter is FiltreVariantes,
+        )
         viewModel.openedArbre?.let { arbre ->
             ArbreSheet(
                 arbre = arbre,
                 captured = Captured(capturedSpecies, capturedRemarquables),
                 hasPreciseLocation = hasPreciseLocation,
                 variantes = variantes,
+                hauteurMax = with(density) { hauteurMaxFiche(tailleCarte.height.toDp(), basDesBoutons.toDp()) },
                 actions = ArbreSheetActions(
                     onCapturer = capturer,
                     onRequestLocation = { permissionLauncher.launch(LocationProvider.LOCATION_PERMISSIONS) },
@@ -408,6 +425,7 @@ fun MapScreen(
                         scope.launch { captureRepo.deleteCapture(capture, file) }
                     },
                     onQuickFilter = host?.let { h -> { filter -> h.quickFilter = filter } },
+                    onTaille = { tailleFiche = it },
                 ),
                 onDismiss = { viewModel.closeDetail() },
             )

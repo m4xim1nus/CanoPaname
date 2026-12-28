@@ -1,5 +1,6 @@
 package app.arbre.ui.map
 
+import androidx.compose.ui.unit.IntSize
 import app.arbre.data.Arbre
 import app.arbre.data.Capture
 import java.io.File
@@ -25,4 +26,6 @@ internal class ArbreSheetActions(
     val onDeleteCapture: (Capture, File) -> Unit,
     /** `null` en mode filtré : pas de filtre rapide sur la carte jetable. */
     val onQuickFilter: ((QuickFilter) -> Unit)?,
+    /** Taille de la fiche, à l'ouverture et à chaque changement (cf. [ArbreOuvertEffect]). */
+    val onTaille: (IntSize) -> Unit,
 )

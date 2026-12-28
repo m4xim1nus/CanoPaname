@@ -1,5 +1,9 @@
 package app.arbre.ui.map
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -14,8 +18,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import app.arbre.data.Arbre
 import app.arbre.data.Capture
 import app.arbre.data.EtatVariantes
@@ -46,6 +54,7 @@ internal fun ArbreSheet(
     captured: Captured,
     hasPreciseLocation: Boolean,
     variantes: EtatVariantes?,
+    hauteurMax: Dp,
     actions: ArbreSheetActions,
     onDismiss: () -> Unit,
 ) {
@@ -98,17 +107,14 @@ internal fun ArbreSheet(
             actions.onQuickFilter?.invoke(it)
         }
     }
-    ModalBottomSheet(
-        onDismissRequest = { onDismiss() },
-        sheetState = sheetState,
-    ) {
+    ModalBottomSheet(onDismiss, Modifier.onSizeChanged(actions.onTaille), sheetState) {
         // Cycle Catalogue : préfère le `nv` de l'entrée species-index
         // (« Chêne pédonculé ») au binôme nu (« Quercus robur »). Sur
         // asset legacy, fallback transparent vers `arbre.nomAffichage`.
         val displayName = sk?.let { speciesIndex.get(it)?.displayNomCommun }
             ?: arbre.nomAffichage
         ArbreDetailContent(
-            modifier = Modifier.verticalScroll(rememberScrollState()),
+            modifier = Modifier.heightIn(max = hauteurMax - POIGNEE).verticalScroll(rememberScrollState()),
             state = ArbreDetailState(
                 arbre = arbre,
                 isDiscovered = isDiscovered,
@@ -173,6 +179,30 @@ internal fun ArbreSheet(
         onDismiss = { pendingDeleteId = null },
     )
 }
+
+/**
+ * Même très longue, la fiche laisse voir une bande de carte, avec l'arbre dedans (cf.
+ * [ArbreOuvertEffect]). À poser sur le contenu et jamais sur la fiche elle-même :
+ * `ModalBottomSheet` prendrait cette borne pour la hauteur de l'écran, et flotterait.
+ *
+ * [hauteurCarte] plutôt que `screenHeightDp`, qui exclut les barres système avant
+ * Android 15 et les compte ensuite. 0 : carte pas encore mesurée.
+ */
+@Composable
+internal fun hauteurMaxFiche(hauteurCarte: Dp, basDesBoutons: Dp): Dp {
+    val ecran = if (hauteurCarte > 0.dp) hauteurCarte else LocalConfiguration.current.screenHeightDp.dp
+    val barres = WindowInsets.systemBars.asPaddingValues()
+    return ecran - barres.calculateTopPadding() - barres.calculateBottomPadding() -
+        minOf(maxOf(BANDE_DE_CARTE, basDesBoutons + PLACE_DE_L_ARBRE), ecran * PART_DE_CARTE_MAX)
+}
+
+/** Hauteur de la poignée Material, au-dessus du contenu. */
+private val POIGNEE = 48.dp
+
+/** Sous la barre d'état. Plus si un bandeau de filtre descend bas, moins sur un écran couché. */
+private val BANDE_DE_CARTE = 180.dp
+private val PLACE_DE_L_ARBRE = 40.dp
+private const val PART_DE_CARTE_MAX = 0.3f
 
 /** Par id, pas par position : un import en cours peut décaler la liste. */
 @Composable

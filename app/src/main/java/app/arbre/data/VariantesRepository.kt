@@ -42,16 +42,13 @@ class VariantesRepository(
         )
     }
 
-    /** Filtre de carte : les arbres qui peuvent donner une des variantes de [aPrendre]. */
+    /** Filtre de carte : les arbres qui peuvent donner une des variantes de [aPrendre], et laquelle montrer. */
     suspend fun arbresPour(aPrendre: VariantesAPrendre): FiltreArbres =
         withContext(Dispatchers.Default) {
             val c = catalogue
-            FiltreArbres { id, sk ->
-                sk in aPrendre.especes || when (c.taille(id)) {
-                    Variante.BEBE -> sk in aPrendre.bebes
-                    Variante.GEANT -> sk in aPrendre.geants
-                    else -> false
-                }
+            object : FiltreArbres {
+                override fun garde(arbreId: Long, sk: Int) = variante(arbreId, sk) != null
+                override fun variante(arbreId: Long, sk: Int) = aPrendre.surUnArbre(sk, c.taille(arbreId))
             }
         }
 }

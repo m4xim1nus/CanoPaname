@@ -21,4 +21,7 @@ data class Arbre(
 /** Quels arbres montrer sur une carte filtrée. `fun interface` : appelé 220 000 fois, sans boxing. */
 fun interface FiltreArbres {
     fun garde(arbreId: Long, sk: Int): Boolean
+
+    /** Variante que la carte affiche sur un arbre gardé ; `null` = pion ordinaire. */
+    fun variante(arbreId: Long, sk: Int): Variante? = null
 }
