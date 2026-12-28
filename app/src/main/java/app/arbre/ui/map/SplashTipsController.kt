@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import app.arbre.data.CaptureRepository
 import app.arbre.data.OnboardingStore
 import app.arbre.data.SplashTip
@@ -12,11 +13,15 @@ import app.arbre.data.SplashTipsRepository
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Cadence de rotation des tips. 7 s ≈ 2 cycles de la couronne mini-platanes (3500 ms). */
 private const val ROTATION_INTERVAL_MS = 7_000L
 
-/** Placeholders runtime supportés. Doit rester aligné avec `tools/build_dataset.py`. */
+/** Attente maximale des stats joueur avant le 1er tip : la durée d'apparition du hero. */
+private const val PLAYER_STATS_WAIT_MS = 600L
+
+/** Placeholders runtime supportés. Doit rester aligné avec `tools/splash_tips.py`. */
 private val SUPPORTED_PLACEHOLDERS = setOf(
     "speciesCount", "remarquableCount", "daysSinceFirst",
 )
@@ -32,26 +37,21 @@ private val PLACEHOLDER_REGEX = Regex("""\{([a-zA-Z]+)\}""")
  * - Snapshot **une seule fois** les Flows joueur (espèces vues, remarquables,
  *   première capture). Les valeurs servent à filtrer les tips `requires` et à
  *   substituer les placeholders `{speciesCount}`, `{remarquableCount}`,
- *   `{daysSinceFirst}`. Si Room est lent, le splash affiche déjà des tips
- *   dataset/history pendant ce temps.
- * - Rotation : tick de [ROTATION_INTERVAL_MS] ms, démarrée seulement quand
- *   `canRotate == true` (= l'`Animatable` du hero a fini son fade-in, sinon
- *   double-fade visuel au tout 1er affichage).
+ *   `{daysSinceFirst}`. Si Room est lent, le splash affiche d'autres tips au
+ *   bout de [PLAYER_STATS_WAIT_MS].
+ * - Rotation : tick de [ROTATION_INTERVAL_MS] ms. Le 1er tip reste affiché
+ *   un tick entier.
  * - Persistance : pose `splashIntroSeen=true` dès l'affichage du 1er tip
  *   d'intro **dans une session post-onboarding** (`onboardingDone == true`).
  *   Le mount transient du fallback `MAP` du NavHost (round-trip DataStore
  *   initial pré-Welcome) ne consume pas l'intro. Un crash *avant* le mount
  *   post-Welcome garde l'intro pour la session suivante.
- *
- * @param canRotate `false` tant que l'animation hero (`intro.value < 1f`) tourne.
- *                  `true` une fois posée → la rotation démarre.
  */
 @Composable
 fun rememberSplashTipText(
     repository: SplashTipsRepository,
     captureRepository: CaptureRepository,
     onboardingStore: OnboardingStore,
-    canRotate: Boolean,
 ): State<String?> {
     val state = remember { mutableStateOf<String?>(null) }
     val playerSnapshot = remember { mutableStateOf<Map<String, Int>?>(null) }
@@ -105,47 +105,40 @@ fun rememberSplashTipText(
         }
     }
 
-    // Keys minimales : `isIntroMode` change au plus une fois ; surtout PAS
-    // `playerSnapshot.value` ici sinon on perdrait l'idx courant à chaque
-    // arrivée du snapshot Room.
-    LaunchedEffect(repository, isIntroMode.value, canRotate) {
+    // Aucune clé qui change après le 1er tip : relancer l'effet en tirerait un
+    // autre, et le premier ne se lirait pas. On en voit souvent un seul par lancement.
+    LaunchedEffect(repository, isIntroMode.value) {
         val mode = isIntroMode.value ?: return@LaunchedEffect
-
-        val sequence: List<SplashTip> = if (mode) {
-            repository.intro.mapNotNull { repository.tipsById[it] }
-        } else {
-            val player = playerSnapshot.value
-            val pool = if (player == null) {
-                repository.unconditionalTips
-            } else {
-                repository.tips.filter { isEligible(it, player) }
-            }
-            pool.shuffled()
-        }
-
-        if (sequence.isEmpty()) {
-            state.value = null
-            return@LaunchedEffect
-        }
-
-        // 1er tip avant `canRotate` : du contenu pendant le fade-in du hero.
-        state.value = render(sequence[0], playerSnapshot.value ?: emptyMap())
-
-        // Consomme l'intro dès le 1er tip posé : un splash court suffit à
-        // faire basculer en mode random aux sessions suivantes. Le mode est
-        // figé via `remember`, cette écriture ne re-fire pas le LaunchedEffect.
         if (mode) {
+            val intro = repository.intro.mapNotNull { repository.tipsById[it] }
+            if (intro.isEmpty()) return@LaunchedEffect
+            state.value = intro.first().text
+            // Consomme l'intro dès le 1er tip posé : un splash court suffit à
+            // faire basculer en mode random aux sessions suivantes. Le mode est
+            // figé via `remember`, cette écriture ne re-fire pas le LaunchedEffect.
             onboardingStore.markSplashIntroSeen()
+            var idx = 0
+            while (true) {
+                delay(ROTATION_INTERVAL_MS)
+                idx = (idx + 1) % intro.size
+                state.value = intro[idx].text
+            }
         }
 
-        // Pas de rotation pendant l'animation hero — sinon double-fade.
-        if (!canRotate) return@LaunchedEffect
-
-        var idx = 0
+        // Le temps que le hero apparaisse, sinon les tips joueur ne sortiraient
+        // jamais en premier. Room peut mettre des secondes à s'ouvrir : on n'attend pas plus.
+        withTimeoutOrNull(PLAYER_STATS_WAIT_MS) {
+            snapshotFlow { playerSnapshot.value }.first { it != null }
+        }
+        val shown = mutableSetOf<String>()
         while (true) {
+            val player = playerSnapshot.value ?: emptyMap()
+            val eligible = repository.tips.filter { isEligible(it, player) }
+            val tip = (eligible.filter { it.id !in shown }.ifEmpty { shown.clear(); eligible })
+                .randomOrNull() ?: return@LaunchedEffect
+            shown += tip.id
+            state.value = render(tip, player)
             delay(ROTATION_INTERVAL_MS)
-            idx = (idx + 1) % sequence.size
-            state.value = render(sequence[idx], playerSnapshot.value ?: emptyMap())
         }
     }
 

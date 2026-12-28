@@ -27,7 +27,7 @@ python3 build_dataset.py
 | `genre-info.json` | Résumé Wikipedia FR du genre + stats agrégées (count, top 3 espèces, top 3 arr), pour tous les genres de l'index. |
 | `classements-passes.json` | Classements des datasets passés (rangs, espèces à 1..5 arbres, remarquables par arrondissement), pour que les badges restent acquis. `fin` = dernier jour dont les captures comptent avec ce classement, posé à la release par `clore_classements.py`. Le build y archive le classement sortant quand il change : à commiter, ne jamais en retirer une version publiée. |
 | `variantes.json` | Variantes possibles par espèce : feuillage, arbres « bébé » et « géant ». Écrit par `variantes.py`, relançable seul (ni réseau ni dépendance). |
-| `splash-tips.json` | Banque ~240 tips rotatifs du `ColdStartSplash` (fusion statique + dataset). |
+| `splash-tips.json` | Phrases de l'écran de chargement. Écrit par `splash_tips.py` depuis `splash-tips-static.json`, relançable seul (ni réseau ni dépendance). |
 
 Le CSV brut OpenData (`les-arbres.csv`, ~80 Mo) est mis en cache dans `tools/`
 au premier run et n'est pas re-téléchargé si déjà présent : **supprimer le
@@ -74,8 +74,8 @@ vide.
 8. **Sanity checks** — `verify_species_invariants()` exécute les 5 contrôles
    ci-dessous. Raise sur les régressions structurelles, warn sur les signaux
    éditoriaux.
-9. **Remarquables + splash tips** — `write_remarquables_info()` puis
-   `write_splash_tips()` (fusion static + dataset).
+9. **Remarquables, variantes, phrases de chargement** — `write_remarquables_info()`,
+   puis `variantes.py` et `splash_tips.py`.
 
 ## Sanity checks
 
@@ -154,28 +154,19 @@ démarrage et réutilise les ids existants ; les nouveaux `(g, e)` héritent de
 `max(sk) + 1`. Une corruption du fichier (`SpeciesIndexCorrupt`) avec une DB
 asset présente fait `sys.exit(1)`.
 
-## `build_tips_preview.py`
+## `splash_tips.py`
 
-Génère `docs/tips/index.html` : page HTML autonome de **revue éditoriale** des
-splash tips (ce n'est pas un artefact consommé par l'app, juste un outil de
-relecture).
+Toutes les phrases de l'écran de chargement s'écrivent dans
+`splash-tips-static.json` ; le format, les règles et le ton sont en tête du script.
 
 ```bash
-python3 tools/build_tips_preview.py
+python3 tools/splash_tips.py          # écrit l'asset
+python3 tools/build_tips_preview.py   # docs/tips/index.html, la page pour les lire
 ```
 
-Lit `app/src/main/assets/splash-tips.json` (la banque fusionnée static + dataset).
-La page liste tous les tips groupés par catégorie — `intro` dans l'ordre figé du
-1er lancement, puis `dataset` (généré, on relit la chute pas les chiffres),
-`history`, `popculture`, `player` (placeholders rendus avec des valeurs
-d'exemple + gabarit brut affiché). Pour chaque tip : un verdict `RAS` / `à tuer` /
-`formulation à revoir` / `chute à réécrire` + un commentaire libre, persistés en
-`localStorage` (la revue
-se fait en plusieurs fois). Le bouton « Exporter mon avis » produit un bloc texte
-copiable des tips à traiter — à recoller dans le sprint qui intègre les retours.
-
-À régénérer après chaque `python3 tools/build_dataset.py` (les chiffres dataset
-changent). `docs/tips/index.html` est committé.
+Chaque phrase porte sa `source`. Un chiffre de l'inventaire se calcule (`valeurs`),
+une affirmation qui en dépend se contrôle (`verifie`) : si un refresh la dément, le
+build s'arrête et nomme la phrase à revoir.
 
 ## `check_assets.py`
 

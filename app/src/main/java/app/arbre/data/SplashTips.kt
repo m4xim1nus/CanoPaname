@@ -28,9 +28,6 @@ class SplashTipsRepository private constructor(
 ) {
     val tipsById: Map<String, SplashTip> = tips.associateBy { it.id }
 
-    /** Tips éligibles immédiatement, sans `requires` à satisfaire. */
-    val unconditionalTips: List<SplashTip> = tips.filter { it.requires.isEmpty() }
-
     companion object {
         private const val TAG = "SplashTips"
 

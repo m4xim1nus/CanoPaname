@@ -16,6 +16,7 @@ Triage en lot au début de chaque cycle. Trié le 2026-12-27 (items de *Données
 ## À trier
 
 - [ ] Cèdre remarquable du parc de Choisy (106181) : nommé « Cèdre de l'Atlas », mais le texte de la Ville parle du cèdre du Liban (claude:test-rc1, 2026-12-27)
+- [ ] Écran de démarrage d'Android (avant le nôtre) : le haut du platane est coupé, l'icône dépasse la zone que le système garde. Vu sur émulateur (claude:rc4, 2026-12-28)
 
 ## Cycle Synchro PWA
 

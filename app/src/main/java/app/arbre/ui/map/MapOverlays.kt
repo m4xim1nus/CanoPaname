@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,7 +33,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -253,22 +253,15 @@ private fun SpinningMiniArbre(
  * vivantes même si l'échelle d'animation système est à 0 — le splash est le seul retour
  * visuel pendant le chargement DB + GeoJSON (cold start) ou le pré-filtre + setStyle MapLibre
  * (mode filtré).
- *
- * `content` reçoit `introDone` (le fondu d'entrée est terminé) : le `ColdStartSplash` s'en
- * sert pour n'autoriser la rotation des tips qu'après le fade-in.
  */
 @Composable
-internal fun SplashScaffold(content: @Composable ColumnScope.(introDone: Boolean) -> Unit) {
+internal fun SplashScaffold(content: @Composable ColumnScope.() -> Unit) {
     val splashGreen = MaterialTheme.arbresColors.feuilleSombre
     val motion = MaterialTheme.arbresMotion
 
     val swayP by rememberFramePingPong(periodMs = motion.sway * 2, easing = motion.swayEasing)
     val sway = -3f + swayP * 6f   // -3° → +3° → -3°
-    val introState = rememberFrameProgress(durationMs = motion.medium, easing = motion.swayEasing)
-    val introValue by introState
-    // `derivedStateOf` pour ne déclencher qu'au passage 0.99 → 1f — sinon la
-    // rotation des tips redémarrerait à chaque frame du fade-in.
-    val introDone by remember { derivedStateOf { introState.value >= 1f } }
+    val introValue by rememberFrameProgress(durationMs = motion.medium, easing = motion.swayEasing)
 
     Box(
         modifier = Modifier
@@ -296,7 +289,7 @@ internal fun SplashScaffold(content: @Composable ColumnScope.(introDone: Boolean
                     .graphicsLayer { rotationZ = sway },
             )
             Spacer(Modifier.height(20.dp))
-            content(introDone)
+            content()
         }
         // Posée après la Column pour que les platanes passent au-dessus
         // du hero (z-order).
@@ -426,12 +419,11 @@ internal fun ColdStartSplash() {
         NumberFormat.getInstance(Locale.FRANCE).format(datasetStats.totalArbres)
     }
 
-    SplashScaffold { introDone ->
+    SplashScaffold {
         val tipText by rememberSplashTipText(
             repository = splashTips,
             captureRepository = captureRepo,
             onboardingStore = onboardingStore,
-            canRotate = introDone,
         )
         Text(
             text = "CanoPaname",
@@ -446,13 +438,13 @@ internal fun ColdStartSplash() {
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 28.dp),
         )
-        // Hauteur fixe pour éviter les sauts de layout entre une phrase
-        // courte et une longue.
+        // Hauteur de 4 lignes, le maximum à la taille normale : pas de saut entre
+        // une phrase courte et une longue. En grande police, la zone grandit.
         Spacer(Modifier.height(32.dp))
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(84.dp * LocalDensity.current.fontScale)
+                .heightIn(min = 84.dp * LocalDensity.current.fontScale)
                 .padding(horizontal = 28.dp),
             contentAlignment = Alignment.Center,
         ) {
@@ -461,9 +453,11 @@ internal fun ColdStartSplash() {
             // deux textes en parallèle pour un gain quasi nul.
             AnimatedContent(
                 targetState = tipText,
+                // Sans animation de taille : elle rognerait la phrase pendant le fondu.
                 transitionSpec = {
-                    fadeIn(tween(220)) togetherWith fadeOut(tween(220))
+                    fadeIn(tween(220)) togetherWith fadeOut(tween(220)) using null
                 },
+                contentAlignment = Alignment.Center,
                 label = "splash-tip",
             ) { text ->
                 if (text != null) {
@@ -472,8 +466,6 @@ internal fun ColdStartSplash() {
                         color = Color.White.copy(alpha = 0.85f),
                         style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Center,
-                        maxLines = 4,
-                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

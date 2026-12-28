@@ -1,221 +1,1730 @@
 {
-  "version": 1,
-  "_comment": "Source manuelle des tips splash. Fusionnée avec les tips dataset générés par build_dataset.py pour produire app/src/main/assets/splash-tips.json. Ton: pince-sans-rire, décalé. Phrases courtes, max 3 lignes (≈ 140 caractères). Placeholders runtime supportés: {speciesCount}, {remarquableCount}, {daysSinceFirst}. Chiffres du dataset : jamais en dur, placeholders remplacés au build ({nbArbresMilliers}, {nbEspeces}, {nbRemarquables}, {nbEspecesUniques}, {nbEspecesMoitie}, cf. `_static_tip_values`). Pas d'abréviation à point (M., cf., « sp. ») : le build splitte les phrases sur « . » pour l'affichage multi-lignes.",
+  "_comment": "Les phrases de l'écran de chargement. Format, règles et ton : tête de tools/splash_tips.py. Après modification : python3 tools/splash_tips.py.",
   "intro": [
+    "intro.welcome",
+    "intro.dataset_size",
+    "intro.tutorial_capture",
+    "intro.platane",
+    "intro.dataset_pareto",
+    "intro.remarquables",
+    "intro.dataset_singletons",
+    "intro.haussmann",
+    "intro.le_forestier",
+    "intro.levelesyeux"
+  ],
+  "tips": [
     {
       "id": "intro.welcome",
-      "category": "intro",
-      "text": "Bienvenue dans CanoPaname. Tu vas chasser des arbres. Pas avec une hache."
+      "text": [
+        "Bienvenue dans CanoPaname.",
+        "Tu vas chasser des arbres.",
+        "Pas avec une hache."
+      ],
+      "source": "L'app"
     },
     {
       "id": "intro.dataset_size",
-      "category": "intro",
-      "text": "Plus de {nbArbresMilliers} arbres parisiens t'attendent. Tu n'es pas obligé de tous les capturer."
-    },
-    {
-      "id": "intro.species_count",
-      "category": "intro",
-      "text": "{nbEspeces} espèces d'arbres ont été identifiées à Paris. Plus que dans certains pays."
+      "text": [
+        "Plus de {nbArbresMilliers} arbres parisiens t'attendent.",
+        "Tu n'es pas obligé de tous les capturer."
+      ],
+      "source": "Inventaire des arbres de la Ville (base embarquée)"
     },
     {
       "id": "intro.tutorial_capture",
-      "category": "intro",
-      "text": "Pour capturer un arbre, il faut être à moins de 30 m de lui. C'est plus court que la queue de la boulangerie."
+      "text": [
+        "Pour capturer un arbre, approche à moins de 30 m et prends-le en photo.",
+        "Il ne bougera pas. C'est son point fort."
+      ],
+      "source": "L'app"
     },
     {
-      "id": "intro.dataset_singletons",
-      "category": "intro",
-      "text": "{nbEspecesUniques} espèces n'ont qu'un seul représentant dans tout Paris. Solitude statistique."
-    },
-    {
-      "id": "intro.remarquables_intro",
-      "category": "intro",
-      "text": "{nbRemarquables} arbres ont été qualifiés de « remarquables » par la Ville. Les autres essaient."
-    },
-    {
-      "id": "intro.history_recensement",
-      "category": "intro",
-      "text": "Le premier inventaire public des arbres parisiens date de 2003. Avant, ils poussaient incognito."
-    },
-    {
-      "id": "intro.popculture_le_forestier",
-      "category": "intro",
-      "text": "Maxime Le Forestier chantait « comme un arbre dans la ville » en 1972. Toi, tu vas les compter un par un."
-    },
-    {
-      "id": "intro.history_haussmann",
-      "category": "intro",
-      "text": "Haussmann a fait planter ~80 000 arbres. Tous ne sont pas restés."
+      "id": "intro.platane",
+      "text": [
+        "Premier arbre à connaître : le platane.",
+        "Son écorce part en plaques, façon camouflage.",
+        "Il se cache mal : ils sont {n}."
+      ],
+      "source": "Inventaire des arbres de la Ville (base embarquée)",
+      "valeurs": {
+        "n": "SELECT count(*) FROM arbre WHERE genre='Platanus'"
+      }
     },
     {
       "id": "intro.dataset_pareto",
-      "category": "intro",
-      "text": "Connaître {nbEspecesMoitie} espèces, c'est connaître la moitié des arbres parisiens. Excellent retour sur effort."
+      "text": [
+        "Apprends {n} espèces et tu connais la moitié de l'inventaire parisien.",
+        "Excellent retour sur effort."
+      ],
+      "source": "Inventaire des arbres de la Ville (base embarquée)",
+      "valeurs": {
+        "n": "SELECT count(*) + 1 FROM espece e WHERE (SELECT sum(nb) FROM espece p WHERE p.nb >= e.nb) < (SELECT count(*) FROM arbre) * 0.5"
+      }
+    },
+    {
+      "id": "intro.remarquables",
+      "text": [
+        "{nbRemarquables} arbres sont classés « remarquables » par la Ville.",
+        "Les autres essaient."
+      ],
+      "source": "Inventaire des arbres de la Ville (base embarquée)"
+    },
+    {
+      "id": "intro.dataset_singletons",
+      "text": [
+        "{n} espèces n'ont qu'un seul arbre dans l'inventaire de Paris.",
+        "Solitude statistique."
+      ],
+      "source": "Inventaire des arbres de la Ville (base embarquée)",
+      "valeurs": {
+        "n": "SELECT count(*) FROM espece WHERE nb = 1"
+      }
+    },
+    {
+      "id": "intro.haussmann",
+      "text": [
+        "Haussmann a avoué : « Je m'accuse également d'avoir favorisé les platanes. »",
+        "{n} platanes plus tard, les faits sont établis."
+      ],
+      "source": "Fiche de la Ville sur ses arbres remarquables, n° 111331",
+      "valeurs": {
+        "n": "SELECT count(*) FROM arbre WHERE genre='Platanus'"
+      }
+    },
+    {
+      "id": "intro.le_forestier",
+      "text": [
+        "Maxime Le Forestier chantait « Comme un arbre dans la ville » en 1972.",
+        "Toi, tu vas aller vérifier."
+      ],
+      "source": "Album « Mon frère », 1972"
+    },
+    {
+      "id": "intro.levelesyeux",
+      "text": [
+        "Lève les yeux, mais regarde aussi devant toi.",
+        "Paris a des arbres.",
+        "Paris a aussi des poteaux."
+      ],
+      "source": "L'app"
+    },
+    {
+      "id": "terrain.platane_erable",
+      "text": [
+        "Platane ou érable ? Regarde les feuilles.",
+        "Face à face sur le rameau : érable.",
+        "Chacune son tour : platane."
+      ],
+      "source": "Botanique courante : feuilles opposées chez l'érable, alternes chez le platane"
+    },
+    {
+      "id": "terrain.charme_hetre",
+      "text": [
+        "« Le charme d'Adam, c'est d'être à poil. »",
+        "Charme : feuille à dents. Hêtre : feuille à poils.",
+        "Les botanistes aussi ont eu douze ans."
+      ],
+      "source": "https://podcast.ausha.co/nomen/s02e32-le-charme-d-adam-c-est-d-etre-a-poil"
+    },
+    {
+      "id": "terrain.cedres",
+      "text": [
+        "Quel cèdre ? Regarde le bout des branches.",
+        "Atlas : il monte. Liban : il reste à plat.",
+        "Himalaya : il retombe."
+      ],
+      "source": "Botanique courante : port des trois cèdres"
+    },
+    {
+      "id": "terrain.sapin_epicea",
+      "text": [
+        "Cônes dressés : sapin. Cônes pendants : épicéa.",
+        "Ton sapin de Noël t'a peut-être menti."
+      ],
+      "source": "Botanique courante : cônes d'Abies et de Picea ; l'épicéa est aussi vendu comme sapin de Noël"
+    },
+    {
+      "id": "terrain.pins",
+      "text": [
+        "Les aiguilles d'un pin vont par deux, par trois ou par cinq.",
+        "Compte-les : c'est le seul contrôle d'identité qui sent bon."
+      ],
+      "source": "Botanique courante : nombre d'aiguilles par faisceau"
+    },
+    {
+      "id": "terrain.ginkgo",
+      "text": [
+        "Une feuille en éventail ? C'est un ginkgo.",
+        "Aucun autre arbre n'a osé.",
+        "Profite, c'est rarement aussi simple."
+      ],
+      "source": "Botanique courante : feuille du ginkgo, sans équivalent chez les arbres"
+    },
+    {
+      "id": "terrain.ginkgo_odeur",
+      "text": [
+        "À l'automne, les graines du ginkgo sentent le beurre rance.",
+        "Pour en trouver un, suis ton nez.",
+        "Ensuite, fuis-le."
+      ],
+      "source": "Botanique courante : acide butyrique du tégument des graines"
+    },
+    {
+      "id": "terrain.caramel",
+      "text": [
+        "Un square qui sent le caramel en automne ?",
+        "Cherche l'arbre au caramel.",
+        "Non, on ne lèche pas."
+      ],
+      "source": "Botanique courante : Cercidiphyllum japonicum, feuilles mortes"
+    },
+    {
+      "id": "terrain.tilleul_argente",
+      "text": [
+        "Retourne une feuille de tilleul.",
+        "Dessous argenté ? C'est un tilleul argenté.",
+        "Le naturaliste avait sa journée à finir."
+      ],
+      "source": "Botanique courante : Tilia tomentosa"
+    },
+    {
+      "id": "terrain.gendarmes",
+      "text": [
+        "Punaises rouges et noires au pied d'un tilleul ?",
+        "Des gendarmes. Inoffensifs.",
+        "Circulez."
+      ],
+      "source": "https://www.futura-sciences.com/planete/questions-reponses/animaux-punaise-assassine-debarrasser-24452/"
+    },
+    {
+      "id": "terrain.miellat",
+      "text": [
+        "Ta voiture colle, garée sous un tilleul ?",
+        "C'est de la sève, passée par un puceron.",
+        "Ne demande pas par où elle est sortie."
+      ],
+      "source": "Botanique courante : miellat de pucerons"
+    },
+    {
+      "id": "terrain.marron_chataigne",
+      "text": [
+        "Marron ou châtaigne ? Regarde la bogue.",
+        "Quelques piquants : marron, toxique.",
+        "Un oursin fâché : châtaigne, dessert."
+      ],
+      "source": "Botanique courante : bogues d'Aesculus et de Castanea ; toxicité : fiche de la Ville n° 121923"
+    },
+    {
+      "id": "terrain.mineuse",
+      "text": [
+        "Un marronnier déjà roussi en juillet ?",
+        "Une chenille minuscule creuse ses feuilles.",
+        "L'automne a un alibi."
+      ],
+      "source": "Botanique courante : mineuse du marronnier, Cameraria ohridella"
+    },
+    {
+      "id": "terrain.bourgeon_frene",
+      "text": [
+        "Des bourgeons noirs en plein hiver ? C'est un frêne.",
+        "Il s'habille en Parisien."
+      ],
+      "source": "Fiche de la Ville sur ses arbres remarquables, n° 127998"
+    },
+    {
+      "id": "terrain.bourgeon_marronnier",
+      "text": [
+        "En hiver, touche un gros bourgeon de marronnier.",
+        "Il colle.",
+        "Maintenant, tes gants aussi."
+      ],
+      "source": "Botanique courante : bourgeons résineux d'Aesculus hippocastanum"
+    },
+    {
+      "id": "terrain.arbre_de_judee",
+      "text": [
+        "Au printemps, l'arbre de Judée fleurit rose jusque sur le tronc.",
+        "Les feuilles viennent après.",
+        "Chacun ses priorités."
+      ],
+      "source": "https://www.jardindesplantesdeparis.fr/system/files/2024-07/histoires_d_arbres.pdf"
+    },
+    {
+      "id": "terrain.savonnier",
+      "text": [
+        "Des lanternes en papier dans un arbre ?",
+        "Ce sont les fruits du savonnier.",
+        "La fête est finie, personne n'a rangé."
+      ],
+      "source": "Botanique courante : capsules de Koelreuteria paniculata"
+    },
+    {
+      "id": "terrain.paulownia",
+      "text": [
+        "Grandes fleurs mauves, pas encore de feuilles : paulownia.",
+        "De loin, une glycine qui a réussi."
+      ],
+      "source": "Botanique courante : Paulownia tomentosa, floraison avant les feuilles"
+    },
+    {
+      "id": "terrain.catalpa",
+      "text": [
+        "De longs haricots pendent d'un arbre, l'hiver ?",
+        "C'est un catalpa.",
+        "Ça ne va pas avec le gigot."
+      ],
+      "source": "Botanique courante : gousses de Catalpa bignonioides, « arbre aux haricots », non comestibles"
+    },
+    {
+      "id": "terrain.fevier",
+      "text": [
+        "Des épines longues comme le doigt, en plein tronc ?",
+        "C'est un févier.",
+        "Il n'aime pas les câlins."
+      ],
+      "source": "Botanique courante : Gleditsia triacanthos"
+    },
+    {
+      "id": "terrain.micocoulier",
+      "text": [
+        "Tronc gris et lisse comme une patte d'éléphant, feuille d'ortie : micocoulier.",
+        "Rassure-toi, il ne pique pas."
+      ],
+      "source": "Botanique courante : Celtis australis, « arbre aux feuilles d'ortie » (fiche de la Ville n° 112222)"
+    },
+    {
+      "id": "terrain.eucommia",
+      "text": [
+        "Déchire doucement une feuille d'eucommia.",
+        "Des fils de gomme retiennent les morceaux.",
+        "Tour de magie garanti."
+      ],
+      "source": "Fiche de la Ville sur ses arbres remarquables, n° 107696"
+    },
+    {
+      "id": "terrain.noisetier_byzance",
+      "text": [
+        "Des noisettes en perruque au pied d'un grand arbre bien droit ?",
+        "Noisetier de Byzance.",
+        "Les écureuils sont au courant."
+      ],
+      "source": "Fiche de la Ville sur ses arbres remarquables, n° 108256"
+    },
+    {
+      "id": "terrain.pterocaryer",
+      "text": [
+        "De longues guirlandes vertes tout l'été ?",
+        "Ptérocaryer du Caucase.",
+        "Il n'attend pas Noël."
+      ],
+      "source": "Botanique courante : grappes de fruits de Pterocarya fraxinifolia"
+    },
+    {
+      "id": "terrain.copalme",
+      "text": [
+        "Une feuille en étoile à cinq branches : copalme.",
+        "En automne, il vire au rouge vif.",
+        "On a compris, on t'a vu."
+      ],
+      "source": "Botanique courante : Liquidambar styraciflua"
+    },
+    {
+      "id": "terrain.if",
+      "text": [
+        "Dans l'if, presque tout est poison.",
+        "Il peut vivre 2 000 ans.",
+        "Il y a peut-être un rapport."
+      ],
+      "source": "Fiche de la Ville sur ses arbres remarquables, n° 167762"
+    },
+    {
+      "id": "terrain.tour_de_taille",
+      "text": [
+        "Le tour d'un tronc se mesure à 1,30 m du sol.",
+        "C'est la règle pour tous les arbres.",
+        "Même après les fêtes."
+      ],
+      "source": "Botanique courante : mesure forestière à hauteur de poitrine"
+    },
+    {
+      "id": "terrain.mousse",
+      "text": [
+        "La mousse indique le nord, paraît-il.",
+        "À Paris, elle indique surtout l'humidité.",
+        "Garde le GPS."
+      ],
+      "source": "Botanique courante : la mousse suit l'ombre et l'humidité, pas le nord"
+    },
+    {
+      "id": "terrain.coeur_grave",
+      "text": [
+        "Un cœur gravé ne monte jamais : l'arbre grandit par le haut.",
+        "La cicatrice reste aussi.",
+        "Envoie plutôt un message."
+      ],
+      "source": "Botanique courante : croissance en hauteur par les bourgeons terminaux ; blessures : fiche de la Ville n° 2002372"
+    },
+    {
+      "id": "terrain.ecorce",
+      "text": [
+        "En hiver, on reconnaît un arbre à son écorce.",
+        "C'est le niveau difficile.",
+        "Tu as le droit d'attendre avril."
+      ],
+      "source": "Botanique courante : identification hivernale"
+    },
+    {
+      "id": "terrain.odeurs_de_juin",
+      "text": [
+        "En juin, la rue sent bon ? C'est le tilleul.",
+        "Elle sent mauvais ? Peut-être l'ailante.",
+        "Ou alors, c'est juste la rue."
+      ],
+      "source": "Botanique courante : fleurs du tilleul ; fleurs mâles et feuilles malodorantes de l'ailante, « frêne puant »"
+    },
+    {
+      "id": "terrain.poirier_de_chine",
+      "text": [
+        "Début de printemps, une rue toute blanche ?",
+        "Peut-être des poiriers de Chine.",
+        "Approche ton nez. Voilà. Recule."
+      ],
+      "source": "Botanique courante : Pyrus calleryana, odeur de triméthylamine"
+    },
+    {
+      "id": "terrain.meme_rue",
+      "text": [
+        "Perdu ? Dans une rue, les arbres sont souvent de la même espèce.",
+        "Reconnais le premier, tu tiens le trottoir."
+      ],
+      "source": "Inventaire des arbres de la Ville (base embarquée), plantations d'alignement"
+    },
+    {
+      "id": "botanique.faux_noms",
+      "text": [
+        "Le sophora du Japon vient de Chine.",
+        "Le marronnier d'Inde vient des Balkans.",
+        "Le faux-acacia, au moins, prévient."
+      ],
+      "source": "https://www.jardindesplantesdeparis.fr/system/files/2024-07/histoires_d_arbres.pdf ; Fiche de la Ville sur ses arbres remarquables, n° 102027"
+    },
+    {
+      "id": "botanique.peuplier_canada",
+      "text": [
+        "Le peuplier du Canada est né en France, au XVIIIe siècle.",
+        "L'accent, c'est pour le style."
+      ],
+      "source": "Wikipédia, « Peuplier du Canada » (résumé embarqué)"
+    },
+    {
+      "id": "botanique.sophora_inconnu",
+      "text": [
+        "Le sophora est arrivé sous l'étiquette « arbre chinois inconnu ».",
+        "Il a attendu trente ans pour fleurir.",
+        "Vexé, sans doute."
+      ],
+      "source": "https://www.jardindesplantesdeparis.fr/system/files/2024-07/histoires_d_arbres.pdf"
+    },
+    {
+      "id": "botanique.miel_acacia",
+      "text": [
+        "Le miel d'acacia vient du robinier.",
+        "Le mimosa du fleuriste est un acacia.",
+        "Ne demande pas d'où vient la gelée royale."
+      ],
+      "source": "Botanique courante : Robinia pseudoacacia ; Acacia dealbata"
+    },
+    {
+      "id": "botanique.palmier",
+      "text": [
+        "Pour les puristes, un palmier n'est pas un arbre.",
+        "Paris en recense {n} quand même.",
+        "Par politesse."
+      ],
+      "source": "Botanique courante : une monocotylédone ne fait pas de vrai bois ; Inventaire des arbres de la Ville (base embarquée)",
+      "valeurs": {
+        "n": "SELECT count(*) FROM arbre WHERE genre IN ('Trachycarpus','Phoenix','Chamaerops','Washingtonia','Jubaea','Sabal','Butia','Brahea')"
+      }
+    },
+    {
+      "id": "botanique.requins",
+      "text": [
+        "Les requins sont plus vieux que les arbres.",
+        "Ils n'ont toujours pas appris à grimper."
+      ],
+      "source": "https://www.livescience.com/animals/sharks/are-sharks-really-older-than-trees"
+    },
+    {
+      "id": "botanique.voie_lactee",
+      "text": [
+        "La Terre compte plus d'arbres que la Voie lactée d'étoiles.",
+        "Et ils ne brillent pas, il faut s'approcher."
+      ],
+      "source": "https://www.nature.com/articles/nature14967 ; Voie lactée : 100 à 400 milliards d'étoiles"
+    },
+    {
+      "id": "botanique.van_helmont",
+      "text": [
+        "Au XVIIe siècle, un savant pèse un saule pendant cinq ans.",
+        "L'arbre : +74 kg. La terre : −57 g.",
+        "Il vivait d'air et d'eau fraîche."
+      ],
+      "source": "https://www.universalis.fr/encyclopedie/jan-baptist-van-helmont/"
+    },
+    {
+      "id": "botanique.evaporation",
+      "text": [
+        "Un grand arbre peut évaporer jusqu'à 450 litres d'eau par jour.",
+        "Un climatiseur, sans télécommande."
+      ],
+      "source": "« L'arbre à Paris », hors-série de la Ville, automne 2021 : https://cdn.paris.fr/paris/2021/11/02/8c9515191aaa4952e01ff00cc6f2c9db.pdf"
+    },
+    {
+      "id": "botanique.jaune",
+      "text": [
+        "Le jaune de l'automne était déjà dans la feuille.",
+        "Le vert prenait toute la place.",
+        "On a tous un collègue comme ça."
+      ],
+      "source": "Botanique courante : caroténoïdes masqués par la chlorophylle"
+    },
+    {
+      "id": "botanique.metasequoia",
+      "text": [
+        "Le métaséquoia était connu comme fossile.",
+        "Paris en a {n}, bien vivants.",
+        "La nécrologie était un peu rapide."
+      ],
+      "source": "https://arboretum.harvard.edu/stories/how-metasequoia-the-living-fossil-was-discovered-in-china/ ; Inventaire des arbres de la Ville (base embarquée)",
+      "valeurs": {
+        "n": "SELECT count(*) FROM arbre WHERE genre='Metasequoia'"
+      }
+    },
+    {
+      "id": "botanique.ginkgo_dinosaures",
+      "text": [
+        "Le ginkgo a connu les dinosaures.",
+        "Il connaît maintenant les trottinettes.",
+        "Il n'a fait aucun commentaire."
+      ],
+      "source": "Fiche de la Ville sur ses arbres remarquables, n° 106981"
+    },
+    {
+      "id": "botanique.hiroshima",
+      "text": [
+        "À Hiroshima, des ginkgos brûlés par la bombe ont refait des feuilles.",
+        "Certains sont toujours debout."
+      ],
+      "source": "Fiche de la Ville sur ses arbres remarquables, n° 102053"
+    },
+    {
+      "id": "botanique.chicot",
+      "text": [
+        "Le chicot du Canada passe plus de la moitié de l'année sans feuilles.",
+        "Il n'est pas mort.",
+        "Il est difficile à motiver."
+      ],
+      "source": "Fiche de la Ville sur ses arbres remarquables, n° 158609"
+    },
+    {
+      "id": "botanique.araucaria",
+      "text": [
+        "L'araucaria se nomme aussi « désespoir des singes ».",
+        "Il y en a {n} à Paris.",
+        "Singes désespérés : aucun recensé."
+      ],
+      "source": "Fiche de la Ville sur ses arbres remarquables, n° 2002353",
+      "valeurs": {
+        "n": "SELECT count(*) FROM arbre WHERE genre='Araucaria'"
+      }
+    },
+    {
+      "id": "botanique.mouchoirs",
+      "text": [
+        "Le davidia est l'arbre aux mouchoirs.",
+        "À la floraison, il en agite des centaines.",
+        "On ne sait pas qui s'en va."
+      ],
+      "source": "Fiche de la Ville sur ses arbres remarquables, n° 2002355"
+    },
+    {
+      "id": "botanique.chene_liege",
+      "text": [
+        "Le bouchon de ta bouteille vient du chêne-liège.",
+        "Paris en a {n}.",
+        "Range ce couteau."
+      ],
+      "source": "Fiche de la Ville sur ses arbres remarquables, n° 136338",
+      "valeurs": {
+        "n": "SELECT count(*) FROM arbre WHERE genre='Quercus' AND espece='suber'"
+      }
+    },
+    {
+      "id": "botanique.magnolia",
+      "text": [
+        "Le magnolia confie son pollen aux scarabées.",
+        "Très vieille famille.",
+        "On garde le personnel."
+      ],
+      "source": "Botanique courante : pollinisation des magnolias par les coléoptères, antérieure aux abeilles"
+    },
+    {
+      "id": "botanique.if_taxol",
+      "text": [
+        "L'if empoisonne.",
+        "On en tire aussi un médicament contre le cancer.",
+        "Il a un caractère compliqué."
+      ],
+      "source": "Fiche de la Ville sur ses arbres remarquables, n° 167762 (taxol)"
+    },
+    {
+      "id": "botanique.savon",
+      "text": [
+        "Les graines du savonnier servaient à faire du savon.",
+        "Pour une fois, le nom ne ment pas."
+      ],
+      "source": "Fiche de la Ville sur ses arbres remarquables, n° 114869"
+    },
+    {
+      "id": "botanique.hippocastanum",
+      "text": [
+        "Le nom savant du marronnier veut dire « châtaigne de cheval ».",
+        "C'est pourtant toxique.",
+        "Même pour le cheval."
+      ],
+      "source": "Fiche de la Ville sur ses arbres remarquables, n° 102027"
+    },
+    {
+      "id": "botanique.if_clone",
+      "text": [
+        "Aux Buttes-Chaumont, les branches d'un if ont pris racine et refait des ifs.",
+        "Il se tient compagnie."
+      ],
+      "source": "Fiche de la Ville sur ses arbres remarquables, n° 103916"
+    },
+    {
+      "id": "botanique.oranger_osages",
+      "text": [
+        "L'oranger des Osages ne donne pas d'oranges.",
+        "Son fruit sent un peu le citron.",
+        "Il brouille les pistes."
+      ],
+      "source": "Fiche de la Ville sur ses arbres remarquables, n° 120530"
+    },
+    {
+      "id": "botanique.yggdrasil",
+      "text": [
+        "Dans la mythologie nordique, un frêne porte le monde.",
+        "À Paris, il porte surtout des vélos."
+      ],
+      "source": "Yggdrasil ; voir aussi la fiche de la Ville n° 127998"
+    },
+    {
+      "id": "botanique.cypres_chauve",
+      "text": [
+        "Le cyprès chauve est un conifère qui se déplume chaque hiver.",
+        "Avec un nom pareil, il fallait s'y attendre."
+      ],
+      "source": "Fiche de la Ville sur ses arbres remarquables, n° 2002347"
+    },
+    {
+      "id": "botanique.wollemi",
+      "text": [
+        "Le pin de Wollemi n'était connu qu'en fossile.",
+        "Un garde l'a croisé en 1994.",
+        "La pire partie de cache-cache au monde."
+      ],
+      "source": "https://www.jardindesplantesdeparis.fr/system/files/2024-07/histoires_d_arbres.pdf"
+    },
+    {
+      "id": "botanique.pistachier",
+      "text": [
+        "Au XVIIIe siècle, un pistachier du Jardin des Plantes a aidé à prouver que les plantes ont une vie sexuelle.",
+        "Il est resté discret."
+      ],
+      "source": "https://www.jardindesplantesdeparis.fr/system/files/2024-07/histoires_d_arbres.pdf"
+    },
+    {
+      "id": "botanique.lune",
+      "text": [
+        "En 1971, des graines d'arbres ont tourné autour de la Lune avec Apollo 14.",
+        "Elles ont germé au retour.",
+        "Très fières, paraît-il."
+      ],
+      "source": "NASA, « Moon Trees » : https://nssdc.gsfc.nasa.gov/planetary/lunar/moon_tree.html"
+    },
+    {
+      "id": "history.haussmann",
+      "text": [
+        "Sous Haussmann, Paris passe de 50 466 à 95 577 arbres.",
+        "Il n'a pas tenu la pelle."
+      ],
+      "source": "https://www.paris.fr/pages/l-arbre-a-paris-au-fil-du-temps-22586"
+    },
+    {
+      "id": "history.rambuteau",
+      "text": [
+        "Avant Haussmann, le préfet Rambuteau avait déjà planté 40 000 arbres.",
+        "L'un a eu un boulevard.",
+        "L'autre, une station de métro."
+      ],
+      "source": "https://www.paris.fr/pages/l-arbre-a-paris-au-fil-du-temps-22586"
+    },
+    {
+      "id": "history.robinier",
+      "text": [
+        "Le doyen des arbres de Paris daterait de 1601, square Viviani.",
+        "Il s'appuie sur des béquilles.",
+        "À son âge, tu verras."
+      ],
+      "source": "Fiche de la Ville sur ses arbres remarquables, n° 124358 ; « L'arbre à Paris », hors-série de la Ville, automne 2021 : https://cdn.paris.fr/paris/2021/11/02/8c9515191aaa4952e01ff00cc6f2c9db.pdf"
+    },
+    {
+      "id": "history.orme_saint_gervais",
+      "text": [
+        "Au Moyen Âge, on réglait ses dettes sous l'orme de Saint-Gervais.",
+        "Beaucoup préféraient l'ombre d'un autre arbre."
+      ],
+      "source": "Fiche de la Ville sur ses arbres remarquables, n° 267663 ; « L'arbre à Paris », hors-série de la Ville, automne 2021 : https://cdn.paris.fr/paris/2021/11/02/8c9515191aaa4952e01ff00cc6f2c9db.pdf"
+    },
+    {
+      "id": "history.marronnier_presse",
+      "text": [
+        "Un marronnier des Tuileries fleurissait, dit-on, chaque 20 mars. La presse adorait.",
+        "De là viendraient ses « marronniers »."
+      ],
+      "source": "https://www.napoleon.org/histoire-des-2-empires/articles/une-chronique-de-jacques-mace-le-marronnier-du-20-mars"
+    },
+    {
+      "id": "history.cedre_jussieu",
+      "text": [
+        "En 1734, Jussieu aurait rapporté un cèdre dans son chapeau.",
+        "L'arbre est toujours au Jardin des Plantes.",
+        "Le chapeau, non."
+      ],
+      "source": "https://www.jardindesplantesdeparis.fr/system/files/2024-07/histoires_d_arbres.pdf"
+    },
+    {
+      "id": "history.arbres_liberte",
+      "text": [
+        "1848 : Paris plante des arbres de la liberté.",
+        "1850 : le préfet de police les fait abattre.",
+        "Message reçu."
+      ],
+      "source": "https://en.wikipedia.org/wiki/Tree_of_Liberty_(symbol)"
+    },
+    {
+      "id": "history.siege",
+      "text": [
+        "Hiver 1870, Paris assiégé : on brûle les arbres des boulevards.",
+        "Et on mange les éléphants du zoo.",
+        "Mauvaise saison."
+      ],
+      "source": "https://www.paris.fr/pages/5-techniques-pour-survivre-pendant-un-siege-a-paris-3-5-15467"
+    },
+    {
+      "id": "history.statue_liberte",
+      "text": [
+        "La France a offert la statue de la Liberté.",
+        "En 1987, un platane a fait le trajet inverse.",
+        "On est presque quittes."
+      ],
+      "source": "Fiche de la Ville sur ses arbres remarquables, n° 126662"
+    },
+    {
+      "id": "history.platane_avaleur",
+      "text": [
+        "Au Père-Lachaise, un platane a avalé les chapelles voisines.",
+        "Lentement.",
+        "Personne n'a rien dit."
+      ],
+      "source": "Fiche de la Ville sur ses arbres remarquables, n° 162943"
+    },
+    {
+      "id": "history.notre_dame",
+      "text": [
+        "On surnommait la charpente de Notre-Dame « la forêt ».",
+        "Elle a brûlé en 2019.",
+        "En 2024, elle avait repoussé."
+      ],
+      "source": "https://www.culture.gouv.fr/Actualites/Catherine-Lavier-ausculte-les-vestiges-de-la-foret-de-Notre-Dame"
+    },
+    {
+      "id": "history.bagatelle",
+      "text": [
+        "1777 : le château de Bagatelle est bâti en 64 jours, sur un pari avec Marie-Antoinette.",
+        "Les arbres ont demandé un délai."
+      ],
+      "source": "https://inventaire.iledefrance.fr/dossier/pdf/9ab5a44a-c330-4a19-906d-2c9e830497fb/chateau-ou-pavillon-de-bagatelle.pdf ; https://en.wikipedia.org/wiki/Château_de_Bagatelle (63 jours)"
+    },
+    {
+      "id": "history.buttes_chaumont",
+      "text": [
+        "Les Buttes-Chaumont : une carrière, puis un cimetière de chevaux, puis un parc.",
+        "Belle reconversion."
+      ],
+      "source": "Fiche de la Ville sur ses arbres remarquables, n° 102027"
+    },
+    {
+      "id": "history.canicule_2019",
+      "text": [
+        "25 juillet 2019 : 42,6 °C à Paris, record absolu.",
+        "Ce jour-là, tout le monde aimait les arbres."
+      ],
+      "source": "Météo-France, station Paris-Montsouris"
+    },
+    {
+      "id": "history.tempete_1999",
+      "text": [
+        "26 décembre 1999 : 169 km/h sur Paris.",
+        "Les arbres d'avant ont le droit de frimer."
+      ],
+      "source": "https://www.meteo-paris.com/almanach/jour/1226"
+    },
+    {
+      "id": "history.catalogne",
+      "text": [
+        "Place de Catalogne, un rond-point est devenu une forêt.",
+        "D'habitude, c'est dans l'autre sens."
+      ],
+      "source": "https://www.paris.fr/pages/comment-les-arbres-sont-ils-entretenus-a-paris-27125"
+    },
+    {
+      "id": "history.canopee",
+      "text": [
+        "Vu du ciel, un quart de Paris est couvert d'arbres.",
+        "Le reste est couvert de zinc et d'opinions."
+      ],
+      "source": "25,24 % en 2025, bois compris : https://www.paris.fr/pages/comment-les-arbres-sont-ils-entretenus-a-paris-27125"
+    },
+    {
+      "id": "history.pepiniere",
+      "text": [
+        "Avant d'avoir sa rue à Paris, un arbre passe 8 à 10 ans en pépinière.",
+        "Presque des études de médecine."
+      ],
+      "source": "https://www.paris.fr/pages/des-chiffres-et-des-arbres-17681"
+    },
+    {
+      "id": "history.fosse",
+      "text": [
+        "Fosse type d'un arbre parisien : 9 m².",
+        "Autant qu'un tout petit studio.",
+        "L'arbre, lui, a vue sur rue."
+      ],
+      "source": "« L'arbre à Paris », hors-série de la Ville, automne 2021 : https://cdn.paris.fr/paris/2021/11/02/8c9515191aaa4952e01ff00cc6f2c9db.pdf"
+    },
+    {
+      "id": "history.arrosage",
+      "text": [
+        "Un jeune arbre parisien est arrosé pendant trois ans.",
+        "Ensuite, on lui parle d'autonomie."
+      ],
+      "source": "https://www.paris.fr/pages/des-chiffres-et-des-arbres-17681"
+    },
+    {
+      "id": "history.elagage",
+      "text": [
+        "Un arbre de rue passe à l'élagage tous les 7 à 9 ans.",
+        "Et toi, le coiffeur ?"
+      ],
+      "source": "https://www.paris.fr/pages/des-chiffres-et-des-arbres-17681"
+    },
+    {
+      "id": "history.arboristes",
+      "text": [
+        "Arboriste-grimpeur : à Paris, monter aux arbres est un métier.",
+        "Tes parents t'avaient mal renseigné."
+      ],
+      "source": "« L'arbre à Paris », hors-série de la Ville, automne 2021 : https://cdn.paris.fr/paris/2021/11/02/8c9515191aaa4952e01ff00cc6f2c9db.pdf"
+    },
+    {
+      "id": "history.perruches",
+      "text": [
+        "Les perruches vertes de Paris se seraient échappées à Orly, dans les années 1970.",
+        "Elles ont raté la correspondance."
+      ],
+      "source": "https://www.connexionfrance.com/magazine/escaped-parakeets-in-france-lead-to-flock-of-8000/408822"
+    },
+    {
+      "id": "history.charles_v",
+      "text": [
+        "Au XIVe siècle, Charles V fait aligner des ormes au bord de la Seine.",
+        "Les arbres de Paris n'ont plus jamais quitté le rang."
+      ],
+      "source": "https://www.paris.fr/pages/l-arbre-a-paris-au-fil-du-temps-22586"
+    },
+    {
+      "id": "history.lutece",
+      "text": [
+        "Une maladie a ravagé les ormes de Paris.",
+        "On en replante un qui résiste.",
+        "Il s'appelle Lutèce. Forcément."
+      ],
+      "source": "https://www.paris.fr/pages/l-arbre-a-paris-au-fil-du-temps-22586 ; https://en.wikipedia.org/wiki/Ulmus_%27Nanguen%27",
+      "verifie": "SELECT count(*) > 100 FROM arbre WHERE genre='Ulmus' AND varieteCultivar LIKE '%LUTECE%'"
+    },
+    {
+      "id": "history.anne_frank",
+      "text": [
+        "Un marronnier de Paris descend de celui qu'Anne Frank voyait depuis sa cachette.",
+        "Il pousse dans le jardin qui porte son nom."
+      ],
+      "source": "Fiche de la Ville sur ses arbres remarquables, n° 134435"
+    },
+    {
+      "id": "history.marronnier_1615",
+      "text": [
+        "Le marronnier serait arrivé à Paris en 1615, depuis Constantinople.",
+        "Depuis, il se plaint du climat.",
+        "Il est intégré."
+      ],
+      "source": "https://fr.wikipedia.org/wiki/Aesculus_hippocastanum"
+    },
+    {
+      "id": "popculture.idefix",
+      "text": [
+        "Idéfix pleure quand on déracine un arbre.",
+        "C'est le plus raisonnable du village."
+      ],
+      "source": "https://fr.vikidia.org/wiki/Idéfix"
+    },
+    {
+      "id": "popculture.totoro",
+      "text": [
+        "Totoro habite un camphrier géant.",
+        "Paris a {n} camphriers, tous petits.",
+        "Il est sur liste d'attente."
+      ],
+      "source": "« Mon voisin Totoro », 1988 ; Inventaire des arbres de la Ville (base embarquée)",
+      "valeurs": {
+        "n": "SELECT count(*) FROM arbre WHERE genre='Cinnamomum' AND espece='camphora'"
+      },
+      "verifie": "SELECT max(hauteurM) <= 10 FROM arbre WHERE genre='Cinnamomum' AND espece='camphora'"
+    },
+    {
+      "id": "popculture.simularbre",
+      "text": [
+        "Simularbre a l'air d'un arbre, mais c'est un Pokémon de type Roche.",
+        "Ici, pas de piège.",
+        "Sauf les lampadaires."
+      ],
+      "source": "https://www.pokepedia.fr/Simularbre"
+    },
+    {
+      "id": "popculture.groot",
+      "text": [
+        "Groot n'a guère qu'une phrase à son répertoire.",
+        "C'est déjà une de plus que le platane."
+      ],
+      "source": "« Les Gardiens de la Galaxie »"
+    },
+    {
+      "id": "popculture.minecraft",
+      "text": [
+        "Dans Minecraft, on abat un arbre à mains nues.",
+        "Rue de Rivoli, ça se remarque."
+      ],
+      "source": "Minecraft"
+    },
+    {
+      "id": "popculture.saule_cogneur",
+      "text": [
+        "À Poudlard, le Saule cogneur frappe les passants.",
+        "À Paris, les saules se contentent de pleurer."
+      ],
+      "source": "« Harry Potter et la Chambre des secrets »"
+    },
+    {
+      "id": "popculture.zelda",
+      "text": [
+        "Dans Zelda, l'arbre Mojo confie une quête à un gamin à peine réveillé.",
+        "Ton platane, lui, te laisse finir ton café."
+      ],
+      "source": "« The Legend of Zelda: Ocarina of Time »"
+    },
+    {
+      "id": "popculture.ents",
+      "text": [
+        "Dans « Les Deux Tours », les Ents mettent des heures à se dire bonjour.",
+        "Un platane trouve ça expéditif."
+      ],
+      "source": "« Les Deux Tours », film de Peter Jackson, 2002"
+    },
+    {
+      "id": "popculture.sartre",
+      "text": [
+        "Dans « La Nausée », une racine de marronnier déclenche une crise existentielle.",
+        "Paris a {n} marronniers.",
+        "Courage."
+      ],
+      "source": "https://www.universalis.fr/encyclopedie/la-nausee/",
+      "valeurs": {
+        "n": "SELECT count(*) FROM arbre WHERE genre='Aesculus'"
+      }
+    },
+    {
+      "id": "popculture.brassens",
+      "text": [
+        "Brassens a quitté son chêne et l'a regretté toute une chanson.",
+        "Il n'avait pas l'app."
+      ],
+      "source": "« Auprès de mon arbre », 1955"
+    },
+    {
+      "id": "popculture.parc_brassens",
+      "text": [
+        "Parc Georges-Brassens : {n} arbres.",
+        "De quoi vivre heureux auprès d'au moins un."
+      ],
+      "source": "Inventaire des arbres de la Ville (base embarquée)",
+      "valeurs": {
+        "n": "SELECT count(*) FROM arbre WHERE adresse LIKE '%PARC GEORGES BRASSENS%'"
+      }
+    },
+    {
+      "id": "popculture.la_fontaine",
+      "text": [
+        "Chez La Fontaine, le roseau survit au chêne.",
+        "L'inventaire de Paris ignore les roseaux.",
+        "On a choisi notre camp."
+      ],
+      "source": "« Le Chêne et le Roseau », 1668"
+    },
+    {
+      "id": "popculture.giono",
+      "text": [
+        "« L'homme qui plantait des arbres » n'a jamais existé.",
+        "Giono l'a reconnu en 1957.",
+        "L'idée, elle, a bien pris."
+      ],
+      "source": "https://en.wikipedia.org/wiki/The_Man_Who_Planted_Trees"
+    },
+    {
+      "id": "popculture.monet",
+      "text": [
+        "Monet a payé pour qu'on n'abatte pas ses peupliers tout de suite.",
+        "Il n'avait pas fini de les peindre."
+      ],
+      "source": "https://www.metmuseum.org/art/collection/search/437121"
+    },
+    {
+      "id": "popculture.van_gogh",
+      "text": [
+        "Le dernier tableau de Van Gogh serait un fouillis de racines.",
+        "On a retrouvé le talus en 2020.",
+        "Il n'avait pas bougé."
+      ],
+      "source": "https://www.vangoghmuseum.nl/en/about/news-and-press/news/the-place-where-van-gogh-painted-his-last-masterpiece"
+    },
+    {
+      "id": "popculture.hugo",
+      "text": [
+        "14 juillet 1870 : Hugo plante le chêne des États-Unis d'Europe.",
+        "Cinq jours plus tard, la guerre.",
+        "Les arbres ont besoin de calme."
+      ],
+      "source": "https://www.maisonsvictorhugo.paris.fr/en/guernesey/house/garden ; l'arbre n'est sans doute plus debout : https://www.gazette-drouot.com/en/article/hauteville-house-reopened-with-great-fanfare/7151"
+    },
+    {
+      "id": "popculture.rousseau",
+      "text": [
+        "En 1776, Rousseau rentre d'herboriser quand un chien le renverse à Ménilmontant.",
+        "Regarde où tu marches."
+      ],
+      "source": "« Rêveries du promeneur solitaire », deuxième promenade"
+    },
+    {
+      "id": "popculture.chateaubriand",
+      "text": [
+        "Chateaubriand disait connaître tous ses arbres par leur nom.",
+        "Il n'en avait pas {nbArbresMilliers}."
+      ],
+      "source": "https://fr.wikisource.org/wiki/Mémoires_d’outre-tombe/Première_partie/Livre_premier"
+    },
+    {
+      "id": "popculture.colette",
+      "text": [
+        "Colette a fini sa vie à sa fenêtre, au-dessus des arbres du Palais-Royal.",
+        "Elle avait choisi le bon étage."
+      ],
+      "source": "Colette, « Le Fanal bleu », 1949"
+    },
+    {
+      "id": "popculture.proust",
+      "text": [
+        "Proust adorait les aubépines.",
+        "Proust était asthmatique.",
+        "Une histoire d'amour compliquée."
+      ],
+      "source": "https://www.tela-botanica.org/wp-content/uploads/2023/05/proust-aubepine.pdf ; https://www.larevuedupraticien.fr/article/marcel-proust-et-les-medecins"
+    },
+    {
+      "id": "popculture.petit_prince",
+      "text": [
+        "Le Petit Prince redoutait les baobabs.",
+        "L'inventaire de Paris en compte zéro.",
+        "On reste vigilants."
+      ],
+      "source": "« Le Petit Prince », 1943 ; Inventaire des arbres de la Ville (base embarquée)",
+      "verifie": "SELECT count(*) = 0 FROM arbre WHERE genre='Adansonia'"
+    },
+    {
+      "id": "popculture.pinocchio",
+      "text": [
+        "Pinocchio a commencé comme une simple bûche.",
+        "Tant qu'il était arbre, pas un seul mensonge."
+      ],
+      "source": "Collodi, « Les Aventures de Pinocchio », 1883"
+    },
+    {
+      "id": "popculture.robin_des_bois",
+      "text": [
+        "Robin des Bois se cachait, dit-on, dans un chêne creux.",
+        "À Paris, ce serait loué meublé."
+      ],
+      "source": "Légende du Major Oak, forêt de Sherwood"
+    },
+    {
+      "id": "popculture.saint_louis",
+      "text": [
+        "Saint Louis rendait la justice sous un chêne, à Vincennes.",
+        "On y a recensé {n} chênes.",
+        "Le tribunal, lui, a déménagé."
+      ],
+      "source": "Fiche de la Ville sur ses arbres remarquables, n° 123156 ; Inventaire des arbres de la Ville (base embarquée)",
+      "valeurs": {
+        "n": "SELECT count(*) FROM arbre WHERE genre='Quercus' AND adresse LIKE '%BOIS DE VINCENNES'"
+      }
+    },
+    {
+      "id": "popculture.newton",
+      "text": [
+        "Newton a eu une idée sous un pommier.",
+        "Paris a {n} pommiers.",
+        "Reste assis, on ne sait jamais."
+      ],
+      "source": "Récit de Newton rapporté par W. Stukeley, 1752 ; Inventaire des arbres de la Ville (base embarquée)",
+      "valeurs": {
+        "n": "SELECT count(*) FROM arbre WHERE genre='Malus'"
+      }
+    },
+    {
+      "id": "dataset.acacias",
+      "text": [
+        "Rue des Acacias, {n} arbres recensés.",
+        "Tous des troènes.",
+        "On n'a pas osé leur dire."
+      ],
+      "source": "Inventaire des arbres de la Ville (base embarquée)",
+      "valeurs": {
+        "n": "SELECT count(*) FROM arbre WHERE adresse LIKE '%RUE DES ACACIAS,%'"
+      },
+      "verifie": "SELECT count(*) = 0 FROM arbre WHERE adresse LIKE '%RUE DES ACACIAS,%' AND genre <> 'Ligustrum'"
+    },
+    {
+      "id": "dataset.muriers",
+      "text": [
+        "Au cimetière de Pantin, l'avenue des Mûriers-Blancs est bordée de poiriers.",
+        "Repose en paix, la logique."
+      ],
+      "source": "Inventaire des arbres de la Ville (base embarquée)",
+      "verifie": "SELECT count(*) > 100 AND sum(genre='Morus') = 0 AND avg(genre='Pyrus') > 0.7 FROM arbre WHERE adresse LIKE '%PANTIN / AVENUE DES MURIERS BLANCS%'"
+    },
+    {
+      "id": "dataset.dauphine",
+      "text": [
+        "Place Dauphine : {n} arbres, {n} marronniers.",
+        "Aucune prise de risque."
+      ],
+      "source": "Inventaire des arbres de la Ville (base embarquée)",
+      "valeurs": {
+        "n": "SELECT count(*) FROM arbre WHERE adresse LIKE '%PLACE DAUPHINE,%'"
+      },
+      "verifie": "SELECT count(*) = 0 FROM arbre WHERE adresse LIKE '%PLACE DAUPHINE,%' AND genre <> 'Aesculus'"
+    },
+    {
+      "id": "dataset.tertre",
+      "text": [
+        "Place du Tertre, {n} sophoras.",
+        "Aucun ne te proposera ton portrait."
+      ],
+      "source": "Inventaire des arbres de la Ville (base embarquée)",
+      "valeurs": {
+        "n": "SELECT count(*) FROM arbre WHERE adresse LIKE '%PLACE DU TERTRE,%'"
+      },
+      "verifie": "SELECT min(genre = 'Styphnolobium') FROM arbre WHERE adresse LIKE '%PLACE DU TERTRE,%'"
+    },
+    {
+      "id": "dataset.bois",
+      "text": [
+        "L'inventaire compte {n} arbres dans les bois.",
+        "Il y en a environ 300 000.",
+        "Les autres ont refusé de donner leur nom."
+      ],
+      "source": "Inventaire des arbres de la Ville (base embarquée) ; https://www.paris.fr/pages/des-chiffres-et-des-arbres-17681",
+      "valeurs": {
+        "n": "SELECT count(*) FROM arbre WHERE adresse LIKE '%BOIS DE VINCENNES' OR adresse LIKE '%BOIS DE BOULOGNE'"
+      }
+    },
+    {
+      "id": "dataset.un_par_jour",
+      "text": [
+        "{nbArbres} arbres dans l'inventaire.",
+        "À un par jour, il te faut {n} ans.",
+        "Pars tôt."
+      ],
+      "source": "Inventaire des arbres de la Ville (base embarquée)",
+      "valeurs": {
+        "n": "SELECT round(count(*) / 365.25) FROM arbre"
+      }
+    },
+    {
+      "id": "dataset.calins",
+      "text": [
+        "Dix secondes d'arrêt par arbre : {n} jours sans dormir pour saluer tout Paris.",
+        "Préviens ton chef."
+      ],
+      "source": "Inventaire des arbres de la Ville (base embarquée)",
+      "valeurs": {
+        "n": "SELECT round(count(*) * 10 / 86400.0) FROM arbre"
+      }
+    },
+    {
+      "id": "dataset.empiles",
+      "text": [
+        "Empilés, les arbres de Paris feraient {n} km de haut.",
+        "La station spatiale est à 400.",
+        "On attend le permis."
+      ],
+      "source": "Inventaire des arbres de la Ville (base embarquée), somme des hauteurs",
+      "valeurs": {
+        "n": "SELECT sum(hauteurM) / 100000 * 100 FROM arbre"
+      }
+    },
+    {
+      "id": "dataset.tour_eiffel",
+      "text": [
+        "Le plus grand arbre recensé mesure {n} m.",
+        "Il en faudrait plus de sept pour la tour Eiffel.",
+        "Elle triche, elle est en fer."
+      ],
+      "source": "Inventaire des arbres de la Ville (base embarquée)",
+      "valeurs": {
+        "n": "SELECT max(hauteurM) FROM arbre"
+      },
+      "verifie": "SELECT 330.0 / max(hauteurM) BETWEEN 7.05 AND 7.95 FROM arbre"
+    },
+    {
+      "id": "dataset.dis_platane",
+      "text": [
+        "Dans le doute, dis « platane ».",
+        "À Paris, tu auras raison une fois sur cinq.",
+        "La météo ne fait pas toujours mieux."
+      ],
+      "source": "Inventaire des arbres de la Ville (base embarquée)",
+      "verifie": "SELECT avg(genre='Platanus') BETWEEN 0.185 AND 0.215 FROM arbre"
+    },
+    {
+      "id": "dataset.arr_moins",
+      "text": [
+        "Le 2e est l'arrondissement qui a le moins d'arbres : {n}.",
+        "On les connaît presque tous par leur prénom."
+      ],
+      "source": "Inventaire des arbres de la Ville (base embarquée)",
+      "valeurs": {
+        "n": "SELECT count(*) FROM arbre WHERE adresse LIKE '%, PARIS 2E ARRDT'"
+      },
+      "verifie": "SELECT a = 'PARIS 2E ARRDT' FROM (SELECT substr(adresse, instr(adresse, ', PARIS ') + 2) a, count(*) c FROM arbre WHERE adresse LIKE '%, PARIS %ARRDT' GROUP BY 1 HAVING c > 100 ORDER BY c LIMIT 1)"
+    },
+    {
+      "id": "dataset.duos",
+      "text": [
+        "{n} espèces comptent exactement deux arbres dans l'inventaire.",
+        "On espère qu'ils s'entendent bien."
+      ],
+      "source": "Inventaire des arbres de la Ville (base embarquée)",
+      "valeurs": {
+        "n": "SELECT count(*) FROM espece WHERE nb = 2"
+      }
+    },
+    {
+      "id": "dataset.rares",
+      "text": [
+        "Le platane bat à lui seul les {n} espèces les plus rares réunies.",
+        "En avril, ton nez est déjà au courant."
+      ],
+      "source": "Inventaire des arbres de la Ville (base embarquée) ; allergies au pollen de platane, avril",
+      "valeurs": {
+        "n": "SELECT count(*) FROM espece WHERE nb < 100"
+      },
+      "verifie": "SELECT max(nb) > (SELECT sum(nb) FROM espece WHERE nb < 100) FROM espece WHERE genre='Platanus'"
+    },
+    {
+      "id": "dataset.gros_troncs",
+      "text": [
+        "{n} troncs parisiens font au moins 4 m de tour.",
+        "Pour un câlin, il faut être trois.",
+        "Ça crée des liens."
+      ],
+      "source": "Inventaire des arbres de la Ville (base embarquée)",
+      "valeurs": {
+        "n": "SELECT count(*) FROM arbre WHERE circonferenceCm >= 400"
+      }
+    },
+    {
+      "id": "dataset.fruitiers",
+      "text": [
+        "Paris a des milliers d'arbres fruitiers.",
+        "Beaucoup poussent dans les cours d'école.",
+        "La cantine n'est pas au courant."
+      ],
+      "source": "Inventaire des arbres de la Ville (base embarquée)",
+      "verifie": "SELECT count(*) > 2500 AND sum(adresse LIKE '%ECOLE%') > 800 FROM arbre WHERE genre||' '||espece IN ('Malus domestica','Pyrus communis','Ficus carica','Prunus domestica','Prunus persica','Diospyros kaki','Cydonia oblonga','Prunus armeniaca','Prunus cerasus','Mespilus germanica')"
+    },
+    {
+      "id": "dataset.poires",
+      "text": [
+        "Dans les écoles de Paris poussent des poiriers « Général Leclerc » et « Comtesse de Paris ».",
+        "La récré est bien fréquentée."
+      ],
+      "source": "Inventaire des arbres de la Ville (base embarquée)",
+      "verifie": "SELECT sum(varieteCultivar LIKE '%Leclerc%') > 5 AND sum(varieteCultivar LIKE '%Comtesse de Paris%') > 5 FROM arbre WHERE adresse LIKE '%ECOLE%'"
+    },
+    {
+      "id": "dataset.jean_paul_ii",
+      "text": [
+        "Il existe un frêne « Pape Jean-Paul II ».",
+        "Paris en a {n}.",
+        "Aucun miracle signalé à ce jour."
+      ],
+      "source": "Inventaire des arbres de la Ville (base embarquée), cultivar « Paus Johannes-Paulus II »",
+      "valeurs": {
+        "n": "SELECT count(*) FROM arbre WHERE varieteCultivar LIKE '%Johannes-Paulus%'"
+      }
+    },
+    {
+      "id": "dataset.winter_banana",
+      "text": [
+        "Paris abrite {n} pommiers « Winter Banana ».",
+        "Ce sont bien des pommes.",
+        "La banane a porté plainte."
+      ],
+      "source": "Inventaire des arbres de la Ville (base embarquée)",
+      "valeurs": {
+        "n": "SELECT count(*) FROM arbre WHERE varieteCultivar LIKE '%Winter Banana%'"
+      }
+    },
+    {
+      "id": "dataset.peripherique",
+      "text": [
+        "Des milliers d'arbres poussent au bord du périphérique.",
+        "Ceux-là, laisse-les tranquilles.",
+        "Vraiment."
+      ],
+      "source": "Inventaire des arbres de la Ville (base embarquée), domanialité PERIPHERIQUE du fichier de la Ville"
+    },
+    {
+      "id": "dataset.cimetieres",
+      "text": [
+        "Un arbre recensé sur sept pousse dans un cimetière.",
+        "Le voisinage est calme."
+      ],
+      "source": "Inventaire des arbres de la Ville (base embarquée)",
+      "verifie": "SELECT avg(adresse LIKE '%CIMETIERE%') BETWEEN 0.134 AND 0.153 FROM arbre"
+    },
+    {
+      "id": "dataset.oliviers",
+      "text": [
+        "Paris compte {n} oliviers.",
+        "Pour l'huile, garde une bouteille d'avance."
+      ],
+      "source": "Inventaire des arbres de la Ville (base embarquée)",
+      "valeurs": {
+        "n": "SELECT count(*) FROM arbre WHERE genre='Olea'"
+      }
+    },
+    {
+      "id": "dataset.cygnes",
+      "text": [
+        "Allée des Cygnes : {n} arbres, {m} espèces.",
+        "Pour les cygnes, on n'est pas compétents."
+      ],
+      "source": "Inventaire des arbres de la Ville (base embarquée)",
+      "valeurs": {
+        "n": "SELECT count(*) FROM arbre WHERE adresse LIKE '%ALLEE DES CYGNES%'",
+        "m": "SELECT count(DISTINCT genre||espece) FROM arbre WHERE adresse LIKE '%ALLEE DES CYGNES%' AND espece NOT IN ('sp.', 'n. sp.')"
+      }
+    },
+    {
+      "id": "dataset.pokemon",
+      "text": [
+        "{n} espèces suffisent pour nommer 80 % des arbres recensés.",
+        "C'est moins que les Pokémon de 1996.",
+        "Et tu les connaissais tous."
+      ],
+      "source": "Inventaire des arbres de la Ville (base embarquée) ; 151 Pokémon en première génération",
+      "valeurs": {
+        "n": "SELECT count(*) + 1 FROM espece e WHERE (SELECT sum(nb) FROM espece p WHERE p.nb >= e.nb) < (SELECT count(*) FROM arbre) * 0.8"
+      },
+      "verifie": "SELECT count(*) < 150 FROM espece e WHERE (SELECT sum(nb) FROM espece p WHERE p.nb >= e.nb) < (SELECT count(*) FROM arbre) * 0.8"
+    },
+    {
+      "id": "dataset.chenes",
+      "text": [
+        "Paris abrite {n} sortes de chênes.",
+        "Ce n'est plus un arbre, c'est un repas de famille."
+      ],
+      "source": "Inventaire des arbres de la Ville (base embarquée)",
+      "valeurs": {
+        "n": "SELECT count(*) FROM espece WHERE genre='Quercus'"
+      }
+    },
+    {
+      "id": "dataset.remarquable_ratio",
+      "text": [
+        "Un arbre sur {n} est classé remarquable.",
+        "C'est plus sélectif que les grandes écoles."
+      ],
+      "source": "Inventaire des arbres de la Ville (base embarquée)",
+      "valeurs": {
+        "n": "SELECT count(*) / sum(remarquable) FROM arbre"
+      }
+    },
+    {
+      "id": "dataset.petits",
+      "text": [
+        "{n} arbres parisiens font moins de 5 m.",
+        "Sois gentil, ils débutent."
+      ],
+      "source": "Inventaire des arbres de la Ville (base embarquée)",
+      "valeurs": {
+        "n": "SELECT count(*) FROM arbre WHERE hauteurM BETWEEN 1 AND 4"
+      }
+    },
+    {
+      "id": "dataset.vosges",
+      "text": [
+        "Place des Vosges : {n} tilleuls taillés au carré.",
+        "Louis XIII surveille."
+      ],
+      "source": "Inventaire des arbres de la Ville (base embarquée) ; « L'arbre à Paris », hors-série de la Ville, automne 2021 : https://cdn.paris.fr/paris/2021/11/02/8c9515191aaa4952e01ff00cc6f2c9db.pdf",
+      "valeurs": {
+        "n": "SELECT count(*) FROM arbre WHERE adresse LIKE '%PLACE DES VOSGES%' AND genre='Tilia'"
+      }
+    },
+    {
+      "id": "dataset.champs_elysees",
+      "text": [
+        "Avenue des Champs-Élysées : {n} arbres recensés.",
+        "C'est ce qu'elle a de moins cher."
+      ],
+      "source": "Inventaire des arbres de la Ville (base embarquée)",
+      "valeurs": {
+        "n": "SELECT count(*) FROM arbre WHERE adresse LIKE 'AVENUE DES CHAMPS ELYSEES, PARIS 8E%'"
+      }
+    },
+    {
+      "id": "app.badges",
+      "text": [
+        "Un arbre peut tomber, ton badge reste.",
+        "Mais ne supprime pas la photo : c'est elle, la preuve."
+      ],
+      "source": "L'app"
+    },
+    {
+      "id": "app.familier",
+      "text": [
+        "« Familier des chênes », « Familier du 12e » : il y a des dizaines de titres.",
+        "Aucun n'est reconnu par l'État."
+      ],
+      "source": "L'app"
+    },
+    {
+      "id": "app.backup_export",
+      "text": [
+        "De temps en temps, exporte ton herbier depuis le Profil.",
+        "Les téléphones tombent plus souvent que les arbres."
+      ],
+      "source": "L'app"
+    },
+    {
+      "id": "app.backup_import",
+      "text": [
+        "Importer une sauvegarde ajoute ce qui manque et n'écrase rien.",
+        "Deux fois le même fichier ? Aucun doublon."
+      ],
+      "source": "L'app"
+    },
+    {
+      "id": "app.hunt_radar",
+      "text": [
+        "Le bouton ★ te guide vers un arbre remarquable.",
+        "Il connaît la direction.",
+        "Il ne connaît pas les travaux."
+      ],
+      "source": "L'app"
+    },
+    {
+      "id": "app.species_sheet",
+      "text": [
+        "Chaque espèce capturée ouvre sa fiche.",
+        "Même sans réseau.",
+        "Idéal dans les bois, ou dans le métro."
+      ],
+      "source": "L'app"
+    },
+    {
+      "id": "app.species_photos",
+      "text": [
+        "Beaucoup de fiches ont une photo de référence.",
+        "Les tiennes sont juste en dessous.",
+        "Parfois, c'est toi qui gagnes."
+      ],
+      "source": "L'app"
+    },
+    {
+      "id": "app.genre_sheet",
+      "text": [
+        "Chêne, érable, tilleul : chaque genre a sa fiche, avec toutes ses espèces.",
+        "Une photo de famille où personne ne boude."
+      ],
+      "source": "L'app"
+    },
+    {
+      "id": "app.progress_history",
+      "text": [
+        "Touche une barre du Profil : ton histoire s'affiche, semaine par semaine.",
+        "Personne ne juge les semaines vides."
+      ],
+      "source": "L'app"
+    },
+    {
+      "id": "app.catalogue",
+      "text": [
+        "Le Catalogue liste {nbEspeces} espèces.",
+        "Personne ne les a toutes.",
+        "Pour l'instant."
+      ],
+      "source": "L'app ; Inventaire des arbres de la Ville (base embarquée)"
+    },
+    {
+      "id": "app.voir_sur_la_carte",
+      "text": [
+        "Envie de revoir un remarquable ? « Voir sur la carte » t'emmène droit dessus.",
+        "Pour la marche, on ne peut rien faire."
+      ],
+      "source": "L'app"
+    },
+    {
+      "id": "app.recherche",
+      "text": [
+        "La loupe retrouve tes espèces, leurs genres et les arrondissements.",
+        "Tes clés, toujours pas."
+      ],
+      "source": "L'app"
+    },
+    {
+      "id": "app.toute_l_espece",
+      "text": [
+        "« Toute l'espèce » ne laisse sur la carte que les semblables d'un arbre.",
+        "Ils sont souvent plus près que prévu."
+      ],
+      "source": "L'app"
+    },
+    {
+      "id": "app.jardins_etat",
+      "text": [
+        "Luxembourg, Tuileries : dans ces jardins, aucun arbre à capturer.",
+        "Ils sont à l'État.",
+        "L'inventaire, à la Ville."
+      ],
+      "source": "Inventaire des arbres de la Ville (base embarquée)",
+      "verifie": "SELECT count(*) = 0 FROM arbre WHERE (latitude BETWEEN 48.8450 AND 48.8480 AND longitude BETWEEN 2.3345 AND 2.3390) OR (latitude BETWEEN 48.8628 AND 48.8645 AND longitude BETWEEN 2.3250 AND 2.3290)"
+    },
+    {
+      "id": "app.sans_compte",
+      "text": [
+        "Pas de compte, pas de pub, pas de classement.",
+        "Juste des arbres."
+      ],
+      "source": "L'app"
+    },
+    {
+      "id": "app.marche",
+      "text": [
+        "Tu crois chasser des arbres.",
+        "Tu es en train de marcher.",
+        "C'était le plan depuis le début."
+      ],
+      "source": "L'app"
+    },
+    {
+      "id": "player.species_count",
+      "text": [
+        "Tu as croisé {speciesCount} espèces.",
+        "Le platane est jaloux."
+      ],
+      "source": "L'app",
+      "requires": [
+        "speciesCount"
+      ]
+    },
+    {
+      "id": "player.linne",
+      "text": [
+        "{speciesCount} espèces dans ton herbier.",
+        "Linné aurait demandé tes sources."
+      ],
+      "source": "L'app",
+      "requires": [
+        "speciesCount"
+      ]
+    },
+    {
+      "id": "player.promenade",
+      "text": [
+        "Avec {speciesCount} espèces, tu peux gâcher n'importe quelle promenade.",
+        "« Tiens, un micocoulier. »"
+      ],
+      "source": "L'app",
+      "requires": [
+        "speciesCount"
+      ]
+    },
+    {
+      "id": "player.repas",
+      "text": [
+        "{speciesCount} espèces : de quoi tenir une conversation de fin de repas.",
+        "Brève, mais une conversation."
+      ],
+      "source": "L'app",
+      "requires": [
+        "speciesCount"
+      ]
+    },
+    {
+      "id": "player.voisins",
+      "text": [
+        "Tu peux nommer {speciesCount} espèces d'arbres.",
+        "Et combien de voisins ?"
+      ],
+      "source": "L'app",
+      "requires": [
+        "speciesCount"
+      ]
+    },
+    {
+      "id": "player.pression",
+      "text": [
+        "{speciesCount} espèces. Il en reste des centaines.",
+        "On ne te met pas la pression.",
+        "Les arbres non plus."
+      ],
+      "source": "L'app",
+      "requires": [
+        "speciesCount"
+      ]
+    },
+    {
+      "id": "player.premiere_espece",
+      "text": [
+        "Tu as capturé une première espèce.",
+        "C'est comme ça que ça commence."
+      ],
+      "source": "L'app",
+      "requires": [
+        "speciesCount"
+      ]
+    },
+    {
+      "id": "player.remarquables",
+      "text": [
+        "{remarquableCount} arbres remarquables trouvés.",
+        "Ils te trouvent très bien aussi."
+      ],
+      "source": "L'app",
+      "requires": [
+        "remarquableCount"
+      ]
+    },
+    {
+      "id": "player.remarquables_reste",
+      "text": [
+        "{remarquableCount} remarquables sur {nbRemarquables}.",
+        "Quelque part, les autres font semblant de rien."
+      ],
+      "source": "L'app",
+      "requires": [
+        "remarquableCount"
+      ]
+    },
+    {
+      "id": "player.remarquables_jaser",
+      "text": [
+        "{remarquableCount} remarquables à ton actif.",
+        "Les arbres normaux commencent à jaser."
+      ],
+      "source": "L'app",
+      "requires": [
+        "remarquableCount"
+      ]
+    },
+    {
+      "id": "player.remarquable_un",
+      "text": [
+        "Tu as déjà trouvé un arbre remarquable.",
+        "Les autres sont au courant."
+      ],
+      "source": "L'app",
+      "requires": [
+        "remarquableCount"
+      ]
+    },
+    {
+      "id": "player.days_since",
+      "text": [
+        "Ta première capture date d'il y a {daysSinceFirst} jours.",
+        "L'arbre n'a pas vu le temps passer."
+      ],
+      "source": "L'app",
+      "requires": [
+        "daysSinceFirst"
+      ]
+    },
+    {
+      "id": "player.days_dossier",
+      "text": [
+        "{daysSinceFirst} jours que tu pistes des arbres.",
+        "Ce n'est plus une promenade, c'est un dossier."
+      ],
+      "source": "L'app",
+      "requires": [
+        "daysSinceFirst"
+      ]
+    },
+    {
+      "id": "player.days_platane",
+      "text": [
+        "{daysSinceFirst} jours plus tard, le platane n'a pas changé.",
+        "Toi, un peu."
+      ],
+      "source": "L'app",
+      "requires": [
+        "daysSinceFirst"
+      ]
+    },
+    {
+      "id": "player.days_souvenir",
+      "text": [
+        "Première capture, il y a {daysSinceFirst} jours.",
+        "On n'oublie jamais son premier arbre.",
+        "Au pire, il y a la photo."
+      ],
+      "source": "L'app",
+      "requires": [
+        "daysSinceFirst"
+      ]
     }
-  ],
-  "tips": [
-    {"id": "history.sully", "category": "history", "text": "Sully voulait un million d'ormes en France. Une maladie a eu d'autres idées."},
-    {"id": "history.tuileries", "category": "history", "text": "Les Tuileries, redessinées par Le Nôtre en 1664 : alignements de marronniers et de tilleuls au cordeau. Le plan a moins bougé que la liste des rois."},
-    {"id": "history.luxembourg", "category": "history", "text": "Marie de Médicis a fait planter le Luxembourg en 1612. Bien lui en a pris."},
-    {"id": "history.jardin_plantes", "category": "history", "text": "Le Jardin des Plantes existe depuis 1635. Quelques arbres sont encore là."},
-    {"id": "history.cedre_jussieu", "category": "history", "text": "Le cèdre du Liban du Jardin des Plantes a été planté en 1734. Il préfère qu'on ne lui demande pas son âge."},
-    {"id": "history.haussmann_count", "category": "history", "text": "Haussmann a planté ~80 000 arbres en 17 ans. Aujourd'hui, Paris en compte plus de {nbArbresMilliers}."},
-    {"id": "history.napoleon3", "category": "history", "text": "Napoléon III voulait des Champs-Élysées arborés. Le projet a tenu. Le reste, moins."},
-    {"id": "history.bois_boulogne", "category": "history", "text": "Le Bois de Boulogne a été redessiné en 1853. Il s'en remet doucement."},
-    {"id": "history.canicule_2003", "category": "history", "text": "La canicule de 2003 a tué des milliers d'arbres parisiens. On n'en parle pas assez."},
-    {"id": "history.maladies_orme", "category": "history", "text": "La graphiose a presque rayé les ormes de Paris dans les années 70. Quelques-uns ont résisté."},
-    {"id": "history.platane_arrival", "category": "history", "text": "Le platane est arrivé à Paris au XVIIIe siècle. Il s'y est bien plu."},
-    {"id": "history.ginkgo_arrival", "category": "history", "text": "Le ginkgo est dans Paris depuis 1778. Ça lui fait une belle histoire."},
-    {"id": "history.recensement_old", "category": "history", "text": "Avant 2003, on ne savait pas combien d'arbres avait Paris. C'était plus poétique."},
-    {"id": "history.elagage", "category": "history", "text": "Chaque arbre parisien est élagué tous les 8 à 10 ans. Les arbres ont leur emploi du temps."},
-    {"id": "history.replantation", "category": "history", "text": "Paris replante environ 3 000 arbres par an et en perd à peu près autant. Le solde, certaines années, est négatif."},
-    {"id": "history.cost", "category": "history", "text": "Un arbre parisien adulte coûte ~5 000 € à planter et entretenir sur sa vie. Ça calme."},
-    {"id": "history.racines_metro", "category": "history", "text": "Les racines des arbres parisiens évitent soigneusement le métro. Question d'éducation."},
-    {"id": "history.tilleul_hopitaux", "category": "history", "text": "Les tilleuls poussent souvent près des hôpitaux. Une tradition tenace."},
-    {"id": "history.tempete_99", "category": "history", "text": "La tempête de décembre 1999 a abattu plus de 30 000 arbres en Île-de-France. Paris s'en souvient."},
-    {"id": "history.notre_dame_chenes", "category": "history", "text": "La charpente neuve de Notre-Dame a coûté ~1 000 chênes français, pris dans des forêts entières. Aucun ne venait de Paris — la ville n'en a pas assez."},
-    {"id": "history.fosse_arbre", "category": "history", "text": "Une fosse de plantation parisienne fait 8 à 12 m³. C'est plus grand qu'un studio à Saint-Germain."},
-    {"id": "history.feuilles_balayage", "category": "history", "text": "Paris collecte 7 000 tonnes de feuilles mortes par an. Les arbres ne s'excusent pas."},
-    {"id": "history.alphand", "category": "history", "text": "Adolphe Alphand a planté des dizaines de milliers d'arbres sous Haussmann. Sans lui, pas de Buttes-Chaumont."},
-    {"id": "history.le_notre", "category": "history", "text": "André Le Nôtre alignait les arbres au cordeau. Versailles s'en porte encore bien."},
-    {"id": "history.buffon", "category": "history", "text": "Buffon a dirigé le Jardin du Roi pendant un demi-siècle. Certains arbres qu'il a fait planter y sont encore."},
-    {"id": "history.linne", "category": "history", "text": "Linné est passé par Paris en 1738 et a herborisé au Jardin du Roi. Il classait déjà tout ce qu'il voyait. Toi aussi, maintenant."},
-    {"id": "history.coulee_verte", "category": "history", "text": "La Coulée verte longe le 12e sur une voie ferrée désaffectée en 1969, replantée en 1993. Les trains ne reviendront pas, les platanes si."},
-    {"id": "history.promenade_plantee", "category": "history", "text": "La Promenade plantée du 12e a inspiré la High Line de New York. L'idée a voyagé."},
-    {"id": "history.parc_monceau", "category": "history", "text": "Le parc Monceau abrite des arbres du XVIIIe siècle. Ils ont vu passer plusieurs républiques."},
-    {"id": "history.buttes_chaumont", "category": "history", "text": "Les Buttes-Chaumont, c'est une ancienne carrière de gypse replantée en 1867. Sous certains arbres, le sol est encore en plâtre."},
-    {"id": "history.parc_montsouris", "category": "history", "text": "Le parc Montsouris a été ouvert en 1875. Son nom vient probablement d'un moulin, pas d'un rongeur."},
-    {"id": "history.versailles_orme", "category": "history", "text": "Les ormes de Versailles ont presque tous disparu dans les années 70. Paris en a moins eu, mais en a perdu aussi."},
-    {"id": "history.canicule_2019", "category": "history", "text": "En juillet 2019, Paris a touché 42,6 °C — record absolu. Sous un arbre ce jour-là, il faisait quelques degrés de moins. Quelques-uns."},
-    {"id": "history.plan_canopee", "category": "history", "text": "Le Plan Canopée vise 30 % de canopée à Paris. Aujourd'hui on tourne autour de 25 %."},
-    {"id": "history.cop21", "category": "history", "text": "La COP21 s'est tenue à Paris en 2015. Quelques arbres ont applaudi."},
-    {"id": "history.tempete_87", "category": "history", "text": "La tempête d'octobre 1987 a détruit des milliers d'arbres en France. Paris a été un peu épargné."},
-    {"id": "history.encre_chene", "category": "history", "text": "L'encre du chêne menace les chênes parisiens depuis 2010. Pas le genre d'encre qu'on apprécie."},
-    {"id": "history.chalarose_frene", "category": "history", "text": "La chalarose s'attaque aux frênes français depuis 2008. Paris fait avec."},
-    {"id": "history.mineuse_marronnier", "category": "history", "text": "Si les marronniers parisiens brunissent dès juillet, accuse la mineuse — un papillon de 5 mm. L'arbre s'en remet chaque année. C'est plus que ce qu'on peut dire du décor."},
-    {"id": "history.metro_racines", "category": "history", "text": "Quand le métro creuse, il évite les arbres importants. Quand l'arbre pousse, il évite le métro."},
-    {"id": "history.rue_arbre", "category": "history", "text": "À Paris, une rue neuve de plus de 12 m de large doit être plantée d'arbres. C'est écrit. Les trottoirs, eux, font ce qu'ils peuvent."},
-    {"id": "history.cathedrale_arbre", "category": "history", "text": "Notre-Dame a longtemps eu un cèdre qui poussait sur ses tours. Il a été retiré en 2013."},
-    {"id": "history.invalides", "category": "history", "text": "Les Invalides comptent quelques tilleuls plantés sous Louis XIV. Discrets mais tenaces."},
-    {"id": "history.pluies_paris", "category": "history", "text": "Un arbre parisien adulte intercepte ~30 % des pluies. Ce n'est pas un parapluie, mais ça aide."},
-    {"id": "history.co2_arbre", "category": "history", "text": "Un arbre adulte capte environ 25 kg de CO₂ par an. Pas de quoi sauver la planète seul."},
-    {"id": "history.ombre_temperature", "category": "history", "text": "Sous un arbre parisien en plein été, il fait 5 à 8 °C de moins qu'au soleil. C'est gratuit, et ça ne se débranche pas."},
-    {"id": "history.eau_arrosage", "category": "history", "text": "Paris arrose ses jeunes arbres pendant 3 ans. Après ça, ils se débrouillent."},
-    {"id": "history.permis_abattage", "category": "history", "text": "Il faut un permis pour abattre un arbre parisien. Les arbres en sont reconnaissants."},
-    {"id": "history.charte_arbre", "category": "history", "text": "Paris a adopté sa Charte de l'arbre en 2021. Document court, ambitions longues."},
-    {"id": "history.alignement", "category": "history", "text": "Un arbre parisien recensé sur deux pousse en alignement, le long d'une rue. Ils marchent en file indienne."},
-    {"id": "history.pousses_jardins", "category": "history", "text": "Un arbre recensé sur quatre pousse dans un parc ou un jardin. Les autres ont vue sur rue, ou sur tombes."},
-    {"id": "history.plan_arbre_2018", "category": "history", "text": "Le Plan Arbre 2018-2026 prévoit 170 000 arbres plantés. La promesse a été notée."},
-    {"id": "history.foret_urbaine", "category": "history", "text": "Quatre forêts urbaines sont prévues à Paris. La première, place de Catalogne, en 2024."},
-    {"id": "history.acclimatation", "category": "history", "text": "Le Jardin d'acclimatation existe depuis 1860. Beaucoup de ses essences sont devenues parisiennes ailleurs."},
-    {"id": "history.jardin_vincennes", "category": "history", "text": "Le Parc floral de Vincennes a été créé en 1969 pour les Floralies. Les arbres y sont restés."},
-    {"id": "history.bagatelle", "category": "history", "text": "Le parc de Bagatelle a été parié en 67 jours en 1775. Les arbres, eux, ont pris leur temps."},
-    {"id": "history.sequoia_paris", "category": "history", "text": "Paris a quelques séquoias. Aucun n'atteindra la taille de leurs cousins californiens. C'est encore une question d'espace."},
-    {"id": "history.jardin_anne_frank", "category": "history", "text": "Le jardin Anne-Frank du Marais abrite un descendant du marronnier qu'elle voyait depuis sa cachette."},
-    {"id": "history.platane_chenes", "category": "history", "text": "Le platane est en réalité un croisement de deux platanes asiatique et américain. Né en Espagne au XVIIe."},
-    {"id": "history.faune_arbre", "category": "history", "text": "Un vieux chêne parisien peut héberger 400 espèces d'insectes. Personne n'a vérifié pour chacun."},
-    {"id": "history.oiseaux_arbres", "category": "history", "text": "Paris compte plus de 80 espèces d'oiseaux nicheurs. Les arbres assurent le logement."},
-    {"id": "history.ecureuils", "category": "history", "text": "L'écureuil roux vit encore à Paris, surtout dans les bois et les grands parcs. Logé par les arbres, sans bail."},
-    {"id": "history.pollens", "category": "history", "text": "Le platane est l'un des principaux allergènes parisiens. Désolé, c'est l'arbre n°1 de la ville."},
-    {"id": "history.bombe_carbone", "category": "history", "text": "Tous les arbres parisiens captent, à la louche, 5 000 tonnes de CO₂ par an. Une goutte. Mais une goutte locale."},
-    {"id": "history.noctilien", "category": "history", "text": "Les arbres parisiens dorment la nuit. Métaboliquement parlant, ils ralentissent."},
-    {"id": "history.fete_arbre", "category": "history", "text": "Paris organise depuis 2007 une « Fête de l'arbre » à l'automne. On y vient déguisé en feuille rarement."},
-    {"id": "history.budget_arbre", "category": "history", "text": "Paris consacre quelques millions d'euros par an à ses arbres. Une part minuscule du budget total."},
-    {"id": "history.dommages_voitures", "category": "history", "text": "Chaque année, les voitures abîment plus d'arbres parisiens que les tempêtes. Le tronc gagne rarement le choc."},
-    {"id": "history.gel_intense", "category": "history", "text": "Le « Grand Hiver » de 1709 a gelé jusqu'aux racines et emporté une bonne partie des arbres de France. Paris a replanté. Lentement."},
-    {"id": "history.gel_56", "category": "history", "text": "Février 1956 : -15 °C à Paris pendant des jours. Les oliviers et autres essences du Sud n'ont pas tous tenu."},
-    {"id": "history.guerres_arbres", "category": "history", "text": "Pendant la Commune, des arbres parisiens ont servi de barricades. Ils ne s'en vantent pas."},
-    {"id": "history.occupation", "category": "history", "text": "Pendant l'Occupation, faute de charbon, on a coupé des arbres d'avenue pour se chauffer. Ceux d'aujourd'hui ont presque tous été replantés après 1945."},
-    {"id": "history.carte_arbres_2003", "category": "history", "text": "Avant 2003, Paris ne savait pas où était précisément chacun de ses arbres. Aujourd'hui, oui — et toi aussi."},
-    {"id": "history.recensement_continu", "category": "history", "text": "Le recensement parisien des arbres est mis à jour en continu. Cette base aussi, mais avec un train de retard."},
-    {"id": "history.tilia_jardins", "category": "history", "text": "Le tilleul peuple les jardins parisiens depuis le XVIIe siècle, souvent taillé au carré. Quelques-uns ont vu passer plus de républiques que toi."},
-    {"id": "history.acer_partout", "category": "history", "text": "L'érable est partout à Paris : sycomore, plane, négundo. C'est un genre généreux."},
-    {"id": "history.cerisier_japonais", "category": "history", "text": "Les cerisiers japonais de Paris fleurissent fin mars-début avril. Sans avertir personne."},
-    {"id": "history.magnolia_grandiflora", "category": "history", "text": "Le magnolia à grandes fleurs garde ses feuilles tout l'hiver. Pendant que les platanes se déshabillent, lui reste correct."},
-    {"id": "history.trouble_arbre", "category": "history", "text": "L'arbre parisien moyen a une espérance de vie de ~70 ans. Bien moins qu'en forêt."},
-    {"id": "history.foret_moyen", "category": "history", "text": "Hors ville, un chêne peut vivre 500 ans. À Paris, on lui en souhaite 100."},
-    {"id": "history.tilleul_tisane", "category": "history", "text": "Le tilleul des avenues parisiennes, c'est la même espèce que celui de la tisane. On déconseille quand même la cueillette en bord de périphérique."},
-    {"id": "history.platane_ecorce", "category": "history", "text": "Le platane perd son écorce par plaques chaque année — c'est normal, pas une maladie. Un arbre qui mue en pleine rue."},
-    {"id": "history.faune_chauves_souris", "category": "history", "text": "Les vieux arbres creux des bois parisiens logent des chauves-souris protégées. Raison de plus pour ne pas les abattre."},
-
-    {"id": "popculture.hugo_bois", "category": "popculture", "text": "Victor Hugo écrivait sous les arbres. Pas tous, mais certains."},
-    {"id": "popculture.proust", "category": "popculture", "text": "Proust pouvait consacrer dix pages à une haie d'aubépines en fleur. Ta photo ira plus vite."},
-    {"id": "popculture.amelie", "category": "popculture", "text": "Le film « Amélie » montre un Paris repeint, propret, sans un arbre de travers. La ville, elle, aligne des milliers de marronniers, certains penchés."},
-    {"id": "popculture.fontaine_chene_roseau", "category": "popculture", "text": "« Le chêne et le roseau » date de 1668. La morale tient toujours."},
-    {"id": "popculture.proverbe_chinois", "category": "popculture", "text": "Le meilleur moment pour planter un arbre, c'était il y a 20 ans. Le second, c'est maintenant."},
-    {"id": "popculture.tolkien", "category": "popculture", "text": "Tolkien aimait les arbres. Paris ne les déteste pas non plus."},
-    {"id": "popculture.charlemagne", "category": "popculture", "text": "Charlemagne aurait fait planter des chênes. Aucun ne dépose de plainte aujourd'hui."},
-    {"id": "popculture.pere_lachaise", "category": "popculture", "text": "Le Père-Lachaise compte des milliers d'arbres. Et quelques tombes connues."},
-    {"id": "popculture.flaubert", "category": "popculture", "text": "Flaubert détestait écrire en plein air. Tant pis pour les arbres."},
-    {"id": "popculture.melies", "category": "popculture", "text": "Méliès a planté son studio de cinéma à Montreuil en 1897, au milieu d'un jardin. Le jardin a disparu avant les films."},
-    {"id": "popculture.tati", "category": "popculture", "text": "Mon Oncle de Tati oppose la ville aux jardins. Paris fait les deux à la fois."},
-    {"id": "popculture.kdrama", "category": "popculture", "text": "Les K-dramas filment des confessions sous les cerisiers en fleur. Paris a les cerisiers. À toi de gérer le reste."},
-    {"id": "popculture.brassens_marronnier", "category": "popculture", "text": "« Auprès de mon arbre, je vivais heureux », chantait Brassens. À la fin de la chanson, on coupe l'arbre. Capture-les tant qu'ils sont là."},
-    {"id": "popculture.brel_bois", "category": "popculture", "text": "Dans « Le plat pays », Brel cite « ces arbres ». À Paris, il aurait eu l'embarras du choix : plus de {nbArbresMilliers}."},
-    {"id": "popculture.souchon", "category": "popculture", "text": "Souchon chante « Sous les jupes des filles ». Paris préfère « sous les ombres des platanes »."},
-    {"id": "popculture.modiano", "category": "popculture", "text": "Modiano écrit Paris et ses arbres flous, vus de mémoire. Toi tu les captures précisément."},
-    {"id": "popculture.perec", "category": "popculture", "text": "Perec a tenté d'épuiser un lieu place Saint-Sulpice. Il y avait des arbres. Forcément."},
-    {"id": "popculture.apollinaire", "category": "popculture", "text": "Sous le pont Mirabeau coule la Seine — Apollinaire l'a écrit en 1912. Les arbres des berges, eux, n'ont pas bougé non plus."},
-    {"id": "popculture.asterix", "category": "popculture", "text": "Astérix a une forêt entière pour le protéger des Romains. Paris a ses platanes pour le protéger du bitume."},
-    {"id": "popculture.little_prince", "category": "popculture", "text": "Le Petit Prince a un baobab à arracher. Paris ne te demande pas ça."},
-    {"id": "popculture.jean_giono", "category": "popculture", "text": "Giono a écrit « L'homme qui plantait des arbres ». Toi, tu les captures. Variante moderne."},
-    {"id": "popculture.colette", "category": "popculture", "text": "Colette a fini sa vie face aux jardins du Palais-Royal. Tu peux capturer la même rangée de tilleuls qu'elle regardait."},
-    {"id": "popculture.midnight_paris", "category": "popculture", "text": "« Minuit à Paris » de Woody Allen ne montre presque pas d'arbres. C'est sa faute, pas la leur."},
-    {"id": "popculture.hidalgo", "category": "popculture", "text": "La mairie de Paris a débitumé des parkings et des places pour y planter des arbres. Les platanes, eux, n'avaient rien demandé."},
-    {"id": "popculture.eiffel", "category": "popculture", "text": "La tour Eiffel a 7 350 tonnes. Tous les arbres du Champ de Mars en pèsent autant. À peu près."},
-    {"id": "popculture.proverb_planter", "category": "popculture", "text": "Qui plante un arbre vivra heureux. Qui en capture 200 a le bras un peu fatigué."},
-    {"id": "popculture.pinocchio", "category": "popculture", "text": "Pinocchio est sorti d'un arbre. Pas un arbre parisien, mais l'idée reste."},
-    {"id": "popculture.shakespeare", "category": "popculture", "text": "Shakespeare cite des arbres dans presque toutes ses pièces. Pas spécifiquement parisiens, on lui pardonne."},
-    {"id": "popculture.kawabata", "category": "popculture", "text": "Kawabata adorait les cerisiers. Paris en a quelques-uns, en signe d'amitié."},
-    {"id": "popculture.mononoke", "category": "popculture", "text": "Princesse Mononoké a une forêt magique. Paris a des marronniers urbains. C'est presque la même chose."},
-    {"id": "popculture.totoro", "category": "popculture", "text": "Mon Voisin Totoro vit dans un camphrier géant. Paris a une poignée de camphriers, mais petits. Totoro attend qu'ils poussent."},
-    {"id": "popculture.disney_pocahontas", "category": "popculture", "text": "Pocahontas chantait avec Grand-Mère Feuillage. À Paris, on chante avec personne, on capture."},
-    {"id": "popculture.tableau_corot", "category": "popculture", "text": "Corot peignait des arbres parisiens en flou doux. Ta photo n'est pas obligée de l'être."},
-    {"id": "popculture.monet_jardin", "category": "popculture", "text": "Monet a peint sa série des « Peupliers » en 1891 — puis a payé pour retarder leur abattage, le temps de finir les toiles. Capture-les avant lui."},
-    {"id": "popculture.doisneau", "category": "popculture", "text": "Robert Doisneau a photographié des amoureux dans les squares parisiens. Derrière eux, toujours un arbre — jamais crédité."},
-    {"id": "popculture.before_sunset", "category": "popculture", "text": "« Before Sunset » se balade dans le Paris des quais et de la Coulée verte. Les arbres y tiennent un rôle de figuration permanente."},
-    {"id": "popculture.la_haine", "category": "popculture", "text": "« La Haine » se passe surtout en banlieue bétonnée. Les rares arbres du film sont là pour souligner qu'il en manque."},
-
-    {"id": "app.badges_binary", "category": "app", "text": "Les badges de l'app sont binaires : décrochés ou pas. Tant que tu gardes tes photos, ils restent acquis. Le contraire de la vraie vie."},
-    {"id": "app.familier", "category": "app", "text": "Toutes les espèces d'un genre ? « Familier des chênes ». Tous les arbres remarquables d'un arrondissement ? « Familier du 12e ». Il y a des dizaines de titres."},
-    {"id": "app.backup_export", "category": "app", "text": "Tu peux exporter tout ton herbier dans un fichier ZIP, photos comprises. À ranger ailleurs que sur le téléphone, idéalement."},
-    {"id": "app.backup_import", "category": "app", "text": "Réimporter une sauvegarde, c'est additif : ça complète, ça n'écrase rien. Le même ZIP deux fois ne fait pas de doublons."},
-    {"id": "app.hunt_radar", "category": "app", "text": "Le bouton ★ ouvre un radar pointé vers l'arbre remarquable non découvert le plus proche. Distance rafraîchie toutes les 5 secondes. La marche, c'est ton rayon."},
-    {"id": "app.hunt_remarquables", "category": "app", "text": "{nbRemarquables} arbres remarquables se cachent dans Paris. Le mode chasse t'oriente vers le plus proche. Il ne porte pas tes chaussures, par contre."},
-    {"id": "app.species_sheet", "category": "app", "text": "Chaque espèce capturée ouvre une fiche : photo, résumé Wikipédia, stats parisiennes. Tout est embarqué — aucune connexion requise."},
-    {"id": "app.species_photos", "category": "app", "text": "La plupart des fiches d'espèce s'ouvrent sur une photo de référence. Les tiennes sont juste en dessous. La comparaison est cruelle, parfois pour la référence."},
-    {"id": "app.genre_sheet", "category": "app", "text": "Au-dessus des espèces, il y a les genres : une fiche par genre, son résumé, ses chiffres parisiens. Chêne, érable, tilleul — la grande famille au complet."},
-    {"id": "app.progress_bars", "category": "app", "text": "Le Profil aligne jusqu'à sept barres de progression : arbres, espèces, genres, arrondissements. Certaines sont remplissables. D'autres beaucoup moins."},
-    {"id": "app.progress_history", "category": "app", "text": "Touche une barre du Profil. Son histoire hebdomadaire s'ouvre par-dessus. Pour voir si tu accélères."},
-    {"id": "app.arr_logos", "category": "app", "text": "Les badges « Familier du… » portent le chiffre romain de l'arrondissement : XII, XVI… ou « Boulogne » et « Vincennes » pour les bois. Héraldique de poche."},
-    {"id": "app.catalogue", "category": "app", "text": "L'Arboretum liste {nbEspeces} espèces identifiées à Paris. Les arbres connus par leur seul genre se rangent sur la fiche du genre. Bonne chance pour le tableau complet."},
-    {"id": "app.map_pulse", "category": "app", "text": "Depuis une fiche remarquable, l'app te renvoie sur la carte, zoomée pile sur l'arbre — il clignote deux secondes. Après, c'est à toi de marcher jusqu'à lui."},
-
-    {"id": "player.species_count", "category": "player", "text": "Tu as croisé {speciesCount} espèces. Le platane est jaloux.", "requires": ["speciesCount"]},
-    {"id": "player.remarquable_count", "category": "player", "text": "Tu as trouvé {remarquableCount} arbres remarquables. Les autres patientent.", "requires": ["remarquableCount"]},
-    {"id": "player.days_since", "category": "player", "text": "Ta plus vieille capture date d'il y a {daysSinceFirst} jours. Le temps passe, l'écorce se fissure.", "requires": ["daysSinceFirst"]},
-    {"id": "player.species_one", "category": "player", "text": "Au moins une espèce capturée. Le reste suivra. Ou pas.", "requires": ["speciesCount"]},
-    {"id": "player.encyclopedia", "category": "player", "text": "{speciesCount} espèces dans ton encyclopédie. Linné aurait pris des notes.", "requires": ["speciesCount"]},
-    {"id": "player.botanique", "category": "player", "text": "Tes {speciesCount} espèces forment un petit arboretum personnel. Les voisins ne s'en doutent pas.", "requires": ["speciesCount"]},
-    {"id": "player.remarquable_first", "category": "player", "text": "Au moins un arbre remarquable trouvé. Les arbres normaux observent.", "requires": ["remarquableCount"]},
-    {"id": "player.species_diversity", "category": "player", "text": "{speciesCount} espèces différentes traversées. Diversité respectable.", "requires": ["speciesCount"]},
-    {"id": "player.weeks", "category": "player", "text": "Tu joues depuis {daysSinceFirst} jours. Ce n'est plus une lubie.", "requires": ["daysSinceFirst"]},
-    {"id": "player.month_ish", "category": "player", "text": "Ça fait {daysSinceFirst} jours que tu pistes des arbres. Les arbres l'ont remarqué.", "requires": ["daysSinceFirst"]},
-    {"id": "player.species_serious", "category": "player", "text": "{speciesCount} espèces vues. La barrière entre toi et un botaniste s'amenuise.", "requires": ["speciesCount"]},
-    {"id": "player.remarquables_chase", "category": "player", "text": "{remarquableCount} arbres remarquables à ton actif. Il en reste, courage.", "requires": ["remarquableCount"]},
-    {"id": "player.linne_jr", "category": "player", "text": "Tu as classé {speciesCount} espèces dans ta tête. Linné débutait avec moins.", "requires": ["speciesCount"]},
-    {"id": "player.botaniste_amateur", "category": "player", "text": "{speciesCount} espèces : tu n'es plus tout à fait amateur.", "requires": ["speciesCount"]},
-    {"id": "player.persistence", "category": "player", "text": "{daysSinceFirst} jours d'application. Les arbres t'envoient leurs bons sentiments.", "requires": ["daysSinceFirst"]},
-    {"id": "player.completist", "category": "player", "text": "{speciesCount} espèces. Encore un effort, il en reste.", "requires": ["speciesCount"]},
-    {"id": "player.notable", "category": "player", "text": "Tes {remarquableCount} remarquables sont notables. Sans suspense.", "requires": ["remarquableCount"]},
-    {"id": "player.elapsed_time", "category": "player", "text": "{daysSinceFirst} jours plus tard. Le platane n'a pas changé. Toi un peu.", "requires": ["daysSinceFirst"]},
-    {"id": "player.remarquables_share", "category": "player", "text": "{remarquableCount} sur les {nbRemarquables} arbres remarquables. Tu finiras par tous les saluer.", "requires": ["remarquableCount"]},
-    {"id": "player.species_modest", "category": "player", "text": "Les {speciesCount} espèces de ton catalogue valent bien quelques étagères de naturaliste.", "requires": ["speciesCount"]},
-    {"id": "player.recommendation", "category": "player", "text": "{speciesCount} espèces : tu recommanderais l'app à un cousin botaniste.", "requires": ["speciesCount"]},
-    {"id": "player.species_arboretum", "category": "player", "text": "{speciesCount} espèces dans ton arboretum de poche. Celui de Vincennes en a plus — mais il a 150 ans d'avance.", "requires": ["speciesCount"]},
-    {"id": "player.remarquable_progress", "category": "player", "text": "{remarquableCount} arbres remarquables trouvés sur {nbRemarquables}. La liste ne raccourcit pas toute seule.", "requires": ["remarquableCount"]},
-    {"id": "player.days_dossier", "category": "player", "text": "{daysSinceFirst} jours que tu pistes des arbres. À ce stade, ce n'est plus une promenade, c'est un dossier.", "requires": ["daysSinceFirst"]},
-    {"id": "player.species_quarter", "category": "player", "text": "{speciesCount} espèces : de quoi tenir une conversation de fin de repas. Brève, mais une conversation.", "requires": ["speciesCount"]},
-    {"id": "player.remarquable_lonely", "category": "player", "text": "{remarquableCount} remarquables au compteur. Quelque part dans Paris, les autres font semblant de rien.", "requires": ["remarquableCount"]}
   ]
 }
